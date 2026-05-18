@@ -439,7 +439,7 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
 
             var deptName = string.IsNullOrWhiteSpace(ActiveDepartmentNameForExport) ? "Bakery" : ActiveDepartmentNameForExport;
             var companyName = _db.GetSetting("company.name") ?? "LedgrFlow";
-            var output = WeeklyPdfExporter.GetDefaultOutputPath(companyName, deptName, start, end);
+            var output = WeeklyPdfExporter.GetDefaultWeeklyOutputPath(companyName, deptName, start, end);
             WeeklyPdfExporter.ExportBakery(output, deptName, start, end, Rows.ToList(), Summary ?? CreateSummary()!);
             ExportMessage = $"Saved PDF: {output}";
         }

@@ -20,6 +20,7 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
     private string? _meaning;
     private string? _reason;
     private string _message = "";
+    private bool _isLocked;
 
     public BakeryDailyTableViewModel(SqliteAppDb db)
     {
@@ -28,7 +29,8 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
         RefreshCommand = new SimpleCommand(Refresh);
         SaveAdjustmentsCommand = new SimpleCommand(SaveAdjustments);
         SaveRowAdjustmentsCommand = new SimpleCommand(SaveRowAdjustments, () => Rows.Count > 0);
-        Refresh();
+        UnlockCommand = new SimpleCommand(Unlock, () => _isLocked);
+        RefreshTableOnly();
     }
 
     public long DepartmentId
@@ -39,7 +41,7 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
             if (_departmentId == value) return;
             _departmentId = value;
             RaisePropertyChanged();
-            Refresh();
+            RefreshTableOnly();
         }
     }
 
@@ -124,6 +126,19 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
         private set { _message = value; RaisePropertyChanged(); }
     }
 
+    public bool IsLocked
+    {
+        get => _isLocked;
+        private set
+        {
+            _isLocked = value;
+            RaisePropertyChanged();
+            UnlockCommand.RaiseCanExecuteChanged();
+        }
+    }
+
+    public SimpleCommand UnlockCommand { get; }
+
     public void Refresh()
     {
         Refresh(loadInputsFromRow: true);
@@ -167,6 +182,20 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
             VubaVubaNetReceived = SumN(x => x.VubaVubaNetReceived),
         };
         row.LoadAdjustments();
+        var hasAny =
+            dayEntries.Count > 0 ||
+            row.Expenses != 0m ||
+            row.ExtraIncome != 0m ||
+            row.Stuff != 0m ||
+            row.Inhouse != 0m ||
+            row.Advance != 0m ||
+            row.Apartment != 0m ||
+            row.DepositsCode != 0m ||
+            row.DepositsMomo != 0m ||
+            !string.IsNullOrWhiteSpace(row.Meaning) ||
+            !string.IsNullOrWhiteSpace(row.Reason);
+        IsLocked = hasAny;
+        row.IsLocked = hasAny;
         Rows.Add(row);
         SaveRowAdjustmentsCommand.RaiseCanExecuteChanged();
 
@@ -205,6 +234,11 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
 
     private void SaveAdjustments()
     {
+        if (IsLocked)
+        {
+            Message = "Click Edit to unlock before saving changes.";
+            return;
+        }
         if (DepartmentId == 0)
         {
             Message = "Select a department first.";
@@ -245,30 +279,15 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
             Rows[0].LoadAdjustments();
         }
 
-        // Keep the table updated but clear the entry boxes so the user can type the next values.
-        _expenses = "";
-        _extraIncome = "";
-        _stuff = "";
-        _inhouse = "";
-        _advance = "";
-        _apartment = "";
-        _depositsCode = "";
-        _depositsMomo = "";
-        _meaning = null;
-        _reason = null;
-        RaisePropertyChanged(nameof(Expenses));
-        RaisePropertyChanged(nameof(ExtraIncome));
-        RaisePropertyChanged(nameof(Stuff));
-        RaisePropertyChanged(nameof(Inhouse));
-        RaisePropertyChanged(nameof(Advance));
-        RaisePropertyChanged(nameof(Apartment));
-        RaisePropertyChanged(nameof(DepositsCode));
-        RaisePropertyChanged(nameof(DepositsMomo));
-        RaisePropertyChanged(nameof(Meaning));
-        RaisePropertyChanged(nameof(Reason));
-
         Refresh(loadInputsFromRow: false);
         Message = "Saved.";
+    }
+
+    private void Unlock()
+    {
+        IsLocked = false;
+        if (Rows.Count > 0) Rows[0].IsLocked = false;
+        Message = "Editing enabled.";
     }
 
     private static bool TryParseMoney(string? text, out decimal value)

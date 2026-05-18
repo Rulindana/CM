@@ -365,11 +365,11 @@ public sealed class BakeryMonthReportViewModel : NotifyBase
     private void ExportPdf()
     {
         var monthDate = DateOnly.FromDateTime(Month.DateTime);
-        var title = $"Bakery Monthly Report - {monthDate:yyyy-MM}";
+        var title = $"LedgrFlow • Bakery • {monthDate:yyyy-MM}";
         var lines = Rows.Select(r => $"{r.Label}: {r.Value:n0}").ToList();
 
-        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "SalesDashboard", "exports");
-        var path = Path.Combine(dir, $"bakery-month-{monthDate:yyyy-MM}.pdf");
+        var companyName = _db.GetSetting("company.name") ?? "LedgrFlow";
+        var path = WeeklyPdfExporter.GetDefaultMonthlyOutputPath(companyName, "Bakery", monthDate.Year, monthDate.Month);
         SimplePdf.WriteReport(path, title, lines);
         LastExportPath = path;
     }

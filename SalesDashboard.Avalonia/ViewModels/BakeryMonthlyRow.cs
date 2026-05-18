@@ -30,6 +30,7 @@ public sealed class BakeryMonthlyRow : NotifyBase
     private string _apartmentText = "0";
     private string _depositsCodeText = "0";
     private string _depositsMomoText = "0";
+    private bool _isLocked;
 
     public BakeryMonthlyRow(SqliteAppDb db, long departmentId, DateOnly date)
     {
@@ -58,6 +59,12 @@ public sealed class BakeryMonthlyRow : NotifyBase
     public decimal Bpr { get; init; }
     public decimal AmafiInkoko { get; init; }
     public decimal VubaVubaNetReceived { get; init; }
+
+    public bool IsLocked
+    {
+        get => _isLocked;
+        set { _isLocked = value; RaisePropertyChanged(); }
+    }
 
     public decimal Expenses
     {
@@ -245,6 +252,7 @@ public sealed class BakeryMonthlyRow : NotifyBase
 
     private void SaveAdjustments()
     {
+        if (IsLocked) return;
         _expenses = ParseMoneyOrZero(_expensesText);
         _extraIncome = ParseMoneyOrZero(_extraIncomeText);
         _stuff = ParseMoneyOrZero(_stuffText);
@@ -278,6 +286,8 @@ public sealed class BakeryMonthlyRow : NotifyBase
             Reason,
             DepositsCode,
             DepositsMomo);
+
+        IsLocked = true;
     }
 
     private static string FormatMoney(decimal value) => value.ToString("0", CultureInfo.InvariantCulture);

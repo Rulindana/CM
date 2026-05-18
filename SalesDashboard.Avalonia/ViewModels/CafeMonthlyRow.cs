@@ -17,6 +17,7 @@ public sealed class CafeMonthlyRow : NotifyBase
     private string _extraIncomeText = "0";
     private string _stuffText = "0";
     private string _inhouseText = "0";
+    private bool _isLocked;
 
     public CafeMonthlyRow(SqliteAppDb db, DateOnly date)
     {
@@ -43,6 +44,12 @@ public sealed class CafeMonthlyRow : NotifyBase
     public decimal AmafiInkoko { get; init; }
     public decimal VubaVubaNet { get; init; }
     public decimal Delivery { get; init; }
+
+    public bool IsLocked
+    {
+        get => _isLocked;
+        set { _isLocked = value; RaisePropertyChanged(); }
+    }
 
     public decimal Expenses
     {
@@ -141,6 +148,7 @@ public sealed class CafeMonthlyRow : NotifyBase
 
     private void SaveAdjustments()
     {
+        if (IsLocked) return;
         _expenses = ParseMoneyOrZero(_expensesText);
         _extraIncome = ParseMoneyOrZero(_extraIncomeText);
         _stuff = ParseMoneyOrZero(_stuffText);
@@ -160,6 +168,8 @@ public sealed class CafeMonthlyRow : NotifyBase
             Inhouse = Inhouse,
             Meaning = Meaning,
         });
+
+        IsLocked = true;
     }
 
     private static string FormatMoney(decimal value) => value.ToString("0", CultureInfo.InvariantCulture);

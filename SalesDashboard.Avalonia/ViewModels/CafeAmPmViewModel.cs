@@ -35,6 +35,7 @@ public sealed class CafeAmPmViewModel : NotifyBase
 
     private bool _canEdit;
     private string _message = "";
+    private bool _isLocked;
 
     public CafeAmPmViewModel(SqliteAppDb db)
     {
@@ -43,6 +44,7 @@ public sealed class CafeAmPmViewModel : NotifyBase
         MatrixRows = new ObservableCollection<DailyMatrixRow>();
         SaveDayCommand = new SimpleCommand(SaveDay, () => CanEdit);
         RefreshDayCommand = new SimpleCommand(RefreshDay);
+        UnlockCommand = new SimpleCommand(Unlock, () => CanEdit && IsLocked);
     }
 
     public DateTimeOffset Date
@@ -98,8 +100,31 @@ public sealed class CafeAmPmViewModel : NotifyBase
         private set { _message = value; RaisePropertyChanged(); }
     }
 
+    public bool IsLocked
+    {
+        get => _isLocked;
+        private set
+        {
+            _isLocked = value;
+            RaisePropertyChanged();
+            UnlockCommand.RaiseCanExecuteChanged();
+        }
+    }
+
+    public SimpleCommand UnlockCommand { get; }
+
     private void SaveDay()
     {
+        ConfirmDialogService.ConfirmSave(SaveDayCore);
+    }
+
+    private void SaveDayCore()
+    {
+        if (IsLocked)
+        {
+            Message = "Click Edit to unlock before saving changes.";
+            return;
+        }
         var savedAny = false;
         savedAny |= SaveShiftIfHasInput(ShiftType.AM);
         savedAny |= SaveShiftIfHasInput(ShiftType.PM);
@@ -110,10 +135,16 @@ public sealed class CafeAmPmViewModel : NotifyBase
             return;
         }
 
-        ClearInputs();
         RefreshDay();
         DaySaved?.Invoke(Date);
+        IsLocked = true;
         Message = "Saved.";
+    }
+
+    private void Unlock()
+    {
+        IsLocked = false;
+        Message = "Editing enabled.";
     }
 
     private bool SaveShiftIfHasInput(ShiftType shiftType)
@@ -190,6 +221,7 @@ public sealed class CafeAmPmViewModel : NotifyBase
 
         Entries.Clear();
         foreach (var s in shifts) Entries.Add(s);
+        IsLocked = Entries.Count > 0;
 
         var am = shifts.FirstOrDefault(x => x.Shift == ShiftType.AM);
         var pm = shifts.FirstOrDefault(x => x.Shift == ShiftType.PM);

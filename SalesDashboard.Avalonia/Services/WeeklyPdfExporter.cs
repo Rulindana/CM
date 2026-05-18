@@ -13,17 +13,32 @@ internal static class WeeklyPdfExporter
     private const float PageHeight = 595; // A4 landscape points
     private const float HeaderHeight = 86;
 
-    public static string GetDefaultOutputPath(string companyName, string departmentName, DateOnly start, DateOnly end)
+    public static string GetDefaultWeeklyOutputPath(string companyName, string departmentName, DateOnly start, DateOnly end)
+    {
+        var exportRoot = GetDefaultExportRoot(companyName, departmentName, "Weeks");
+
+        var fileName = $"Week-{start:yyyy-MM-dd}_to_{end:yyyy-MM-dd}.pdf";
+        return Path.Combine(exportRoot, fileName);
+    }
+
+    public static string GetDefaultMonthlyOutputPath(string companyName, string departmentName, int year, int month)
+    {
+        var exportRoot = GetDefaultExportRoot(companyName, departmentName, "Months");
+        var fileName = $"Month-{year:0000}-{month:00}.pdf";
+        return Path.Combine(exportRoot, fileName);
+    }
+
+    private static string GetDefaultExportRoot(string companyName, string departmentName, string periodFolder)
     {
         var baseDir = ResolveDocumentsDirectory();
 
         var companyFolder = SanitizeFolderName(string.IsNullOrWhiteSpace(companyName) ? "LedgrFlow" : companyName.Trim());
         var deptFolder = SanitizeFolderName(string.IsNullOrWhiteSpace(departmentName) ? "Department" : departmentName.Trim());
-        var exportRoot = Path.Combine(baseDir, companyFolder, deptFolder);
-        Directory.CreateDirectory(exportRoot);
+        var period = SanitizeFolderName(string.IsNullOrWhiteSpace(periodFolder) ? "Exports" : periodFolder.Trim());
 
-        var fileName = $"Week-{start:yyyy-MM-dd}_to_{end:yyyy-MM-dd}.pdf";
-        return Path.Combine(exportRoot, fileName);
+        var exportRoot = Path.Combine(baseDir, companyFolder, deptFolder, period);
+        Directory.CreateDirectory(exportRoot);
+        return exportRoot;
     }
 
     private static string ResolveDocumentsDirectory()
@@ -408,8 +423,16 @@ internal static class WeeklyPdfExporter
         }
 
         // Title below logo, centered.
-        var tw = titlePaint.MeasureText(title);
-        canvas.DrawText(title, (PageWidth - tw) / 2f, titleY, titlePaint);
+        using var paint = new SKPaint
+        {
+            IsAntialias = titlePaint.IsAntialias,
+            Typeface = titlePaint.Typeface,
+            Color = new SKColor(0x12, 0x20, 0x33),
+            TextSize = Math.Max(titlePaint.TextSize, 18),
+            FakeBoldText = true,
+        };
+        var tw = paint.MeasureText(title);
+        canvas.DrawText(title, (PageWidth - tw) / 2f, titleY, paint);
     }
 
     private static SKBitmap? TryLoadLogoBitmap()

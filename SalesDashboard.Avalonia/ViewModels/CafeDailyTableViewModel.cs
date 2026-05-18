@@ -11,19 +11,21 @@ public sealed class CafeDailyTableViewModel : NotifyBase
     private string _expenses = "";
     private string _extraIncome = "";
     private string _stuff = "";
-    private string _inhouse = "";
-    private string? _meaning;
-    private string _message = "";
+	private string _inhouse = "";
+	private string? _meaning;
+	private string _message = "";
+	private bool _isLocked;
 
-    public CafeDailyTableViewModel(SqliteAppDb db)
-    {
-        _db = db;
-        Rows = new ObservableCollection<CafeMonthlyRow>();
-        RefreshCommand = new SimpleCommand(Refresh);
-        SaveAdjustmentsCommand = new SimpleCommand(SaveAdjustments);
-        SaveRowAdjustmentsCommand = new SimpleCommand(SaveRowAdjustments, () => Rows.Count > 0);
-        Refresh();
-    }
+	public CafeDailyTableViewModel(SqliteAppDb db)
+	{
+		_db = db;
+		Rows = new ObservableCollection<CafeMonthlyRow>();
+		RefreshCommand = new SimpleCommand(Refresh);
+		SaveAdjustmentsCommand = new SimpleCommand(SaveAdjustments);
+		SaveRowAdjustmentsCommand = new SimpleCommand(SaveRowAdjustments, () => Rows.Count > 0);
+		UnlockCommand = new SimpleCommand(Unlock, () => _isLocked);
+		RefreshTableOnly();
+	}
 
     public DateTimeOffset Date
     {
@@ -70,11 +72,24 @@ public sealed class CafeDailyTableViewModel : NotifyBase
         set { _meaning = value; RaisePropertyChanged(); }
     }
 
-    public string Message
-    {
-        get => _message;
-        private set { _message = value; RaisePropertyChanged(); }
-    }
+	public string Message
+	{
+		get => _message;
+		private set { _message = value; RaisePropertyChanged(); }
+	}
+
+	public bool IsLocked
+	{
+		get => _isLocked;
+		private set
+		{
+			_isLocked = value;
+			RaisePropertyChanged();
+			UnlockCommand.RaiseCanExecuteChanged();
+		}
+	}
+
+	public SimpleCommand UnlockCommand { get; }
 
     public void Refresh()
     {
@@ -108,6 +123,15 @@ public sealed class CafeDailyTableViewModel : NotifyBase
             Delivery = Sum(x => x.Delivery),
         };
         row.LoadAdjustments();
+        var hasAny =
+            dayEntries.Count > 0 ||
+            row.Expenses != 0m ||
+            row.ExtraIncome != 0m ||
+            row.Stuff != 0m ||
+            row.Inhouse != 0m ||
+            !string.IsNullOrWhiteSpace(row.Meaning);
+        IsLocked = hasAny;
+        row.IsLocked = hasAny;
         Rows.Add(row);
         SaveRowAdjustmentsCommand.RaiseCanExecuteChanged();
 
@@ -134,13 +158,18 @@ public sealed class CafeDailyTableViewModel : NotifyBase
         Refresh();
     }
 
-    private void SaveAdjustments()
-    {
-        var d = DateOnly.FromDateTime(Date.DateTime);
-        if (!TryParseMoney(Expenses, out var expenses) ||
-            !TryParseMoney(ExtraIncome, out var extraIncome) ||
-            !TryParseMoney(Stuff, out var stuff) ||
-            !TryParseMoney(Inhouse, out var inhouse))
+	private void SaveAdjustments()
+	{
+		if (IsLocked)
+		{
+			Message = "Click Edit to unlock before saving changes.";
+			return;
+		}
+		var d = DateOnly.FromDateTime(Date.DateTime);
+		if (!TryParseMoney(Expenses, out var expenses) ||
+		    !TryParseMoney(ExtraIncome, out var extraIncome) ||
+		    !TryParseMoney(Stuff, out var stuff) ||
+		    !TryParseMoney(Inhouse, out var inhouse))
         {
             Message = "Please enter valid numbers (or leave blank).";
             return;
@@ -157,25 +186,21 @@ public sealed class CafeDailyTableViewModel : NotifyBase
             Meaning = Meaning,
         });
 
-        if (Rows.Count > 0)
-        {
-            Rows[0].LoadAdjustments();
-        }
+			if (Rows.Count > 0)
+			{
+				Rows[0].LoadAdjustments();
+			}
 
-        // Clear input boxes so the user can type the next values.
-        _expenses = "";
-        _extraIncome = "";
-        _stuff = "";
-        _inhouse = "";
-        _meaning = null;
-        RaisePropertyChanged(nameof(Expenses));
-        RaisePropertyChanged(nameof(ExtraIncome));
-        RaisePropertyChanged(nameof(Stuff));
-        RaisePropertyChanged(nameof(Inhouse));
-        RaisePropertyChanged(nameof(Meaning));
-        Refresh(loadInputsFromRow: false);
-        Message = "Saved.";
-    }
+			Refresh(loadInputsFromRow: false);
+			Message = "Saved.";
+		}
+
+	private void Unlock()
+	{
+		IsLocked = false;
+		if (Rows.Count > 0) Rows[0].IsLocked = false;
+		Message = "Editing enabled.";
+	}
 
     private static bool TryParseMoney(string? text, out decimal value)
     {

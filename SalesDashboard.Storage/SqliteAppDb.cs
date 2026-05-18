@@ -28,16 +28,31 @@ CREATE TABLE IF NOT EXISTS users (
   role INTEGER NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS settings (
-  key TEXT PRIMARY KEY,
-  value TEXT NOT NULL
-);
+	CREATE TABLE IF NOT EXISTS settings (
+	  key TEXT PRIMARY KEY,
+	  value TEXT NOT NULL
+	);
 
-CREATE TABLE IF NOT EXISTS departments (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL,
-  active INTEGER NOT NULL DEFAULT 1
-);
+	CREATE TABLE IF NOT EXISTS suppliers (
+	  id INTEGER PRIMARY KEY AUTOINCREMENT,
+	  name TEXT NOT NULL,
+	  phone TEXT NULL,
+	  nid TEXT NULL,
+	  active INTEGER NOT NULL DEFAULT 1
+	);
+
+	CREATE TABLE IF NOT EXISTS banks (
+	  id INTEGER PRIMARY KEY AUTOINCREMENT,
+	  name TEXT NOT NULL,
+	  account_number TEXT NULL,
+	  active INTEGER NOT NULL DEFAULT 1
+	);
+
+	CREATE TABLE IF NOT EXISTS departments (
+	  id INTEGER PRIMARY KEY AUTOINCREMENT,
+	  name TEXT NOT NULL,
+	  active INTEGER NOT NULL DEFAULT 1
+	);
 
 CREATE TABLE IF NOT EXISTS shifts (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -178,9 +193,62 @@ CREATE TABLE IF NOT EXISTS extra_adjustments (
         EnsureColumns(connection);
         EnsureDayAdjustmentsColumns(connection);
         EnsureDepartmentShiftDefsColumns(connection);
+        EnsureSuppliersColumns(connection);
+        EnsureBanksColumns(connection);
         EnsureDepartmentShiftEntryColumns(connection);
         MigrateDepartmentShiftDefs(connection);
         MigrateFixedDepartmentsToUnifiedEntries(connection);
+    }
+
+    private static void EnsureSuppliersColumns(SqliteConnection connection)
+    {
+        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var cmd = connection.CreateCommand())
+        {
+            cmd.CommandText = "PRAGMA table_info(suppliers);";
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                existing.Add(reader.GetString(1));
+            }
+        }
+
+        void AddColumnIfMissing(string name, string ddl)
+        {
+            if (existing.Contains(name)) return;
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = $"ALTER TABLE suppliers ADD COLUMN {ddl};";
+            cmd.ExecuteNonQuery();
+            existing.Add(name);
+        }
+
+        AddColumnIfMissing("phone", "phone TEXT NULL");
+        AddColumnIfMissing("nid", "nid TEXT NULL");
+    }
+
+    private static void EnsureBanksColumns(SqliteConnection connection)
+    {
+        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var cmd = connection.CreateCommand())
+        {
+            cmd.CommandText = "PRAGMA table_info(banks);";
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                existing.Add(reader.GetString(1));
+            }
+        }
+
+        void AddColumnIfMissing(string name, string ddl)
+        {
+            if (existing.Contains(name)) return;
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = $"ALTER TABLE banks ADD COLUMN {ddl};";
+            cmd.ExecuteNonQuery();
+            existing.Add(name);
+        }
+
+        AddColumnIfMissing("account_number", "account_number TEXT NULL");
     }
 
     private static void EnsureDepartmentShiftDefsColumns(SqliteConnection connection)
@@ -934,6 +1002,169 @@ ON CONFLICT(key) DO UPDATE SET value = excluded.value;
                 Id = reader.GetInt64(0),
                 Name = reader.GetString(1),
                 Active = reader.GetInt32(2) != 0,
+            });
+        }
+        return results;
+    }
+
+    public IReadOnlyList<SupplierRow> ListSuppliers()
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT id, name, phone, nid, active FROM suppliers ORDER BY id;";
+        return ReadSuppliers(command);
+    }
+
+    public long InsertSupplier(string name, string? phone, string? nid)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return 0;
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = @"
+INSERT INTO suppliers (name, phone, nid, active) VALUES ($n, $p, $nid, 1);
+SELECT last_insert_rowid();
+";
+        command.Parameters.AddWithValue("$n", name.Trim());
+        command.Parameters.AddWithValue("$p", string.IsNullOrWhiteSpace(phone) ? DBNull.Value : phone.Trim());
+        command.Parameters.AddWithValue("$nid", string.IsNullOrWhiteSpace(nid) ? DBNull.Value : nid.Trim());
+        return (long)command.ExecuteScalar()!;
+    }
+
+    public void UpdateSupplier(long id, string name, string? phone, string? nid, bool active)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE suppliers SET name=$n, phone=$p, nid=$nid, active=$a WHERE id=$id;";
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$n", name.Trim());
+        command.Parameters.AddWithValue("$p", string.IsNullOrWhiteSpace(phone) ? DBNull.Value : phone.Trim());
+        command.Parameters.AddWithValue("$nid", string.IsNullOrWhiteSpace(nid) ? DBNull.Value : nid.Trim());
+        command.Parameters.AddWithValue("$a", active ? 1 : 0);
+        command.ExecuteNonQuery();
+    }
+
+    public void DeleteSupplier(long id)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM suppliers WHERE id=$id;";
+        command.Parameters.AddWithValue("$id", id);
+        command.ExecuteNonQuery();
+    }
+
+    public IReadOnlyList<BankRow> ListBanks()
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT id, name, account_number, active FROM banks ORDER BY id;";
+        return ReadBanks(command);
+    }
+
+    public long InsertBank(string name, string? accountNumber)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return 0;
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = @"
+INSERT INTO banks (name, account_number, active) VALUES ($n, $a, 1);
+SELECT last_insert_rowid();
+";
+        command.Parameters.AddWithValue("$n", name.Trim());
+        command.Parameters.AddWithValue("$a", string.IsNullOrWhiteSpace(accountNumber) ? DBNull.Value : accountNumber.Trim());
+        return (long)command.ExecuteScalar()!;
+    }
+
+    public void UpdateBank(long id, string name, string? accountNumber, bool active)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE banks SET name=$n, account_number=$ac, active=$a WHERE id=$id;";
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$n", name.Trim());
+        command.Parameters.AddWithValue("$ac", string.IsNullOrWhiteSpace(accountNumber) ? DBNull.Value : accountNumber.Trim());
+        command.Parameters.AddWithValue("$a", active ? 1 : 0);
+        command.ExecuteNonQuery();
+    }
+
+    public void DeleteBank(long id)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM banks WHERE id=$id;";
+        command.Parameters.AddWithValue("$id", id);
+        command.ExecuteNonQuery();
+    }
+
+    public sealed record IdNameRow
+    {
+        public long Id { get; init; }
+        public string Name { get; init; } = "";
+        public bool Active { get; init; }
+    }
+
+    public sealed class SupplierRow
+    {
+        public long Id { get; set; }
+        public string Name { get; set; } = "";
+        public string Phone { get; set; } = "";
+        public string Nid { get; set; } = "";
+        public bool Active { get; set; }
+    }
+
+    public sealed class BankRow
+    {
+        public long Id { get; set; }
+        public string Name { get; set; } = "";
+        public string AccountNumber { get; set; } = "";
+        public bool Active { get; set; }
+    }
+
+    private static IReadOnlyList<IdNameRow> ReadIdNameRows(SqliteCommand command)
+    {
+        var results = new List<IdNameRow>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            results.Add(new IdNameRow
+            {
+                Id = reader.GetInt64(0),
+                Name = reader.GetString(1),
+                Active = reader.GetInt32(2) != 0,
+            });
+        }
+        return results;
+    }
+
+    private static IReadOnlyList<SupplierRow> ReadSuppliers(SqliteCommand command)
+    {
+        var results = new List<SupplierRow>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            results.Add(new SupplierRow
+            {
+                Id = reader.GetInt64(0),
+                Name = reader.GetString(1),
+                Phone = reader.IsDBNull(2) ? "" : reader.GetString(2),
+                Nid = reader.IsDBNull(3) ? "" : reader.GetString(3),
+                Active = reader.GetInt32(4) != 0,
+            });
+        }
+        return results;
+    }
+
+    private static IReadOnlyList<BankRow> ReadBanks(SqliteCommand command)
+    {
+        var results = new List<BankRow>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            results.Add(new BankRow
+            {
+                Id = reader.GetInt64(0),
+                Name = reader.GetString(1),
+                AccountNumber = reader.IsDBNull(2) ? "" : reader.GetString(2),
+                Active = reader.GetInt32(3) != 0,
             });
         }
         return results;

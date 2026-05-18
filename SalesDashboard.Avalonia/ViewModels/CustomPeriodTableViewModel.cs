@@ -129,7 +129,7 @@ public sealed class CustomPeriodTableViewModel : NotifyBase
             UseWeekRange = true;
             var (start, end) = GetRange();
             var companyName = _db.GetSetting("company.name") ?? "LedgrFlow";
-            var output = WeeklyPdfExporter.GetDefaultOutputPath(companyName, Department.Name, start, end);
+            var output = WeeklyPdfExporter.GetDefaultWeeklyOutputPath(companyName, Department.Name, start, end);
             WeeklyPdfExporter.ExportCustom(output, Department.Name, start, end, Rows.ToList());
             ExportMessage = $"Saved PDF: {output}";
         }

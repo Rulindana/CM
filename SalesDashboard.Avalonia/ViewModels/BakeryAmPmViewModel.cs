@@ -50,18 +50,20 @@ public sealed class BakeryAmPmViewModel : NotifyBase
     private string _pmStuff = "";
     private string _pmInhouse = "";
     private string _pmMeaning = "";
-    private bool _canEdit;
-    private string _message = "";
+	private bool _canEdit;
+	private string _message = "";
+	private bool _isLocked;
 
-    public BakeryAmPmViewModel(SqliteAppDb db)
-    {
+	public BakeryAmPmViewModel(SqliteAppDb db)
+	{
         _db = db;
         Entries = new ObservableCollection<DepartmentShiftEntry>();
         MatrixRows = new ObservableCollection<DailyMatrixRow>();
 
-        SaveDayCommand = new SimpleCommand(SaveDay, () => CanEdit);
-        RefreshDayCommand = new SimpleCommand(RefreshDay);
-    }
+		SaveDayCommand = new SimpleCommand(SaveDay, () => CanEdit);
+		RefreshDayCommand = new SimpleCommand(RefreshDay);
+		UnlockCommand = new SimpleCommand(Unlock, () => CanEdit && IsLocked);
+	}
 
     public long DepartmentId
     {
@@ -140,35 +142,64 @@ public sealed class BakeryAmPmViewModel : NotifyBase
         }
     }
 
-    public string Message
-    {
-        get => _message;
-        private set { _message = value; RaisePropertyChanged(); }
-    }
+	public string Message
+	{
+		get => _message;
+		private set { _message = value; RaisePropertyChanged(); }
+	}
 
-    private void SaveDay()
-    {
-        if (DepartmentId == 0)
-        {
-            Message = "Select a department first.";
-            return;
-        }
+	public bool IsLocked
+	{
+		get => _isLocked;
+		private set
+		{
+			_isLocked = value;
+			RaisePropertyChanged();
+			UnlockCommand.RaiseCanExecuteChanged();
+		}
+	}
 
-        var savedAny = false;
-        savedAny |= SaveShiftIfHasInput(ShiftType.AM);
-        savedAny |= SaveShiftIfHasInput(ShiftType.PM);
+	public SimpleCommand UnlockCommand { get; }
 
-        if (!savedAny)
-        {
-            Message = "Nothing to save (AM and PM are empty).";
-            return;
-        }
+		private void SaveDay()
+		{
+			ConfirmDialogService.ConfirmSave(SaveDayCore);
+		}
 
-        ClearInputs();
-        RefreshDay();
-        DaySaved?.Invoke(Date);
-        Message = "Saved.";
-    }
+		private void SaveDayCore()
+		{
+			if (IsLocked)
+			{
+				Message = "Click Edit to unlock before saving changes.";
+				return;
+			}
+			if (DepartmentId == 0)
+			{
+				Message = "Select a department first.";
+				return;
+			}
+
+	        var savedAny = false;
+	        savedAny |= SaveShiftIfHasInput(ShiftType.AM);
+	        savedAny |= SaveShiftIfHasInput(ShiftType.PM);
+
+	        if (!savedAny)
+	        {
+	            Message = "Nothing to save (AM and PM are empty).";
+	            return;
+	        }
+
+			RefreshDay();
+			DaySaved?.Invoke(Date);
+			IsLocked = true;
+			Message = "Saved.";
+		}
+
+	private void Unlock()
+	{
+		IsLocked = false;
+		Message = "Editing enabled.";
+	}
 
     private bool SaveShiftIfHasInput(ShiftType shiftType)
     {
@@ -255,20 +286,22 @@ public sealed class BakeryAmPmViewModel : NotifyBase
         PmExpenses = PmExtraIncome = PmStuff = PmInhouse = PmMeaning = "";
     }
 
-    private void RefreshDay()
-    {
-        if (DepartmentId == 0)
-        {
-            Entries.Clear();
-            MatrixRows.Clear();
-            return;
-        }
+	private void RefreshDay()
+	{
+		if (DepartmentId == 0)
+		{
+			Entries.Clear();
+			MatrixRows.Clear();
+			IsLocked = false;
+			return;
+		}
 
         var date = DateOnly.FromDateTime(Date.DateTime);
         var shifts = _db.ListDepartmentShiftEntries(DepartmentId, date);
 
         Entries.Clear();
-        foreach (var s in shifts) Entries.Add(s);
+		foreach (var s in shifts) Entries.Add(s);
+		IsLocked = Entries.Count > 0;
 
         var am = shifts.FirstOrDefault(x => x.ShiftIndex == 0);
         var pm = shifts.FirstOrDefault(x => x.ShiftIndex == 1);
@@ -299,7 +332,7 @@ public sealed class BakeryAmPmViewModel : NotifyBase
                 AM = amVal ?? 0m,
                 PM = pmVal ?? 0m,
             });
-        }
+	}
     }
 
     private static decimal ParseMoney(string raw)

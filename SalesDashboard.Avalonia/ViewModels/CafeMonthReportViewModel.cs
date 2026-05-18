@@ -264,11 +264,11 @@ public sealed class CafeMonthReportViewModel : NotifyBase
     private void ExportPdf()
     {
         var monthDate = DateOnly.FromDateTime(Month.DateTime);
-        var title = $"Cafe Monthly Report - {monthDate:yyyy-MM}";
+        var title = $"LedgrFlow • Cafe • {monthDate:yyyy-MM}";
         var lines = Rows.Select(r => $"{r.Label}: {r.Value:n0}").ToList();
 
-        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "SalesDashboard", "exports");
-        var path = Path.Combine(dir, $"cafe-month-{monthDate:yyyy-MM}.pdf");
+        var companyName = _db.GetSetting("company.name") ?? "LedgrFlow";
+        var path = WeeklyPdfExporter.GetDefaultMonthlyOutputPath(companyName, "Cafe", monthDate.Year, monthDate.Month);
         SimplePdf.WriteReport(path, title, lines);
         LastExportPath = path;
     }

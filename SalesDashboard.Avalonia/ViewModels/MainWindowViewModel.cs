@@ -135,13 +135,19 @@ public sealed class MainWindowViewModel : NotifyBase
         });
         SaveBakeryDailyExtrasCommand = new SimpleCommand(() =>
         {
-            BakeryDailyTable.SaveAdjustmentsCommand.Execute(null);
-            BakeryDailyTable.RefreshTableOnly();
+            ConfirmDialogService.ConfirmSave(() =>
+            {
+                BakeryDailyTable.SaveAdjustmentsCommand.Execute(null);
+                BakeryDailyTable.RefreshTableOnly();
+            });
         });
         SaveCafeDailyExtrasCommand = new SimpleCommand(() =>
         {
-            CafeDailyTable.SaveAdjustmentsCommand.Execute(null);
-            CafeDailyTable.RefreshTableOnly();
+            ConfirmDialogService.ConfirmSave(() =>
+            {
+                CafeDailyTable.SaveAdjustmentsCommand.Execute(null);
+                CafeDailyTable.RefreshTableOnly();
+            });
         });
 
         LoginViewModel? loginVm = null;
@@ -175,6 +181,8 @@ public sealed class MainWindowViewModel : NotifyBase
         Setup = new SetupViewModel(_db);
         Progress = new ProgressViewModel(_db, _adjustments);
         Config = new DepartmentConfigViewModel(_db);
+        Suppliers = new SuppliersViewModel(_db);
+        Banks = new BanksViewModel(_db);
         Custom = new DynamicDepartmentEntryViewModel(_db, Config);
         SelectDepartmentCommand = new ParamCommand(p =>
         {
@@ -370,6 +378,8 @@ public sealed class MainWindowViewModel : NotifyBase
     public SetupViewModel Setup { get; }
     public ProgressViewModel Progress { get; }
     public DepartmentConfigViewModel Config { get; }
+    public SuppliersViewModel Suppliers { get; }
+    public BanksViewModel Banks { get; }
     public DynamicDepartmentEntryViewModel Custom { get; }
     public CustomDailyReportViewModel CustomDaily { get; }
     public CustomPeriodTableViewModel CustomPeriod { get; }
