@@ -244,56 +244,72 @@ internal static class WeeklyPdfExporter
         DrawHeader(canvas, title, titlePaint);
 
         var tableWidth = columns.Sum(c => c.Width);
-        var x = Math.Max(24f, (PageWidth - tableWidth) / 2f);
         var rowHeight = 24f;
         var tableHeight = rowHeight * (1 + rows.Count);
-        var availableHeight = (PageHeight - 24) - HeaderHeight;
-        var y = HeaderHeight + Math.Max(12f, (availableHeight - tableHeight) / 2f);
+
+        const float margin = 24f;
+        var maxTableWidth = PageWidth - (margin * 2);
+        var scale = tableWidth > maxTableWidth ? (maxTableWidth / tableWidth) : 1f;
+
+        var scaledTableWidth = tableWidth * scale;
+        var scaledTableHeight = tableHeight * scale;
+        var x = Math.Max(margin, (PageWidth - scaledTableWidth) / 2f);
+
+        var availableHeight = (PageHeight - margin) - HeaderHeight;
+        var y = HeaderHeight + Math.Max(12f, (availableHeight - scaledTableHeight) / 2f);
 
         using var headerPaint = new SKPaint { Color = new SKColor(0xC5, 0x8B, 0x4A), IsAntialias = true };
         using var headerTextPaint = new SKPaint { Color = SKColors.Black, TextSize = 10, IsAntialias = true, Typeface = SKTypeface.Default, FakeBoldText = true };
         using var cellTextPaint = new SKPaint { Color = SKColors.White, TextSize = 10, IsAntialias = true, Typeface = SKTypeface.Default };
         using var gridPaint = new SKPaint { Color = new SKColor(0x33, 0x00, 0x00, 0x00), StrokeWidth = 1, IsAntialias = true, Style = SKPaintStyle.Stroke };
 
+        canvas.Save();
+        canvas.Translate(x, y);
+        canvas.Scale(scale);
+
         // header
-        canvas.DrawRect(x, y, tableWidth, rowHeight, headerPaint);
-        var cx = x;
+        canvas.DrawRect(0, 0, tableWidth, rowHeight, headerPaint);
+        var cx = 0f;
         foreach (var col in columns)
         {
-            canvas.DrawRect(cx, y, col.Width, rowHeight, gridPaint);
-            canvas.DrawText(col.Header, cx + 4, y + 16, headerTextPaint);
+            canvas.DrawRect(cx, 0, col.Width, rowHeight, gridPaint);
+            canvas.DrawText(col.Header, cx + 4, 16, headerTextPaint);
             cx += col.Width;
         }
 
         // rows
-        y += rowHeight;
+        var yy = rowHeight;
         foreach (var row in rows)
         {
-            cx = x;
+            cx = 0f;
             foreach (var col in columns)
             {
                 using var bg = new SKPaint { Color = new SKColor(col.BgColor), IsAntialias = true };
-                canvas.DrawRect(cx, y, col.Width, rowHeight, bg);
-                canvas.DrawRect(cx, y, col.Width, rowHeight, gridPaint);
+                canvas.DrawRect(cx, yy, col.Width, rowHeight, bg);
+                canvas.DrawRect(cx, yy, col.Width, rowHeight, gridPaint);
 
                 var text = col.GetText(row);
-                canvas.DrawText(TrimToFit(text, cellTextPaint, col.Width - 8), cx + 4, y + 16, cellTextPaint);
+                canvas.DrawText(TrimToFit(text, cellTextPaint, col.Width - 8), cx + 4, yy + 16, cellTextPaint);
                 cx += col.Width;
             }
-            y += rowHeight;
+            yy += rowHeight;
 
-            if (y + rowHeight > PageHeight - 24)
+            // Stop if we overflow the page (taking scaling into account).
+            if (HeaderHeight + ((yy + rowHeight) * scale) > PageHeight - margin)
             {
+                canvas.Restore();
                 doc.EndPage();
                 return false; // didn't fit even the table
             }
         }
 
+        canvas.Restore();
+
         // If we still have enough space, draw the summary table on this same page.
-        y += 26f;
-        if (CanFitSummary(y, summaryRows.Count))
+        var summaryStartY = y + scaledTableHeight + 26f;
+        if (CanFitSummary(summaryStartY, summaryRows.Count))
         {
-            RenderSummaryTable(canvas, y, summaryRows);
+            RenderSummaryTable(canvas, summaryStartY, summaryRows);
             doc.EndPage();
             return true;
         }

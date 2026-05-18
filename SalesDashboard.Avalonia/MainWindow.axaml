@@ -121,8 +121,14 @@
 	            <Button.Flyout>
 	              <Flyout Placement="BottomEdgeAlignedRight">
 	                <StackPanel Spacing="6" MinWidth="220">
-                  <Button Content="Departments (Config)" Command="{Binding GoConfigCommand}"/>
-                  <Button Content="Passwords (Setup)" Command="{Binding GoSetupCommand}"/>
+                  <Button Command="{Binding GoConfigCommand}"
+                          ToolTip.Tip="Departments (Config)">
+                    <TextBlock Text="⌂" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                  </Button>
+                  <Button Command="{Binding GoSetupCommand}"
+                          ToolTip.Tip="Passwords (Setup)">
+                    <TextBlock Text="🔒" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                  </Button>
                 </StackPanel>
               </Flyout>
             </Button.Flyout>
