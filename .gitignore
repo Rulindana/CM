@@ -1,0 +1,9 @@
+bin/
+obj/
+**/bin/
+**/obj/
+dist/
+installer/
+*.db
+app.db
+*.xlsx

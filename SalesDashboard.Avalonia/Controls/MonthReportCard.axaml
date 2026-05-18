@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="SalesDashboard.Avalonia.Controls.MonthReportCard">
+  <Border CornerRadius="10" BorderBrush="#243044" BorderThickness="1" Background="#0B1220" Padding="12">
+    <StackPanel Spacing="10">
+      <TextBlock Text="{Binding ReportTitle}" FontWeight="SemiBold" Foreground="#E7EDF6"/>
+
+      <Border CornerRadius="10" BorderBrush="#243044" BorderThickness="1" Background="#0F1722">
+        <StackPanel Spacing="0">
+          <Grid ColumnDefinitions="*,200,160" Background="#C58A4A" Height="38">
+            <TextBlock Grid.Column="0" Text="" VerticalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" Margin="10,0"/>
+            <TextBlock Grid.Column="1" Text="VALUE" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="2" Text="AVERAGE" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold"/>
+          </Grid>
+        <ItemsControl ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Background="{Binding Background}" Padding="10,7" BorderBrush="#243044" BorderThickness="0,0,0,1">
+                <Grid ColumnDefinitions="*,200,160">
+                  <TextBlock Grid.Column="0" Foreground="{Binding Foreground}" Text="{Binding Label}" FontWeight="SemiBold"/>
+                  <TextBlock Grid.Column="1" Foreground="{Binding Foreground}" Text="{Binding Value, StringFormat={}{0:n0}}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                  <TextBlock Grid.Column="2" Foreground="{Binding Foreground}" Text="{Binding Average, StringFormat={}{0:n0}}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </Border>
+</UserControl>

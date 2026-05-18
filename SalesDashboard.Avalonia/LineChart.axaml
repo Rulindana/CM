@@ -1,0 +1,12 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="SalesDashboard.Avalonia.LineChart">
+  <Border CornerRadius="10"
+          Background="#0B1220"
+          BorderBrush="#243044"
+          BorderThickness="1"
+          Padding="10">
+    <Canvas x:Name="PART_Canvas" Height="220"/>
+  </Border>
+</UserControl>
+

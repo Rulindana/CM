@@ -1,0 +1,16 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SalesDashboard.Avalonia.SplashWindow"
+        Title="LedgrFlow"
+        Icon="avares://LedgrFlow/Assets/app.ico"
+        Background="#0B0F14"
+        WindowState="Maximized"
+        CanResize="False">
+  <Grid>
+	    <Image Source="avares://LedgrFlow/Assets/logo.png"
+	           HorizontalAlignment="Center"
+	           VerticalAlignment="Center"
+	           Stretch="Uniform"
+	           Width="420"/>
+	  </Grid>
+	</Window>

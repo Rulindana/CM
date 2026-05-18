@@ -1,0 +1,288 @@
+using System.Collections.ObjectModel;
+using SalesDashboard.Core.Domain;
+using SalesDashboard.Core.Services;
+using SalesDashboard.Storage;
+using System.Globalization;
+using System.Linq;
+
+namespace SalesDashboard.Avalonia;
+
+public sealed class CafeMonthReportViewModel : NotifyBase
+{
+    private readonly SqliteAppDb _db;
+    private readonly ReportAdjustmentsDb _adjustments;
+    private DateTimeOffset _month = DateTimeOffset.Now;
+    private decimal _rent;
+    private decimal _payroll;
+    private string _rentText = "0";
+    private string _payrollText = "0";
+    private string _lastExportPath = "";
+    private MonthOption _selectedMonthOption = new(DateTimeOffset.Now.Month, DateTimeOffset.Now.ToString("MMMM", CultureInfo.InvariantCulture));
+    private int _selectedYear;
+
+    public CafeMonthReportViewModel(SqliteAppDb db, ReportAdjustmentsDb adjustments)
+    {
+        _db = db;
+        _adjustments = adjustments;
+        Rows = new ObservableCollection<BakeryWeekBlockRow>();
+        RefreshCommand = new SimpleCommand(Refresh);
+        SetThisMonthCommand = new SimpleCommand(SetThisMonth);
+        SaveAdjustmentsCommand = new SimpleCommand(SaveAdjustments);
+        ExportPdfCommand = new SimpleCommand(ExportPdf);
+        MonthOptions = new ObservableCollection<MonthOption>(
+            Enumerable.Range(1, 12).Select(m => new MonthOption(m, CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(m))));
+        var nowYear = DateTimeOffset.Now.Year;
+        YearOptions = new ObservableCollection<int>(Enumerable.Range(nowYear - 5, 11));
+        _selectedYear = _month.Year;
+        _selectedMonthOption = MonthOptions.First(x => x.Month == _month.Month);
+        Refresh();
+    }
+
+    public DateTimeOffset Month
+    {
+        get => _month;
+        set { _month = value; RaisePropertyChanged(); }
+    }
+
+    public ObservableCollection<MonthOption> MonthOptions { get; }
+    public ObservableCollection<int> YearOptions { get; }
+
+    public MonthOption SelectedMonthOption
+    {
+        get => _selectedMonthOption;
+        set
+        {
+            if (Equals(_selectedMonthOption, value)) return;
+            _selectedMonthOption = value;
+            RaisePropertyChanged();
+            UpdateMonthFromSelectionsAndRefresh();
+        }
+    }
+
+    public int SelectedYear
+    {
+        get => _selectedYear;
+        set
+        {
+            if (_selectedYear == value) return;
+            _selectedYear = value;
+            RaisePropertyChanged();
+            UpdateMonthFromSelectionsAndRefresh();
+        }
+    }
+
+    public decimal Rent
+    {
+        get => _rent;
+        private set { _rent = value; RaisePropertyChanged(); }
+    }
+
+    public decimal Payroll
+    {
+        get => _payroll;
+        private set { _payroll = value; RaisePropertyChanged(); }
+    }
+
+    public string RentText
+    {
+        get => _rentText;
+        set
+        {
+            if (_rentText == value) return;
+            _rentText = value;
+            RaisePropertyChanged();
+            if (TryParseMoney(_rentText, out var parsed)) Rent = parsed;
+        }
+    }
+
+    public string PayrollText
+    {
+        get => _payrollText;
+        set
+        {
+            if (_payrollText == value) return;
+            _payrollText = value;
+            RaisePropertyChanged();
+            if (TryParseMoney(_payrollText, out var parsed)) Payroll = parsed;
+        }
+    }
+
+    public ObservableCollection<BakeryWeekBlockRow> Rows { get; }
+    public SimpleCommand RefreshCommand { get; }
+    public SimpleCommand SetThisMonthCommand { get; }
+    public SimpleCommand SaveAdjustmentsCommand { get; }
+    public SimpleCommand ExportPdfCommand { get; }
+
+    public string LastExportPath
+    {
+        get => _lastExportPath;
+        private set { _lastExportPath = value; RaisePropertyChanged(); }
+    }
+
+    public string ReportTitle
+    {
+        get
+        {
+            var monthDate = DateOnly.FromDateTime(Month.DateTime);
+            return $"CAFE {monthDate:MMMM yyyy} REPORT".ToUpperInvariant();
+        }
+    }
+
+    private static BakeryWeekBlockRow Row(string label, decimal value, decimal? average = null, string? background = null, string? foreground = null)
+        => new()
+        {
+            Label = label,
+            Value = value,
+            Average = average,
+            Background = background,
+            Foreground = foreground,
+        };
+
+    private void SetThisMonth()
+    {
+        var now = DateTimeOffset.Now;
+        _selectedYear = now.Year;
+        _selectedMonthOption = MonthOptions.First(x => x.Month == now.Month);
+        RaisePropertyChanged(nameof(SelectedYear));
+        RaisePropertyChanged(nameof(SelectedMonthOption));
+        Month = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, now.Offset);
+        Refresh();
+    }
+
+    private void UpdateMonthFromSelectionsAndRefresh()
+    {
+        var next = new DateTimeOffset(SelectedYear, SelectedMonthOption.Month, 1, 0, 0, 0, Month.Offset);
+        if (Month.Year == next.Year && Month.Month == next.Month) return;
+        Month = next;
+        Refresh();
+    }
+
+    public void Refresh() => Refresh(loadInputsFromDb: true);
+
+    private void Refresh(bool loadInputsFromDb)
+    {
+        var monthDate = DateOnly.FromDateTime(Month.DateTime);
+        var start = new DateOnly(monthDate.Year, monthDate.Month, 1);
+        var end = start.AddMonths(1).AddDays(-1);
+
+        var entries = _db.ListShiftEntries(Department.Cafe, start, end);
+        var dayAdjustments = _db.ListDayAdjustments(Department.Cafe, start, end);
+        var daily = CafeReportCalculator.BuildDailyTotals(start, end, entries, dayAdjustments);
+
+        var week1Start = start;
+        var week2Start = start.AddDays(7);
+        var week3Start = start.AddDays(14);
+        var week4Start = start.AddDays(21);
+
+        var (m1, e1) = _adjustments.GetCafeWeekAdjustments(week1Start);
+        var (m2, e2) = _adjustments.GetCafeWeekAdjustments(week2Start);
+        var (m3, e3) = _adjustments.GetCafeWeekAdjustments(week3Start);
+        var (m4, e4) = _adjustments.GetCafeWeekAdjustments(week4Start);
+
+        var weeks = new List<CafeWeekReport>
+        {
+            CafeReportCalculator.Week(week1Start, Min(end, week1Start.AddDays(6)), daily, m1, e1),
+            CafeReportCalculator.Week(week2Start, Min(end, week2Start.AddDays(6)), daily, m2, e2),
+            CafeReportCalculator.Week(week3Start, Min(end, week3Start.AddDays(6)), daily, m3, e3),
+            CafeReportCalculator.Week(week4Start, end, daily, m4, e4),
+        };
+
+        var (rent, payroll) = _adjustments.GetCafeMonthAdjustments(start.Year, start.Month);
+        Rent = rent;
+        Payroll = payroll;
+        if (loadInputsFromDb)
+        {
+            RentText = FormatMoney(rent);
+            PayrollText = FormatMoney(payroll);
+        }
+
+        var report = CafeReportCalculator.Month(start.Year, start.Month, weeks, Rent, Payroll);
+
+        var visaBk = entries.Sum(x => x.Visa);
+        var visaEquity = entries.Sum(x => x.Equity ?? 0m);
+        var visaBpr = entries.Sum(x => x.Bpr ?? 0m);
+        var vubaVubaNet = entries.Sum(x => x.VubaVubaNetReceived ?? 0m);
+        var inhouse = dayAdjustments.Sum(x => x.Inhouse);
+        var extraIncome = dayAdjustments.Sum(x => x.ExtraIncome);
+        var percentagesOut = vubaVubaNet == 0m ? 0m : (vubaVubaNet * 18m / 82m);
+
+        var daysInMonth = DateTime.DaysInMonth(start.Year, start.Month);
+        var avgDivisor = daysInMonth <= 0 ? 1 : daysInMonth;
+
+        Rows.Clear();
+        Rows.Add(Row("TOTAL SALES", report.TotalSales, report.TotalSales / avgDivisor, "#2E6B3E", "#101010"));
+        Rows.Add(Row("TOTAL PAYOUTS/ DAILY", report.TotalPayouts, report.TotalPayouts / avgDivisor, "#C49A2F", "#101010"));
+        Rows.Add(Row("GROSS PROFITS", report.GrossProfits, report.GrossProfits / avgDivisor, "#1D4B8F", "#E7EDF6"));
+
+        Rows.Add(Row("SHORT", report.Shorts, null, "#8B1C2A", "#E7EDF6"));
+        Rows.Add(Row("PERCENTAGES OUT", percentagesOut, null, "#8B1C2A", "#E7EDF6"));
+        Rows.Add(Row("MOMO CHARGES", report.MomoCharges, null, "#8B1C2A", "#E7EDF6"));
+        Rows.Add(Row("TOTAL", report.Shorts + percentagesOut + report.MomoCharges, null, "#8B1C2A", "#E7EDF6"));
+
+        Rows.Add(Row("VISA BK", visaBk, null, "#2E6B3E", "#101010"));
+        Rows.Add(Row("VISA BPR", visaBpr, null, "#2E6B3E", "#101010"));
+        Rows.Add(Row("VISA EQUITY", visaEquity, null, "#2E6B3E", "#101010"));
+        Rows.Add(Row("INHOUSE", inhouse, null, "#2E6B3E", "#101010"));
+        Rows.Add(Row("VUBA VUBA", vubaVubaNet, null, "#2E6B3E", "#101010"));
+        Rows.Add(Row("MONEY RECEIVED TO CODE", report.MoneyDepositedPhone, null, "#2E6B3E", "#101010"));
+        Rows.Add(Row("EXPENSES/ WEEKLY", report.ExpensesWeekly, null, "#8B1C2A", "#E7EDF6"));
+        Rows.Add(Row("SAVINGS", report.Savings, null, "#E0B84E", "#101010"));
+        Rows.Add(Row("GROSS PROFITS", report.GrossProfits, null, "#1D4B8F", "#E7EDF6"));
+
+        Rows.Add(Row("RENT", report.Rent, null, "#0E7A6F", "#E7EDF6"));
+        Rows.Add(Row("PAYROLL", report.Payroll, null, "#0E7A6F", "#E7EDF6"));
+
+        Rows.Add(Row("NET PROFITS", report.NetProfits, null, "#E0B84E", "#101010"));
+        Rows.Add(Row("MISSING", report.Missing, null, "#E0B84E", "#101010"));
+
+        // Keep month/year selectors in sync if Month was set programmatically.
+        if (SelectedYear != start.Year)
+        {
+            _selectedYear = start.Year;
+            RaisePropertyChanged(nameof(SelectedYear));
+        }
+        if (SelectedMonthOption.Month != start.Month)
+        {
+            _selectedMonthOption = MonthOptions.First(x => x.Month == start.Month);
+            RaisePropertyChanged(nameof(SelectedMonthOption));
+        }
+    }
+
+    private static DateOnly Min(DateOnly a, DateOnly b) => a < b ? a : b;
+
+    private void SaveAdjustments()
+    {
+        var monthDate = DateOnly.FromDateTime(Month.DateTime);
+        if (TryParseMoney(RentText, out var rent)) Rent = rent;
+        if (TryParseMoney(PayrollText, out var payroll)) Payroll = payroll;
+        _adjustments.UpsertCafeMonthAdjustments(monthDate.Year, monthDate.Month, Rent, Payroll);
+        RentText = "";
+        PayrollText = "";
+        Refresh(loadInputsFromDb: false);
+    }
+
+    private void ExportPdf()
+    {
+        var monthDate = DateOnly.FromDateTime(Month.DateTime);
+        var title = $"Cafe Monthly Report - {monthDate:yyyy-MM}";
+        var lines = Rows.Select(r => $"{r.Label}: {r.Value:n0}").ToList();
+
+        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "SalesDashboard", "exports");
+        var path = Path.Combine(dir, $"cafe-month-{monthDate:yyyy-MM}.pdf");
+        SimplePdf.WriteReport(path, title, lines);
+        LastExportPath = path;
+    }
+
+    private static string FormatMoney(decimal value) => value.ToString("0", CultureInfo.InvariantCulture);
+
+    private static bool TryParseMoney(string? text, out decimal value)
+    {
+        value = 0m;
+        if (string.IsNullOrWhiteSpace(text)) return true;
+        var trimmed = text.Trim();
+        var styles = NumberStyles.AllowLeadingSign | NumberStyles.AllowThousands | NumberStyles.AllowDecimalPoint;
+        if (decimal.TryParse(trimmed, styles, CultureInfo.CurrentCulture, out value)) return true;
+        if (decimal.TryParse(trimmed, styles, CultureInfo.InvariantCulture, out value)) return true;
+        return false;
+    }
+}

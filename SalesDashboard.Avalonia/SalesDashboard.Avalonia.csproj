@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <UseAppHost>true</UseAppHost>
+    <AssemblyName>LedgrFlow</AssemblyName>
+    <ApplicationIcon>Assets\\app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\\SalesDashboard.Core\\SalesDashboard.Core.csproj" />
+    <ProjectReference Include="..\\SalesDashboard.Storage\\SalesDashboard.Storage.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.0.0" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.0.0" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.0.0" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.0.0" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="..\\assets\\LEDGERFLOW.png" Link="Assets\\LEDGERFLOW.png" />
+    <AvaloniaResource Include="Assets\\app.ico" Link="Assets\\app.ico" />
+    <AvaloniaResource Include="Assets\\LEDGERFLOW_TRANSPARENT.png" Link="Assets\\LEDGERFLOW_TRANSPARENT.png" />
+    <AvaloniaResource Include="Assets\\LEDGERFLOW_ICON.png" Link="Assets\\LEDGERFLOW_ICON.png" />
+    <AvaloniaResource Include="..\\assets\\logo.jpeg" Link="Assets\\logo.jpeg" />
+    <AvaloniaResource Include="..\\assets\\logo.png" Link="Assets\\logo.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Assets\\app.ico" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\\assets\\logo.png" Link="logo.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

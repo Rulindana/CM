@@ -1,0 +1,158 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Base typography -->
+  <Style Selector="Window">
+    <Setter Property="Background" Value="#0B0F14"/>
+    <Setter Property="FontFamily" Value="Inter"/>
+  </Style>
+
+  <Style Selector="TextBlock.h1">
+    <Setter Property="FontSize" Value="22"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+
+  <Style Selector="TextBlock.muted">
+    <Setter Property="Foreground" Value="#8B97A7"/>
+  </Style>
+
+  <!-- Inputs -->
+  <Style Selector="TextBox, DatePicker, ComboBox">
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="Background" Value="#0F1722"/>
+    <Setter Property="BorderBrush" Value="#243044"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="Foreground" Value="#E7EDF6"/>
+  </Style>
+
+  <Style Selector="TextBox:focus-within, DatePicker:focus-within, ComboBox:focus-within">
+    <Setter Property="BorderBrush" Value="#4C8DFF"/>
+  </Style>
+
+  <!-- Buttons -->
+  <Style Selector="Button">
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="Padding" Value="12,8"/>
+    <Setter Property="Background" Value="#152033"/>
+    <Setter Property="BorderBrush" Value="#243044"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="Foreground" Value="#E7EDF6"/>
+  </Style>
+
+  <Style Selector="Button:pointerover">
+    <Setter Property="Background" Value="#1B2A43"/>
+    <Setter Property="BorderBrush" Value="#2E4361"/>
+  </Style>
+
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="#2F6BFF"/>
+    <Setter Property="BorderBrush" Value="#2F6BFF"/>
+    <Setter Property="Foreground" Value="#FFFFFF"/>
+  </Style>
+
+  <Style Selector="Button.primary:pointerover">
+    <Setter Property="Background" Value="#3B79FF"/>
+    <Setter Property="BorderBrush" Value="#3B79FF"/>
+  </Style>
+
+  <!-- Tabs -->
+  <Style Selector="TabControl">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+
+  <Style Selector="TabItem">
+    <Setter Property="Padding" Value="10,6"/>
+  </Style>
+
+  <!-- DataGrid -->
+  <Style Selector="DataGrid">
+    <Setter Property="Background" Value="#0F1722"/>
+    <Setter Property="BorderBrush" Value="#243044"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="GridLinesVisibility" Value="All"/>
+  </Style>
+
+  <Style Selector="DataGridColumnHeader">
+    <!-- Warm header like the Excel screenshot -->
+    <Setter Property="Background" Value="#C58A4A"/>
+    <Setter Property="Foreground" Value="#101010"/>
+    <Setter Property="BorderBrush" Value="#243044"/>
+    <Setter Property="BorderThickness" Value="0,0,0,1"/>
+  </Style>
+
+  <Style Selector="DataGridRow">
+    <Setter Property="Background" Value="#121C2B"/>
+    <Setter Property="Foreground" Value="#E7EDF6"/>
+  </Style>
+
+  <Style Selector="DataGridRow:nth-child(even)">
+    <Setter Property="Background" Value="#101827"/>
+  </Style>
+
+  <Style Selector="DataGridRow:pointerover">
+    <Setter Property="Background" Value="#16243A"/>
+  </Style>
+
+  <Style Selector="DataGridRow:selected">
+    <Setter Property="Background" Value="#223654"/>
+    <Setter Property="Foreground" Value="#FFFFFF"/>
+  </Style>
+
+  <Style Selector="DataGridCell">
+    <Setter Property="BorderBrush" Value="#243044"/>
+    <Setter Property="BorderThickness" Value="0,0,1,1"/>
+    <Setter Property="Padding" Value="10,6"/>
+  </Style>
+
+  <Style Selector="DataGridCell:selected">
+    <Setter Property="Background" Value="#F2D84A"/>
+    <Setter Property="Foreground" Value="#101010"/>
+  </Style>
+
+  <!-- Excel-like column colors for Bakery month table -->
+  <Style Selector="DataGridCell.col-sales">
+    <Setter Property="Background" Value="#5A3B14"/>
+  </Style>
+  <Style Selector="DataGridCell.col-payouts">
+    <Setter Property="Background" Value="#5A3B14"/>
+  </Style>
+  <Style Selector="DataGridCell.col-over">
+    <!-- Over: green -->
+    <Setter Property="Background" Value="#1F6F4A"/>
+  </Style>
+  <Style Selector="DataGridCell.col-short">
+    <!-- Short: red -->
+    <Setter Property="Background" Value="#7A1F2B"/>
+  </Style>
+  <Style Selector="DataGridCell.col-deposited">
+    <!-- Deposited: yellow -->
+    <Setter Property="Background" Value="#B28A00"/>
+    <Setter Property="Foreground" Value="#101010"/>
+  </Style>
+  <Style Selector="DataGridCell.col-visa">
+    <Setter Property="Background" Value="#193A6A"/>
+  </Style>
+  <Style Selector="DataGridCell.col-bank">
+    <Setter Property="Background" Value="#193A6A"/>
+  </Style>
+  <Style Selector="DataGridCell.col-coffee">
+    <Setter Property="Background" Value="#2C5A28"/>
+  </Style>
+  <Style Selector="DataGridCell.col-delivery">
+    <Setter Property="Background" Value="#2A4B66"/>
+  </Style>
+  <Style Selector="DataGridCell.col-expenses">
+    <Setter Property="Background" Value="#553333"/>
+  </Style>
+  <Style Selector="DataGridCell.col-extra">
+    <Setter Property="Background" Value="#4D4A26"/>
+  </Style>
+  <Style Selector="DataGridCell.col-stuff">
+    <Setter Property="Background" Value="#4D4A26"/>
+  </Style>
+  <Style Selector="DataGridCell.col-inhouse">
+    <Setter Property="Background" Value="#4D4A26"/>
+  </Style>
+  <Style Selector="DataGridCell.col-meaning">
+    <Setter Property="Background" Value="#4D4A26"/>
+  </Style>
+</Styles>
