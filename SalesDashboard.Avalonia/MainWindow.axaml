@@ -110,14 +110,17 @@
                    Stretch="Uniform"/>
             <TextBlock Classes="h1" Text="LedgrFlow" VerticalAlignment="Center"/>
           </StackPanel>
-          <Button Grid.Row="0" Grid.Column="1"
-                  HorizontalAlignment="Right"
-                  VerticalAlignment="Center"
-                  Content="Settings"
-                  IsVisible="{Binding IsSignedIn}">
-            <Button.Flyout>
-              <Flyout Placement="BottomEdgeAlignedRight">
-                <StackPanel Spacing="6" MinWidth="220">
+	          <Button Grid.Row="0" Grid.Column="1"
+	                  HorizontalAlignment="Right"
+	                  VerticalAlignment="Center"
+	                  IsVisible="{Binding IsSignedIn}">
+	            <StackPanel Orientation="Horizontal" Spacing="6">
+	              <TextBlock Text="⚙" FontSize="14" VerticalAlignment="Center"/>
+	              <TextBlock Text="Settings"/>
+	            </StackPanel>
+	            <Button.Flyout>
+	              <Flyout Placement="BottomEdgeAlignedRight">
+	                <StackPanel Spacing="6" MinWidth="220">
                   <Button Content="Departments (Config)" Command="{Binding GoConfigCommand}"/>
                   <Button Content="Passwords (Setup)" Command="{Binding GoSetupCommand}"/>
                 </StackPanel>
@@ -228,14 +231,34 @@
                           HorizontalAlignment="Right"
                           VerticalAlignment="Top"
                           Spacing="8">
-                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowBakery}">
-                  <Button Content="Data Entry" Command="{Binding SetBakeryModuleTabCommand}" CommandParameter="0"/>
-                  <Button Content="Reports" Command="{Binding SetBakeryModuleTabCommand}" CommandParameter="1"/>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowCafe}">
-                  <Button Content="Data Entry" Command="{Binding SetCafeModuleTabCommand}" CommandParameter="0"/>
-                  <Button Content="Reports" Command="{Binding SetCafeModuleTabCommand}" CommandParameter="1"/>
-                </StackPanel>
+	                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowBakery}">
+	                  <Button Command="{Binding SetBakeryModuleTabCommand}" CommandParameter="0">
+	                    <StackPanel Orientation="Horizontal" Spacing="6">
+	                      <TextBlock Text="✎" FontSize="14" VerticalAlignment="Center"/>
+	                      <TextBlock Text="Data Entry"/>
+	                    </StackPanel>
+	                  </Button>
+	                  <Button Command="{Binding SetBakeryModuleTabCommand}" CommandParameter="1">
+	                    <StackPanel Orientation="Horizontal" Spacing="6">
+	                      <TextBlock Text="📖" FontSize="14" VerticalAlignment="Center"/>
+	                      <TextBlock Text="Reports"/>
+	                    </StackPanel>
+	                  </Button>
+	                </StackPanel>
+	                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowCafe}">
+	                  <Button Command="{Binding SetCafeModuleTabCommand}" CommandParameter="0">
+	                    <StackPanel Orientation="Horizontal" Spacing="6">
+	                      <TextBlock Text="✎" FontSize="14" VerticalAlignment="Center"/>
+	                      <TextBlock Text="Data Entry"/>
+	                    </StackPanel>
+	                  </Button>
+	                  <Button Command="{Binding SetCafeModuleTabCommand}" CommandParameter="1">
+	                    <StackPanel Orientation="Horizontal" Spacing="6">
+	                      <TextBlock Text="📖" FontSize="14" VerticalAlignment="Center"/>
+	                      <TextBlock Text="Reports"/>
+	                    </StackPanel>
+	                  </Button>
+	                </StackPanel>
               </StackPanel>
             </Grid>
 
@@ -657,7 +680,12 @@
 				                      <Button Content="Summary" IsVisible="{Binding BakeryWeekTable.ShowSummaryButton}" Command="{Binding BakeryWeekTable.ShowSummaryCommand}"/>
 				                      <Button Content="Back" IsVisible="{Binding BakeryWeekTable.IsSummaryVisible, FallbackValue=False}" Command="{Binding BakeryWeekTable.HideSummaryCommand}"/>
 				                      <Button Content="Refresh" Command="{Binding BakeryWeekTable.RefreshCommand}"/>
-				                      <Button Content="Export PDF" Command="{Binding BakeryWeekTable.ExportPdfCommand}"/>
+				                      <Button Command="{Binding BakeryWeekTable.ExportPdfCommand}">
+				                        <StackPanel Orientation="Horizontal" Spacing="6">
+				                          <TextBlock Text="📄" FontSize="14" VerticalAlignment="Center"/>
+				                          <TextBlock Text="Export PDF"/>
+				                        </StackPanel>
+				                      </Button>
 				                    </StackPanel>
 			                      <TextBlock Grid.Row="1" Margin="0,6,0,0" Classes="muted" Text="{Binding BakeryWeekTable.ExportMessage}" HorizontalAlignment="Left"/>
 			                    </Grid>
@@ -1397,7 +1425,12 @@
                         </StackPanel>
 				                      <Button Content="This Week" Command="{Binding CafeWeekTable.SetThisWeekCommand}"/>
 				                      <Button Content="Refresh" Command="{Binding CafeWeekTable.RefreshCommand}"/>
-				                      <Button Content="Export PDF" Command="{Binding CafeWeekTable.ExportPdfCommand}"/>
+				                      <Button Command="{Binding CafeWeekTable.ExportPdfCommand}">
+				                        <StackPanel Orientation="Horizontal" Spacing="6">
+				                          <TextBlock Text="📄" FontSize="14" VerticalAlignment="Center"/>
+				                          <TextBlock Text="Export PDF"/>
+				                        </StackPanel>
+				                      </Button>
 				                      <Button Content="Summary" IsVisible="{Binding CafeWeekTable.ShowSummaryButton}" Command="{Binding CafeWeekTable.ShowSummaryCommand}"/>
 				                      <Button Content="Back" IsVisible="{Binding CafeWeekTable.IsSummaryVisible, FallbackValue=False}" Command="{Binding CafeWeekTable.HideSummaryCommand}"/>
 				                    </StackPanel>
@@ -1956,7 +1989,12 @@
 	                      <DatePicker SelectedDate="{Binding CustomPeriod.Anchor}"/>
 	                      <Button Content="This Week" Command="{Binding CustomPeriod.SetThisWeekCommand}"/>
 	                      <Button Content="Refresh" Command="{Binding CustomPeriod.RefreshCommand}"/>
-	                      <Button Content="Export PDF" Command="{Binding CustomPeriod.ExportPdfCommand}"/>
+	                      <Button Command="{Binding CustomPeriod.ExportPdfCommand}">
+	                        <StackPanel Orientation="Horizontal" Spacing="6">
+	                          <TextBlock Text="📄" FontSize="14" VerticalAlignment="Center"/>
+	                          <TextBlock Text="Export PDF"/>
+	                        </StackPanel>
+	                      </Button>
 	                      <TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding CustomPeriod.RangeLabel}" Margin="10,0,0,0"/>
 	                    </StackPanel>
 	                    <TextBlock Classes="muted" Text="{Binding CustomPeriod.ExportMessage}"/>
