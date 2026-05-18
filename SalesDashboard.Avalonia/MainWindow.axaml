@@ -297,7 +297,9 @@
                   <ComboBox Width="160" ItemsSource="{Binding Progress.Periods}" SelectedItem="{Binding Progress.Period}"/>
                   <TextBlock VerticalAlignment="Center" Text="Metric"/>
                   <ComboBox Width="160" ItemsSource="{Binding Progress.Metrics}" SelectedItem="{Binding Progress.Metric}"/>
-                  <Button Content="Refresh" Command="{Binding Progress.RefreshCommand}"/>
+	                  <Button Command="{Binding Progress.RefreshCommand}" ToolTip.Tip="Refresh">
+	                    <TextBlock Text="⟳" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+	                  </Button>
                 </StackPanel>
                 <vm:LineChart Values="{Binding Progress.Values}" Labels="{Binding Progress.Labels}"/>
               </StackPanel>
@@ -563,7 +565,9 @@
 		                        <Grid ColumnDefinitions="260,Auto,Auto">
 		                          <TextBox Grid.Column="0" Width="260" Watermark="(none)" Text="{Binding BakeryDailyTable.Meaning}"/>
 		                          <Button Grid.Column="1" Classes="primary" Content="Save" Command="{Binding SaveBakeryDailyExtrasCommand}" Margin="10,0,0,0"/>
-		                          <Button Grid.Column="2" Content="Refresh" Command="{Binding RefreshBakeryDailyCommand}" Margin="10,0,0,0"/>
+			                          <Button Grid.Column="2" Command="{Binding RefreshBakeryDailyCommand}" Margin="10,0,0,0" ToolTip.Tip="Refresh">
+			                            <TextBlock Text="⟳" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+			                          </Button>
 		                        </Grid>
 		                      </StackPanel>
 		                    </WrapPanel>
@@ -679,7 +683,9 @@
                         </StackPanel>
 				                      <Button Content="Summary" IsVisible="{Binding BakeryWeekTable.ShowSummaryButton}" Command="{Binding BakeryWeekTable.ShowSummaryCommand}"/>
 				                      <Button Content="Back" IsVisible="{Binding BakeryWeekTable.IsSummaryVisible, FallbackValue=False}" Command="{Binding BakeryWeekTable.HideSummaryCommand}"/>
-				                      <Button Content="Refresh" Command="{Binding BakeryWeekTable.RefreshCommand}"/>
+				                      <Button Command="{Binding BakeryWeekTable.RefreshCommand}" ToolTip.Tip="Refresh">
+				                        <TextBlock Text="⟳" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+				                      </Button>
 				                      <Button Command="{Binding BakeryWeekTable.ExportPdfCommand}">
 				                        <StackPanel Orientation="Horizontal" Spacing="6">
 				                          <TextBlock Text="📄" FontSize="14" VerticalAlignment="Center"/>
@@ -931,7 +937,9 @@
 			                      <TextBox Width="140" Text="{Binding BakeryMonthReport.PayrollText}"/>
 			                      <Button Classes="primary" Content="Save" Command="{Binding BakeryMonthReport.SaveAdjustmentsCommand}"/>
 			                      <Button Content="This Month" Command="{Binding BakeryMonthReport.SetThisMonthCommand}"/>
-			                      <Button Content="Refresh" Command="{Binding BakeryMonthReport.RefreshCommand}"/>
+				                      <Button Command="{Binding BakeryMonthReport.RefreshCommand}" ToolTip.Tip="Refresh">
+				                        <TextBlock Text="⟳" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+				                      </Button>
 		                    </StackPanel>
                     <Viewbox Grid.Row="1" Margin="0,10,0,0" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
                       <Border BorderBrush="#243044" BorderThickness="1" CornerRadius="10" Padding="10" HorizontalAlignment="Stretch">
@@ -1074,7 +1082,9 @@
 		                                SelectedItem="{Binding BakeryYearReport.SelectedYear}"/>
 		                      <Button Content="This Year" Command="{Binding BakeryYearReport.SetThisYearCommand}"/>
 		                      <Button Content="Summary" Command="{Binding BakeryYearReport.RefreshCommand}"/>
-		                      <Button Content="Refresh" Command="{Binding BakeryYearReport.RefreshCommand}"/>
+			                      <Button Command="{Binding BakeryYearReport.RefreshCommand}" ToolTip.Tip="Refresh">
+			                        <TextBlock Text="⟳" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+			                      </Button>
 			                    </StackPanel>
                     <DataGrid ItemsSource="{Binding BakeryYearReport.Rows}" IsReadOnly="True" AutoGenerateColumns="False" Height="520" HorizontalAlignment="Stretch">
                       <DataGrid.Columns>
@@ -1090,7 +1100,9 @@
                       <Grid ColumnDefinitions="Auto,*,Auto">
                         <TextBlock Grid.Column="0" Text="Month" VerticalAlignment="Center" Margin="0,0,12,0"/>
                         <DatePicker Grid.Column="1" SelectedDate="{Binding BakeryReportDate}" HorizontalAlignment="Stretch"/>
-                        <Button Grid.Column="2" Content="Refresh" Command="{Binding BakeryIncomeExpensesSheet.RefreshCommand}" Margin="12,0,0,0"/>
+                        <Button Grid.Column="2" Command="{Binding BakeryIncomeExpensesSheet.RefreshCommand}" Margin="12,0,0,0" ToolTip.Tip="Refresh">
+                          <TextBlock Text="⟳" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Button>
                       </Grid>
 
                       <Border Background="#0F1722" BorderBrush="#243044" BorderThickness="1" CornerRadius="12" Padding="16">
@@ -1318,7 +1330,9 @@
 	                        <Grid ColumnDefinitions="260,Auto,Auto">
 	                          <TextBox Grid.Column="0" Width="260" Watermark="(none)" Text="{Binding CafeDailyTable.Meaning}"/>
 	                          <Button Grid.Column="1" Classes="primary" Content="Save" Command="{Binding SaveCafeDailyExtrasCommand}" Margin="10,0,0,0"/>
-	                          <Button Grid.Column="2" Content="Refresh" Command="{Binding RefreshCafeDailyCommand}" Margin="10,0,0,0"/>
+	                          <Button Grid.Column="2" Command="{Binding RefreshCafeDailyCommand}" Margin="10,0,0,0" ToolTip.Tip="Refresh">
+	                            <TextBlock Text="⟳" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+	                          </Button>
 	                        </Grid>
 	                      </StackPanel>
 	                    </WrapPanel>
@@ -1424,7 +1438,9 @@
                           <Button Content="Save" Command="{Binding CafeWeekTable.SaveMomoChargesCommand}"/>
                         </StackPanel>
 				                      <Button Content="This Week" Command="{Binding CafeWeekTable.SetThisWeekCommand}"/>
-				                      <Button Content="Refresh" Command="{Binding CafeWeekTable.RefreshCommand}"/>
+				                      <Button Command="{Binding CafeWeekTable.RefreshCommand}" ToolTip.Tip="Refresh">
+				                        <TextBlock Text="⟳" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+				                      </Button>
 				                      <Button Command="{Binding CafeWeekTable.ExportPdfCommand}">
 				                        <StackPanel Orientation="Horizontal" Spacing="6">
 				                          <TextBlock Text="📄" FontSize="14" VerticalAlignment="Center"/>
@@ -1667,7 +1683,9 @@
 			                      <TextBox Width="140" Text="{Binding CafeMonthReport.PayrollText}"/>
 			                      <Button Classes="primary" Content="Save" Command="{Binding CafeMonthReport.SaveAdjustmentsCommand}"/>
 			                      <Button Content="This Month" Command="{Binding CafeMonthReport.SetThisMonthCommand}"/>
-			                      <Button Content="Refresh" Command="{Binding CafeMonthReport.RefreshCommand}"/>
+				                      <Button Command="{Binding CafeMonthReport.RefreshCommand}" ToolTip.Tip="Refresh">
+				                        <TextBlock Text="⟳" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+				                      </Button>
 		                    </StackPanel>
                     <controls:MonthReportCard DataContext="{Binding CafeMonthReport}"/>
                   </StackPanel>
@@ -1681,7 +1699,9 @@
 		                                SelectedItem="{Binding CafeYearReport.SelectedYear}"/>
 		                      <Button Content="This Year" Command="{Binding CafeYearReport.SetThisYearCommand}"/>
 		                      <Button Content="Summary" Command="{Binding CafeYearReport.RefreshCommand}"/>
-		                      <Button Content="Refresh" Command="{Binding CafeYearReport.RefreshCommand}"/>
+			                      <Button Command="{Binding CafeYearReport.RefreshCommand}" ToolTip.Tip="Refresh">
+			                        <TextBlock Text="⟳" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+			                      </Button>
 			                    </StackPanel>
                     <DataGrid ItemsSource="{Binding CafeYearReport.Rows}" IsReadOnly="True" AutoGenerateColumns="False" Height="520" HorizontalAlignment="Stretch">
                       <DataGrid.Columns>
@@ -1702,7 +1722,9 @@
                 <TextBlock VerticalAlignment="Center" Text="Month"/>
                 <DatePicker SelectedDate="{Binding Inhouses.Month}"/>
                 <Button Content="This Month" Command="{Binding Inhouses.SetThisMonthCommand}"/>
-                <Button Content="Refresh" Command="{Binding Inhouses.RefreshCommand}"/>
+                <Button Command="{Binding Inhouses.RefreshCommand}" ToolTip.Tip="Refresh">
+                  <TextBlock Text="⟳" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                </Button>
                 <Button Classes="primary" Content="Save All" Command="{Binding Inhouses.SaveCommand}"/>
                 <Button Content="Delete Selected" Command="{Binding Inhouses.DeleteSelectedCommand}"/>
               </StackPanel>
@@ -1748,7 +1770,9 @@
                 <TextBlock VerticalAlignment="Center" Text="Month"/>
                 <DatePicker SelectedDate="{Binding Extra.Month}"/>
                 <Button Content="This Month" Command="{Binding Extra.SetThisMonthCommand}"/>
-                <Button Content="Refresh" Command="{Binding Extra.RefreshCommand}"/>
+                <Button Command="{Binding Extra.RefreshCommand}" ToolTip.Tip="Refresh">
+                  <TextBlock Text="⟳" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                </Button>
               </StackPanel>
 
               <TextBlock FontWeight="SemiBold" Text="COFFEE CUP (BAKERY)"/>
@@ -1802,7 +1826,9 @@
 	                    <TextBlock VerticalAlignment="Center" Text="Date"/>
 	                    <DatePicker SelectedDate="{Binding Custom.Date}"/>
 	                    <Button Classes="primary" Content="Save" Command="{Binding Custom.SaveCommand}"/>
-	                    <Button Content="Refresh" Command="{Binding Custom.RefreshCommand}"/>
+	                    <Button Command="{Binding Custom.RefreshCommand}" ToolTip.Tip="Refresh">
+	                      <TextBlock Text="⟳" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+	                    </Button>
 	                  </StackPanel>
                   <TextBlock Classes="muted" Text="{Binding Custom.Message}"/>
 
@@ -1957,7 +1983,9 @@
 	                      <StackPanel Orientation="Horizontal" Spacing="12">
 	                        <TextBlock VerticalAlignment="Center" Text="Date"/>
 	                        <DatePicker SelectedDate="{Binding CustomDaily.Date}"/>
-	                        <Button Content="Refresh" Command="{Binding CustomDaily.RefreshCommand}"/>
+	                        <Button Command="{Binding CustomDaily.RefreshCommand}" ToolTip.Tip="Refresh">
+	                          <TextBlock Text="⟳" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+	                        </Button>
 	                      </StackPanel>
 	                      <DataGrid ItemsSource="{Binding CustomDaily.Rows}" IsReadOnly="True" AutoGenerateColumns="False" Height="360"
 	                                ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -1988,7 +2016,9 @@
 	                      <TextBlock VerticalAlignment="Center" Text="Week"/>
 	                      <DatePicker SelectedDate="{Binding CustomPeriod.Anchor}"/>
 	                      <Button Content="This Week" Command="{Binding CustomPeriod.SetThisWeekCommand}"/>
-	                      <Button Content="Refresh" Command="{Binding CustomPeriod.RefreshCommand}"/>
+	                      <Button Command="{Binding CustomPeriod.RefreshCommand}" ToolTip.Tip="Refresh">
+	                        <TextBlock Text="⟳" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+	                      </Button>
 	                      <Button Command="{Binding CustomPeriod.ExportPdfCommand}">
 	                        <StackPanel Orientation="Horizontal" Spacing="6">
 	                          <TextBlock Text="📄" FontSize="14" VerticalAlignment="Center"/>
@@ -2028,7 +2058,9 @@
                         <ComboBox Width="160" ItemsSource="{Binding CustomProgress.Periods}" SelectedItem="{Binding CustomProgress.Period}"/>
                         <TextBlock VerticalAlignment="Center" Text="Metric"/>
                         <ComboBox Width="160" ItemsSource="{Binding CustomProgress.Metrics}" SelectedItem="{Binding CustomProgress.Metric}"/>
-                        <Button Content="Refresh" Command="{Binding CustomProgress.RefreshCommand}"/>
+                        <Button Command="{Binding CustomProgress.RefreshCommand}" ToolTip.Tip="Refresh">
+                          <TextBlock Text="⟳" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Button>
                       </StackPanel>
                       <vm:LineChart Values="{Binding CustomProgress.Values}" Labels="{Binding CustomProgress.Labels}"/>
                     </StackPanel>
