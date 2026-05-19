@@ -27,7 +27,7 @@ public static class ReportSummaryCalculator
             Short = SumOrZero(x => x.Short),
             Deposits = SumOrZero(x => x.Deposits),
             Visa = SumOrZero(x => x.Visa),
-            Coffee = SumOrZero(x => x.Coffee),
+            Coffee = 0m,
             Delivery = SumOrZero(x => x.Delivery),
             Equity = SumNullable(x => x.Equity),
             Bpr = SumNullable(x => x.Bpr),
@@ -37,4 +37,3 @@ public static class ReportSummaryCalculator
         };
     }
 }
-

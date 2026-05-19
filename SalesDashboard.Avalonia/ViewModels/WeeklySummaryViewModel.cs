@@ -78,7 +78,7 @@ public sealed class WeeklySummaryViewModel : NotifyBase
             new() { Label = "VISA BK", Value = VisaBk, Background = "#2E6B3E", Foreground = "#101010" },
             new() { Label = "VISA BPR", Value = VisaBpr, Background = "#2E6B3E", Foreground = "#101010" },
             new() { Label = "VISA EQUITY", Value = VisaEquity, Background = "#2E6B3E", Foreground = "#101010" },
-            new() { Label = "VUBA VUBA", Value = VubaVuba, Background = "#2E6B3E", Foreground = "#101010" },
+            new() { Label = "PARTNERS", Value = VubaVuba, Background = "#2E6B3E", Foreground = "#101010" },
             new() { Label = "INHOUSE", Value = Inhouse, Background = "#2E6B3E", Foreground = "#101010" },
             new() { Label = "MONEY RECEIVED TO CODE", Value = MoneyDepositedPhone, Background = "#2E6B3E", Foreground = "#101010" },
             new() { Label = "EXTRA INCOME", Value = ExtraIncome, Background = "#2E6B3E", Foreground = "#101010" },

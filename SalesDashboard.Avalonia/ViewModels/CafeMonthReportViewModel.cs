@@ -16,6 +16,7 @@ public sealed class CafeMonthReportViewModel : NotifyBase
     private decimal _payroll;
     private string _rentText = "0";
     private string _payrollText = "0";
+    private bool _isLocked;
     private string _lastExportPath = "";
     private MonthOption _selectedMonthOption = new(DateTimeOffset.Now.Month, DateTimeOffset.Now.ToString("MMMM", CultureInfo.InvariantCulture));
     private int _selectedYear;
@@ -28,6 +29,7 @@ public sealed class CafeMonthReportViewModel : NotifyBase
         RefreshCommand = new SimpleCommand(Refresh);
         SetThisMonthCommand = new SimpleCommand(SetThisMonth);
         SaveAdjustmentsCommand = new SimpleCommand(SaveAdjustments);
+        UnlockCommand = new SimpleCommand(Unlock, () => IsLocked);
         ExportPdfCommand = new SimpleCommand(ExportPdf);
         MonthOptions = new ObservableCollection<MonthOption>(
             Enumerable.Range(1, 12).Select(m => new MonthOption(m, CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(m))));
@@ -111,6 +113,7 @@ public sealed class CafeMonthReportViewModel : NotifyBase
     public SimpleCommand RefreshCommand { get; }
     public SimpleCommand SetThisMonthCommand { get; }
     public SimpleCommand SaveAdjustmentsCommand { get; }
+    public SimpleCommand UnlockCommand { get; }
     public SimpleCommand ExportPdfCommand { get; }
 
     public string LastExportPath
@@ -125,6 +128,18 @@ public sealed class CafeMonthReportViewModel : NotifyBase
         {
             var monthDate = DateOnly.FromDateTime(Month.DateTime);
             return $"CAFE {monthDate:MMMM yyyy} REPORT".ToUpperInvariant();
+        }
+    }
+
+    public bool IsLocked
+    {
+        get => _isLocked;
+        private set
+        {
+            if (_isLocked == value) return;
+            _isLocked = value;
+            RaisePropertyChanged();
+            UnlockCommand.RaiseCanExecuteChanged();
         }
     }
 
@@ -190,6 +205,7 @@ public sealed class CafeMonthReportViewModel : NotifyBase
         var (rent, payroll) = _adjustments.GetCafeMonthAdjustments(start.Year, start.Month);
         Rent = rent;
         Payroll = payroll;
+        IsLocked = _adjustments.HasCafeMonthAdjustments(start.Year, start.Month);
         if (loadInputsFromDb)
         {
             RentText = FormatMoney(rent);
@@ -252,13 +268,37 @@ public sealed class CafeMonthReportViewModel : NotifyBase
 
     private void SaveAdjustments()
     {
+        if (IsLocked)
+        {
+            return;
+        }
+
         var monthDate = DateOnly.FromDateTime(Month.DateTime);
         if (TryParseMoney(RentText, out var rent)) Rent = rent;
         if (TryParseMoney(PayrollText, out var payroll)) Payroll = payroll;
-        _adjustments.UpsertCafeMonthAdjustments(monthDate.Year, monthDate.Month, Rent, Payroll);
-        RentText = "";
-        PayrollText = "";
-        Refresh(loadInputsFromDb: false);
+        ConfirmDialogService.ConfirmSave(() =>
+        {
+            _adjustments.UpsertCafeMonthAdjustments(monthDate.Year, monthDate.Month, Rent, Payroll);
+            IsLocked = true;
+            RentText = FormatMoney(Rent);
+            PayrollText = FormatMoney(Payroll);
+            Refresh(loadInputsFromDb: false);
+        });
+    }
+
+    private void Unlock()
+    {
+        var monthDate = DateOnly.FromDateTime(Month.DateTime);
+        if (!_adjustments.HasCafeMonthAdjustments(monthDate.Year, monthDate.Month))
+        {
+            IsLocked = false;
+            return;
+        }
+
+        ConfirmDialogService.ConfirmUnlockManager(_db, () =>
+        {
+            IsLocked = false;
+        });
     }
 
     private void ExportPdf()

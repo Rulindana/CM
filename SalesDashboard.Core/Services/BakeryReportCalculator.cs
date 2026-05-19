@@ -143,7 +143,7 @@ public static class BakeryReportCalculator
                 Short = Sum(x => x.Short),
                 Deposited = Sum(x => x.Deposits),
                 VisaTotal = Sum(x => x.Visa) + SumN(x => x.VisaEquity) + SumN(x => x.VisaBpr),
-                Coffee = Sum(x => x.Coffee),
+                Coffee = 0m,
                 Delivery = Sum(x => x.Delivery),
                 Expenses = adj?.Expenses ?? 0m,
                 ExtraIncome = adj?.ExtraIncome ?? 0m,
@@ -168,7 +168,7 @@ public static class BakeryReportCalculator
         var relevant = daily.Where(d => d.Date >= start && d.Date <= end).ToList();
         var days = (end.DayNumber - start.DayNumber) + 1;
 
-        var totalSales = relevant.Sum(x => x.DailySales + x.Over + x.Inhouse + x.ExtraIncome - x.Coffee);
+        var totalSales = relevant.Sum(x => x.DailySales + x.Over + x.Inhouse + x.ExtraIncome);
         var totalPayouts = relevant.Sum(x => x.DailyPayouts + x.Short) + momoCharges;
         var moneyDepositedPhone = relevant.Sum(x => x.Deposited + x.ExtraIncome);
         var visa = relevant.Sum(x => x.VisaTotal);

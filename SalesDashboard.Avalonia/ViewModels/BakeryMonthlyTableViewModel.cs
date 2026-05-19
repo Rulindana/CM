@@ -77,7 +77,7 @@ public sealed class BakeryMonthlyTableViewModel : NotifyBase
                 VisaBk = Sum(x => x.Visa),
                 VisaEquity = SumN(x => x.VisaEquity),
                 VisaBpr = SumN(x => x.VisaBpr),
-                Coffee = Sum(x => x.Coffee),
+                Coffee = 0m,
                 Delivery = Sum(x => x.Delivery),
                 Equity = SumN(x => x.Equity),
                 Bpr = SumN(x => x.Bpr),

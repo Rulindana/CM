@@ -199,7 +199,7 @@ public sealed class ExtraViewModel : NotifyBase
 
             var coffeeRow = new ExtraCoffeeRow(_db, d)
             {
-                BakeryEarned = bakeryDay.Sum(x => x.Coffee),
+                BakeryEarned = 0m,
             };
             coffeeRow.Load();
             CoffeeRows.Add(coffeeRow);
@@ -214,4 +214,3 @@ public sealed class ExtraViewModel : NotifyBase
         }
     }
 }
-

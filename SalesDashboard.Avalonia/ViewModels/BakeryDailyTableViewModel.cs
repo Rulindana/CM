@@ -174,7 +174,7 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
             VisaBk = Sum(x => x.Visa),
             VisaEquity = SumN(x => x.VisaEquity),
             VisaBpr = SumN(x => x.VisaBpr),
-            Coffee = Sum(x => x.Coffee),
+            Coffee = 0m,
             Delivery = Sum(x => x.Delivery),
             Equity = SumN(x => x.Equity),
             Bpr = SumN(x => x.Bpr),
@@ -285,9 +285,12 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
 
     private void Unlock()
     {
-        IsLocked = false;
-        if (Rows.Count > 0) Rows[0].IsLocked = false;
-        Message = "Editing enabled.";
+        ConfirmDialogService.ConfirmUnlockManager(_db, () =>
+        {
+            IsLocked = false;
+            if (Rows.Count > 0) Rows[0].IsLocked = false;
+            Message = "Editing enabled.";
+        });
     }
 
     private static bool TryParseMoney(string? text, out decimal value)

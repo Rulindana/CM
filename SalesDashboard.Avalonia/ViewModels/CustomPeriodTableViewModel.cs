@@ -109,7 +109,7 @@ public sealed class CustomPeriodTableViewModel : NotifyBase
                 ImBank = g.Sum(x => x.ImBank ?? 0m),
                 BprBank = g.Sum(x => x.Bpr ?? 0m),
                 Equity = g.Sum(x => x.Equity ?? 0m),
-                Coffee = g.Sum(x => x.Coffee),
+                Coffee = 0m,
                 Expenses = g.Sum(x => x.Expenses),
                 ExtraIncome = g.Sum(x => x.ExtraIncome),
                 Stuff = g.Sum(x => x.Stuff),

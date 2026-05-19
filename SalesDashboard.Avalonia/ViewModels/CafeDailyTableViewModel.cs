@@ -197,9 +197,12 @@ public sealed class CafeDailyTableViewModel : NotifyBase
 
 	private void Unlock()
 	{
-		IsLocked = false;
-		if (Rows.Count > 0) Rows[0].IsLocked = false;
-		Message = "Editing enabled.";
+		ConfirmDialogService.ConfirmUnlockManager(_db, () =>
+		{
+			IsLocked = false;
+			if (Rows.Count > 0) Rows[0].IsLocked = false;
+			Message = "Editing enabled.";
+		});
 	}
 
     private static bool TryParseMoney(string? text, out decimal value)

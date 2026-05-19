@@ -54,7 +54,7 @@ public sealed class CustomDailyReportViewModel : NotifyBase
             ImBank = entries.Sum(x => x.ImBank ?? 0m),
             BprBank = entries.Sum(x => x.Bpr ?? 0m),
             Equity = entries.Sum(x => x.Equity ?? 0m),
-            Coffee = entries.Sum(x => x.Coffee),
+            Coffee = 0m,
             Expenses = entries.Sum(x => x.Expenses),
             ExtraIncome = entries.Sum(x => x.ExtraIncome),
             Stuff = entries.Sum(x => x.Stuff),
@@ -63,4 +63,3 @@ public sealed class CustomDailyReportViewModel : NotifyBase
         });
     }
 }
-

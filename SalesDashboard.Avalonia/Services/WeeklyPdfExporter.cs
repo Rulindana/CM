@@ -44,12 +44,26 @@ internal static class WeeklyPdfExporter
     private static string ResolveDocumentsDirectory()
     {
         var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+        // On some Linux setups, MyDocuments resolves to $HOME instead of $HOME/Documents.
+        // Prefer an actual "Documents" folder when it exists.
         if (!string.IsNullOrWhiteSpace(documents) && Directory.Exists(documents))
         {
+            if (!string.IsNullOrWhiteSpace(home))
+            {
+                var fallback = Path.Combine(home, "Documents");
+                if (Path.GetFullPath(documents).TrimEnd(Path.DirectorySeparatorChar) ==
+                        Path.GetFullPath(home).TrimEnd(Path.DirectorySeparatorChar) &&
+                    Directory.Exists(fallback))
+                {
+                    return fallback;
+                }
+            }
+
             return documents;
         }
 
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (!string.IsNullOrWhiteSpace(home))
         {
             // Common Linux default.
@@ -96,7 +110,7 @@ internal static class WeeklyPdfExporter
     {
         var columns = new List<ColumnSpec<BakeryMonthlyRow>>
         {
-            Col<BakeryMonthlyRow>("DATE", 64, 0xFF122033, r => r.DateLabel),
+            Col<BakeryMonthlyRow>("DATE", 64, 0xFF122033, r => r.DateLabel, TextAlign.Left),
             Col<BakeryMonthlyRow>("SALES", 72, 0xFF6B4A1A, r => F(r.DailySales)),
             Col<BakeryMonthlyRow>("PAYOUTS", 72, 0xFF6B4A1A, r => F(r.DailyPayouts)),
             Col<BakeryMonthlyRow>("OVER", 54, 0xFF1A5D4A, r => F(r.Over)),
@@ -105,13 +119,10 @@ internal static class WeeklyPdfExporter
             Col<BakeryMonthlyRow>("VISA BK", 62, 0xFF123B7A, r => F(r.VisaBk)),
             Col<BakeryMonthlyRow>("VISA EQ", 62, 0xFF123B7A, r => F(r.VisaEquity)),
             Col<BakeryMonthlyRow>("VISA BPR", 68, 0xFF123B7A, r => F(r.VisaBpr)),
-            Col<BakeryMonthlyRow>("VUBA", 54, 0xFF123B7A, r => F(r.VubaVubaNetReceived)),
-            Col<BakeryMonthlyRow>("COFFEE", 62, 0xFF1F5F2B, r => F(r.Coffee)),
+            Col<BakeryMonthlyRow>("PARTNERS (NET)", 90, 0xFF123B7A, r => F(r.VubaVubaNetReceived)),
             Col<BakeryMonthlyRow>("EXP", 54, 0xFF4A2A2A, r => F(r.Expenses)),
             Col<BakeryMonthlyRow>("EXTRA", 62, 0xFF4A4A1A, r => F(r.ExtraIncome)),
-            Col<BakeryMonthlyRow>("STUFF", 62, 0xFF4A4A1A, r => F(r.Stuff)),
             Col<BakeryMonthlyRow>("INHOUSE", 68, 0xFF4A4A1A, r => F(r.Inhouse)),
-            Col<BakeryMonthlyRow>("MEAN", 74, 0xFF3D3D2A, r => r.Meaning ?? ""),
         };
 
         Export(outputPath, departmentName, start, end, columns, rows, BuildSummaryRows(summary));
@@ -121,20 +132,18 @@ internal static class WeeklyPdfExporter
     {
         var columns = new List<ColumnSpec<CafeMonthlyRow>>
         {
-            Col<CafeMonthlyRow>("DATE", 64, 0xFF122033, r => r.DateLabel),
+            Col<CafeMonthlyRow>("DATE", 64, 0xFF122033, r => r.DateLabel, TextAlign.Left),
             Col<CafeMonthlyRow>("SALES", 72, 0xFF6B4A1A, r => F(r.DailySales)),
             Col<CafeMonthlyRow>("PAYOUTS", 72, 0xFF6B4A1A, r => F(r.DailyPayouts)),
             Col<CafeMonthlyRow>("OVER", 54, 0xFF1A5D4A, r => F(r.Over)),
             Col<CafeMonthlyRow>("SHORT", 54, 0xFF7A1F2B, r => F(r.Short)),
             Col<CafeMonthlyRow>("DEP", 54, 0xFF8A6B00, r => F(r.Deposited)),
             Col<CafeMonthlyRow>("VISA", 62, 0xFF123B7A, r => F(r.VisaBk)),
-            Col<CafeMonthlyRow>("VUBA", 54, 0xFF123B7A, r => F(r.VubaVubaNet)),
+            Col<CafeMonthlyRow>("PARTNERS (NET)", 90, 0xFF123B7A, r => F(r.VubaVubaNet)),
             Col<CafeMonthlyRow>("DEL", 54, 0xFF123B7A, r => F(r.Delivery)),
             Col<CafeMonthlyRow>("EXP", 54, 0xFF4A2A2A, r => F(r.Expenses)),
             Col<CafeMonthlyRow>("EXTRA", 62, 0xFF4A4A1A, r => F(r.ExtraIncome)),
-            Col<CafeMonthlyRow>("STUFF", 62, 0xFF4A4A1A, r => F(r.Stuff)),
             Col<CafeMonthlyRow>("INHOUSE", 68, 0xFF4A4A1A, r => F(r.Inhouse)),
-            Col<CafeMonthlyRow>("MEAN", 74, 0xFF3D3D2A, r => r.Meaning ?? ""),
         };
 
         Export(outputPath, departmentName, start, end, columns, rows, BuildSummaryRows(summary));
@@ -144,7 +153,7 @@ internal static class WeeklyPdfExporter
     {
         var columns = new List<ColumnSpec<CustomTableRow>>
         {
-            Col<CustomTableRow>("DATE", 78, 0xFF122033, r => r.Date),
+            Col<CustomTableRow>("DATE", 78, 0xFF122033, r => r.Date, TextAlign.Left),
             Col<CustomTableRow>("SALES", 78, 0xFF6B4A1A, r => F(r.Sales)),
             Col<CustomTableRow>("PAYOUTS", 78, 0xFF6B4A1A, r => F(r.Payouts)),
             Col<CustomTableRow>("OVER", 56, 0xFF1A5D4A, r => F(r.Over)),
@@ -152,12 +161,9 @@ internal static class WeeklyPdfExporter
             Col<CustomTableRow>("DEP", 62, 0xFF8A6B00, r => F(r.Deposits)),
             Col<CustomTableRow>("VISA", 62, 0xFF123B7A, r => F(r.Visa)),
             Col<CustomTableRow>("IM", 56, 0xFF123B7A, r => F(r.ImBank)),
-            Col<CustomTableRow>("COFFEE", 62, 0xFF1F5F2B, r => F(r.Coffee)),
             Col<CustomTableRow>("EXP", 56, 0xFF4A2A2A, r => F(r.Expenses)),
             Col<CustomTableRow>("EXTRA", 62, 0xFF4A4A1A, r => F(r.ExtraIncome)),
-            Col<CustomTableRow>("STUFF", 62, 0xFF4A4A1A, r => F(r.Stuff)),
             Col<CustomTableRow>("INHOUSE", 68, 0xFF4A4A1A, r => F(r.Inhouse)),
-            Col<CustomTableRow>("MEAN", 96, 0xFF3D3D2A, r => r.Meaning ?? ""),
         };
 
         var summary = BuildCustomSummary(rows);
@@ -176,7 +182,7 @@ internal static class WeeklyPdfExporter
         var expenses = Sum(r => r.Expenses);
         var extra = Sum(r => r.ExtraIncome);
         var inhouse = Sum(r => r.Inhouse);
-        var coffee = Sum(r => r.Coffee);
+        var coffee = 0m;
         var visa = Sum(r => r.Visa) + Sum(r => r.ImBank) + Sum(r => r.BprBank);
         var equity = Sum(r => r.Equity);
 
@@ -255,7 +261,7 @@ internal static class WeeklyPdfExporter
         // Keep a "paper" background; table colors provide the styling.
         canvas.Clear(SKColors.White);
 
-        using var titlePaint = new SKPaint { Color = new SKColor(0x12, 0x20, 0x33), TextSize = 16, IsAntialias = true, Typeface = SKTypeface.Default };
+        using var titlePaint = new SKPaint { Color = SKColors.Black, TextSize = 16, IsAntialias = true, Typeface = SKTypeface.Default };
         DrawHeader(canvas, title, titlePaint);
 
         var tableWidth = columns.Sum(c => c.Width);
@@ -270,8 +276,8 @@ internal static class WeeklyPdfExporter
         var scaledTableHeight = tableHeight * scale;
         var x = Math.Max(margin, (PageWidth - scaledTableWidth) / 2f);
 
-        var availableHeight = (PageHeight - margin) - HeaderHeight;
-        var y = HeaderHeight + Math.Max(12f, (availableHeight - scaledTableHeight) / 2f);
+        // Place the table near the top to maximize room for the summary below.
+        var y = HeaderHeight + 18f;
 
         using var headerPaint = new SKPaint { Color = new SKColor(0xC5, 0x8B, 0x4A), IsAntialias = true };
         using var headerTextPaint = new SKPaint { Color = SKColors.Black, TextSize = 10, IsAntialias = true, Typeface = SKTypeface.Default, FakeBoldText = true };
@@ -288,7 +294,7 @@ internal static class WeeklyPdfExporter
         foreach (var col in columns)
         {
             canvas.DrawRect(cx, 0, col.Width, rowHeight, gridPaint);
-            canvas.DrawText(col.Header, cx + 4, 16, headerTextPaint);
+            DrawCenteredText(canvas, col.Header, headerTextPaint, cx, 0, col.Width, rowHeight);
             cx += col.Width;
         }
 
@@ -304,7 +310,15 @@ internal static class WeeklyPdfExporter
                 canvas.DrawRect(cx, yy, col.Width, rowHeight, gridPaint);
 
                 var text = col.GetText(row);
-                canvas.DrawText(TrimToFit(text, cellTextPaint, col.Width - 8), cx + 4, yy + 16, cellTextPaint);
+                var trimmed = TrimToFit(text, cellTextPaint, col.Width - 8);
+                if (col.Align == TextAlign.Left)
+                {
+                    canvas.DrawText(trimmed, cx + 4, yy + 16, cellTextPaint);
+                }
+                else
+                {
+                    DrawCenteredText(canvas, trimmed, cellTextPaint, cx, yy, col.Width, rowHeight);
+                }
                 cx += col.Width;
             }
             yy += rowHeight;
@@ -338,7 +352,7 @@ internal static class WeeklyPdfExporter
         using var canvas = doc.BeginPage(PageWidth, PageHeight);
         canvas.Clear(SKColors.White);
 
-        using var titlePaint = new SKPaint { Color = new SKColor(0x12, 0x20, 0x33), TextSize = 16, IsAntialias = true, Typeface = SKTypeface.Default };
+        using var titlePaint = new SKPaint { Color = SKColors.Black, TextSize = 16, IsAntialias = true, Typeface = SKTypeface.Default };
         DrawHeader(canvas, title, titlePaint);
 
         // Center summary on page (below header).
@@ -376,8 +390,8 @@ internal static class WeeklyPdfExporter
         canvas.DrawRect(x, y, totalW, rowH, headerPaint);
         canvas.DrawRect(x, y, totalW, rowH, gridPaint);
         canvas.DrawText("ITEM", x + 6, y + 18, headerTextPaint);
-        canvas.DrawText("VALUE", x + labelW + 6, y + 18, headerTextPaint);
-        canvas.DrawText("AVERAGE", x + labelW + valueW + 6, y + 18, headerTextPaint);
+        DrawCenteredText(canvas, "VALUE", headerTextPaint, x + labelW, y, valueW, rowH);
+        DrawCenteredText(canvas, "AVERAGE", headerTextPaint, x + labelW + valueW, y, avgW, rowH);
         y += rowH;
 
         foreach (var r in rows)
@@ -387,8 +401,8 @@ internal static class WeeklyPdfExporter
             canvas.DrawRect(x, y, totalW, rowH, gridPaint);
             textPaint.Color = PickTextColor(r.BgColor);
             canvas.DrawText(r.Label, x + 6, y + 18, textPaint);
-            canvas.DrawText(r.Value, x + labelW + 6, y + 18, textPaint);
-            canvas.DrawText(r.Average, x + labelW + valueW + 6, y + 18, textPaint);
+            DrawCenteredText(canvas, r.Value, textPaint, x + labelW, y, valueW, rowH);
+            DrawCenteredText(canvas, r.Average, textPaint, x + labelW + valueW, y, avgW, rowH);
             y += rowH;
             if (y + rowH > PageHeight - 24) break;
         }
@@ -427,7 +441,7 @@ internal static class WeeklyPdfExporter
         {
             IsAntialias = titlePaint.IsAntialias,
             Typeface = titlePaint.Typeface,
-            Color = new SKColor(0x12, 0x20, 0x33),
+            Color = SKColors.Black,
             TextSize = Math.Max(titlePaint.TextSize, 18),
             FakeBoldText = true,
         };
@@ -494,10 +508,24 @@ internal static class WeeklyPdfExporter
         return string.IsNullOrWhiteSpace(cleaned) ? "LedgrFlow" : cleaned;
     }
 
-    private static ColumnSpec<TRow> Col<TRow>(string header, float width, uint bgColor, Func<TRow, string> getText)
-        => new(header, width, bgColor, getText);
+    private static ColumnSpec<TRow> Col<TRow>(string header, float width, uint bgColor, Func<TRow, string> getText, TextAlign align = TextAlign.Center)
+        => new(header, width, bgColor, getText, align);
 
-    private sealed record ColumnSpec<TRow>(string Header, float Width, uint BgColor, Func<TRow, string> GetText);
+    private enum TextAlign
+    {
+        Left = 1,
+        Center = 2,
+    }
+
+    private sealed record ColumnSpec<TRow>(string Header, float Width, uint BgColor, Func<TRow, string> GetText, TextAlign Align);
+
+    private static void DrawCenteredText(SKCanvas canvas, string text, SKPaint paint, float x, float y, float w, float h)
+    {
+        var tw = paint.MeasureText(text);
+        var tx = x + Math.Max(4f, (w - tw) / 2f);
+        var ty = y + (h * 0.68f);
+        canvas.DrawText(text, tx, ty, paint);
+    }
 
     private sealed record SummaryRow(string Label, string Value, string Average, uint BgColor);
 

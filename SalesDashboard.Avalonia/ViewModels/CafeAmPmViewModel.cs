@@ -36,6 +36,7 @@ public sealed class CafeAmPmViewModel : NotifyBase
     private bool _canEdit;
     private string _message = "";
     private bool _isLocked;
+    private bool _editingUnlocked;
 
     public CafeAmPmViewModel(SqliteAppDb db)
     {
@@ -50,7 +51,14 @@ public sealed class CafeAmPmViewModel : NotifyBase
     public DateTimeOffset Date
     {
         get => _date;
-        set { _date = value; RaisePropertyChanged(); }
+        set
+        {
+            if (_date == value) return;
+            _date = value;
+            _editingUnlocked = false;
+            RaisePropertyChanged();
+            RefreshDay();
+        }
     }
 
     public string AmSales { get => _amSales; set { _amSales = value; RaisePropertyChanged(); } }
@@ -112,6 +120,7 @@ public sealed class CafeAmPmViewModel : NotifyBase
     }
 
     public SimpleCommand UnlockCommand { get; }
+    public bool HasSavedData { get; private set; }
 
     private void SaveDay()
     {
@@ -137,14 +146,19 @@ public sealed class CafeAmPmViewModel : NotifyBase
 
         RefreshDay();
         DaySaved?.Invoke(Date);
+        _editingUnlocked = false;
         IsLocked = true;
         Message = "Saved.";
     }
 
     private void Unlock()
     {
-        IsLocked = false;
-        Message = "Editing enabled.";
+        ConfirmDialogService.ConfirmUnlockManager(_db, () =>
+        {
+            _editingUnlocked = true;
+            IsLocked = false;
+            Message = "Editing enabled.";
+        });
     }
 
     private bool SaveShiftIfHasInput(ShiftType shiftType)
@@ -221,7 +235,14 @@ public sealed class CafeAmPmViewModel : NotifyBase
 
         Entries.Clear();
         foreach (var s in shifts) Entries.Add(s);
-        IsLocked = Entries.Count > 0;
+        HasSavedData = Entries.Any(x => !IsEmpty(x));
+        RaisePropertyChanged(nameof(HasSavedData));
+        IsLocked = HasSavedData && !_editingUnlocked;
+        if (!HasSavedData)
+        {
+            _editingUnlocked = false;
+            IsLocked = false;
+        }
 
         var am = shifts.FirstOrDefault(x => x.Shift == ShiftType.AM);
         var pm = shifts.FirstOrDefault(x => x.Shift == ShiftType.PM);
@@ -248,6 +269,25 @@ public sealed class CafeAmPmViewModel : NotifyBase
                 PM = pmVal ?? 0m,
             });
         }
+    }
+
+    private static bool IsEmpty(ShiftEntry entry)
+    {
+        if (entry.Sales != 0m) return false;
+        if (entry.Payouts != 0m) return false;
+        if (entry.Opening != 0m) return false;
+        if (entry.Over != 0m) return false;
+        if (entry.Short != 0m) return false;
+        if (entry.Deposits != 0m) return false;
+        if (entry.Delivery != 0m) return false;
+        if (entry.Coffee != 0m) return false;
+        if (entry.Visa != 0m) return false;
+        if ((entry.Equity ?? 0m) != 0m) return false;
+        if ((entry.Bpr ?? 0m) != 0m) return false;
+        if ((entry.ImBank ?? 0m) != 0m) return false;
+        if ((entry.AmafiInkoko ?? 0m) != 0m) return false;
+        if ((entry.VubaVubaNetReceived ?? 0m) != 0m) return false;
+        return true;
     }
 
     private static decimal ParseMoney(string raw)

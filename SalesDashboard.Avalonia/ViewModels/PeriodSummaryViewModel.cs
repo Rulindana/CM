@@ -88,7 +88,7 @@ public sealed class PeriodSummaryViewModel : NotifyBase
         SummaryText =
             $"{Department} {summary.StartDate:yyyy-MM-dd} → {summary.EndDate:yyyy-MM-dd}\n" +
             $"Sales: {summary.Sales:n0} | Payouts: {summary.Payouts:n0} | Over: {summary.Over:n0} | Short: {summary.Short:n0}\n" +
-            $"Deposits: {summary.Deposits:n0} | VISA: {summary.Visa:n0} | Coffee: {summary.Coffee:n0} | Delivery: {summary.Delivery:n0}\n" +
+            $"Deposits: {summary.Deposits:n0} | VISA: {summary.Visa:n0} | Delivery: {summary.Delivery:n0}\n" +
             $"Equity: {summary.Equity:n0} | BPR: {summary.Bpr:n0} | IM: {summary.ImBank:n0} | VubaVuba(Net Received): {summary.VubaVubaNetReceived:n0}";
     }
 }

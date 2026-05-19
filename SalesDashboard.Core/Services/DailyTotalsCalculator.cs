@@ -21,7 +21,7 @@ public static class DailyTotalsCalculator
             Over = SumOrZero(x => x.Over),
             Short = SumOrZero(x => x.Short),
             Deposits = SumOrZero(x => x.Deposits),
-            Coffee = SumOrZero(x => x.Coffee),
+            Coffee = 0m,
             Delivery = SumOrZero(x => x.Delivery),
             Visa = SumOrZero(x => x.Visa),
             Equity = SumNullable(x => x.Equity),
@@ -32,4 +32,3 @@ public static class DailyTotalsCalculator
         };
     }
 }
-

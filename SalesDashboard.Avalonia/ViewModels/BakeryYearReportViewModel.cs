@@ -116,10 +116,10 @@ public sealed class BakeryYearReportViewModel : NotifyBase
             var week3Start = start.AddDays(14);
             var week4Start = start.AddDays(21);
 
-            var (m1, e1) = _adjustments.GetWeekAdjustments(week1Start);
-            var (m2, e2) = _adjustments.GetWeekAdjustments(week2Start);
-            var (m3, e3) = _adjustments.GetWeekAdjustments(week3Start);
-            var (m4, e4) = _adjustments.GetWeekAdjustments(week4Start);
+            var (m1, e1) = _adjustments.GetWeekAdjustments(DepartmentId, week1Start);
+            var (m2, e2) = _adjustments.GetWeekAdjustments(DepartmentId, week2Start);
+            var (m3, e3) = _adjustments.GetWeekAdjustments(DepartmentId, week3Start);
+            var (m4, e4) = _adjustments.GetWeekAdjustments(DepartmentId, week4Start);
 
             var weeks = new List<BakeryWeekReport>
             {
@@ -129,7 +129,7 @@ public sealed class BakeryYearReportViewModel : NotifyBase
                 BakeryReportCalculator.Week(week4Start, end, daily, m4, e4),
             };
 
-            var (rent, payroll) = _adjustments.GetMonthAdjustments(year, month);
+            var (rent, payroll) = _adjustments.GetMonthAdjustments(DepartmentId, year, month);
             monthReports.Add(BakeryReportCalculator.Month(year, month, weeks, rent, payroll));
         }
 
@@ -174,7 +174,7 @@ public sealed class BakeryYearReportViewModel : NotifyBase
             Over = e.Over,
             Short = e.Short,
             Deposits = e.Deposits,
-            Coffee = e.Coffee,
+            Coffee = 0m,
             Delivery = e.Delivery,
             Visa = e.Visa,
             VisaEquity = e.VisaEquity,

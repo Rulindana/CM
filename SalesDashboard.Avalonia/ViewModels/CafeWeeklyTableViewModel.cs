@@ -17,6 +17,7 @@ public sealed class CafeWeeklyTableViewModel : NotifyBase
     private WeeklySummaryViewModel? _summary;
     private bool _isSummaryVisible;
     private string _momoChargesText = "0";
+    private bool _isMomoLocked;
     private string _summaryMessage = "";
     private string _exportMessage = "";
 
@@ -35,6 +36,7 @@ public sealed class CafeWeeklyTableViewModel : NotifyBase
         }, () => true);
         HideSummaryCommand = new SimpleCommand(() => IsSummaryVisible = false);
         SaveMomoChargesCommand = new SimpleCommand(SaveMomoCharges, () => Summary is not null);
+        UnlockMomoChargesCommand = new SimpleCommand(UnlockMomoCharges, () => IsMomoLocked);
         ExportPdfCommand = new SimpleCommand(ExportPdf, () => Rows.Count > 0);
         SetThisWeek();
     }
@@ -85,6 +87,19 @@ public sealed class CafeWeeklyTableViewModel : NotifyBase
 
     public bool HasTotalRow => TotalRow is not null;
     public bool ShowTotalRow => IsTableVisible && HasTotalRow;
+
+    public bool IsMomoLocked
+    {
+        get => _isMomoLocked;
+        private set
+        {
+            if (_isMomoLocked == value) return;
+            _isMomoLocked = value;
+            RaisePropertyChanged();
+            UnlockMomoChargesCommand.RaiseCanExecuteChanged();
+            SaveMomoChargesCommand.RaiseCanExecuteChanged();
+        }
+    }
     public WeeklySummaryViewModel? Summary
     {
         get => _summary;
@@ -97,6 +112,7 @@ public sealed class CafeWeeklyTableViewModel : NotifyBase
         }
     }
 
+    public SimpleCommand UnlockMomoChargesCommand { get; }
     public bool IsSummaryVisible
     {
         get => _isSummaryVisible;
@@ -262,6 +278,7 @@ public sealed class CafeWeeklyTableViewModel : NotifyBase
         var rows = Rows.ToList();
         var (weekStart, _) = GetWeekRange();
         var (momoCharges, _) = _adjustments.GetCafeWeekAdjustments(weekStart);
+        IsMomoLocked = _adjustments.HasCafeWeekAdjustments(weekStart);
         if (loadMomoChargesText)
         {
             MomoChargesText = FormatMoney(momoCharges);
@@ -327,6 +344,12 @@ public sealed class CafeWeeklyTableViewModel : NotifyBase
 
     private void SaveMomoCharges()
     {
+        if (IsMomoLocked)
+        {
+            SummaryMessage = "Locked. Unlock to edit.";
+            return;
+        }
+
         var (weekStart, _) = GetWeekRange();
         if (!TryParseMoney(MomoChargesText, out var momo))
         {
@@ -337,9 +360,25 @@ public sealed class CafeWeeklyTableViewModel : NotifyBase
         var (_, existingExpensesWeekly) = _adjustments.GetCafeWeekAdjustments(weekStart);
         _adjustments.UpsertCafeWeekAdjustments(weekStart, momo, existingExpensesWeekly);
         SummaryMessage = "Saved.";
-        MomoChargesText = "";
-        SaveMomoChargesCommand.RaiseCanExecuteChanged();
+        IsMomoLocked = true;
+        MomoChargesText = FormatMoney(momo);
         Summary = CreateSummary(loadMomoChargesText: false);
+    }
+
+    private void UnlockMomoCharges()
+    {
+        var (weekStart, _) = GetWeekRange();
+        if (!_adjustments.HasCafeWeekAdjustments(weekStart))
+        {
+            IsMomoLocked = false;
+            return;
+        }
+
+        ConfirmDialogService.ConfirmUnlockManager(_db, () =>
+        {
+            IsMomoLocked = false;
+            SummaryMessage = "Editing enabled.";
+        });
     }
 
     private static string FormatMoney(decimal value) => value.ToString("0", CultureInfo.InvariantCulture);

@@ -1,0 +1,54 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SalesDashboard.Avalonia.UnlockDialog"
+        Title="Unlock"
+        Width="520"
+        Height="240"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="#0B1220">
+  <Border Padding="18" BorderBrush="#243044" BorderThickness="1">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto">
+      <TextBlock Grid.Row="0"
+                 Text="Unlock Editing"
+                 FontSize="18"
+                 FontWeight="SemiBold"
+                 Foreground="#E7EDF6"/>
+
+      <TextBlock Grid.Row="1"
+                 Margin="0,10,0,0"
+                 Text="Enter Manager password to edit saved data."
+                 TextWrapping="Wrap"
+                 FontSize="14"
+                 Foreground="#C9D4E6"/>
+
+      <TextBox Grid.Row="2"
+               Margin="0,14,0,0"
+               PasswordChar="●"
+               Watermark="Manager password…"
+               Text="{Binding Password, Mode=TwoWay}"/>
+
+      <StackPanel Grid.Row="3"
+                  Margin="0,18,0,0"
+                  Orientation="Horizontal"
+                  HorizontalAlignment="Right"
+                  Spacing="12">
+        <Button MinWidth="110"
+                Command="{Binding CancelCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="✖" FontSize="16"/>
+            <TextBlock Text="Cancel"/>
+          </StackPanel>
+        </Button>
+        <Button MinWidth="110"
+                Classes="primary"
+                Command="{Binding UnlockCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="🔓" FontSize="16"/>
+            <TextBlock Text="Unlock"/>
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+  </Border>
+</Window>

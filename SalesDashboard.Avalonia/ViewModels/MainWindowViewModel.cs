@@ -50,7 +50,7 @@ public sealed class MainWindowViewModel : NotifyBase
         if (!_db.HasAnyUsers())
         {
             const string tempPassword = "change-me";
-            _db.EnsureUser("ceo", tempPassword, UserRole.CEO);
+            _db.EnsureUser("manager", tempPassword, UserRole.CEO);
             _db.EnsureUser("head", tempPassword, UserRole.HeadAccountant);
             StatusText = "";
         }
@@ -109,7 +109,10 @@ public sealed class MainWindowViewModel : NotifyBase
         SelectCafeCommand = new SimpleCommand(() =>
         {
             SetActiveDepartment(_cafeDepartmentId, "Cafe");
-            SelectedModule = ModuleKind.Cafe;
+            // Use the unified Bakery-style module for Cafe as well, so each department is isolated by department_id
+            // (and we avoid mixing legacy fixed-department tables).
+            SelectedModule = ModuleKind.Bakery;
+            SelectedBakeryModuleTabIndex = 0;
         }, () => IsSignedIn);
         SelectInhousesCommand = new SimpleCommand(() => SelectedModule = ModuleKind.Inhouses, () => IsSignedIn);
         SelectExtraCommand = new SimpleCommand(() => SelectedModule = ModuleKind.Extra, () => IsSignedIn);
@@ -157,10 +160,11 @@ public sealed class MainWindowViewModel : NotifyBase
             IsSignedIn = true;
             loginVm!.MarkSignedIn();
             StatusText = "";
-            Bakery.CanEdit = role == UserRole.HeadAccountant;
-            Cafe.CanEdit = role == UserRole.HeadAccountant;
-            Inhouses.CanEdit = role == UserRole.HeadAccountant;
-            Extra.CanEdit = role == UserRole.HeadAccountant;
+            var canEnterData = role is UserRole.HeadAccountant or UserRole.CEO;
+            Bakery.CanEdit = canEnterData;
+            Cafe.CanEdit = canEnterData;
+            Inhouses.CanEdit = canEnterData;
+            Extra.CanEdit = canEnterData;
             SelectedModule = ModuleKind.None;
             RefreshSetupState();
             SelectedMainTabIndex = CanEnterDashboard ? 3 : 2;
@@ -179,6 +183,13 @@ public sealed class MainWindowViewModel : NotifyBase
         Login = loginVm;
 
         Setup = new SetupViewModel(_db);
+        Setup.SetupChanged += () =>
+        {
+            Config.RefreshCommand.Execute(null);
+            Progress.RefreshDepartments();
+            RefreshExtraDepartments();
+            RefreshSetupState();
+        };
         Progress = new ProgressViewModel(_db, _adjustments);
         Config = new DepartmentConfigViewModel(_db);
         Suppliers = new SuppliersViewModel(_db);
@@ -522,6 +533,8 @@ public sealed class MainWindowViewModel : NotifyBase
         RefreshActiveShiftDefs();
 
         Bakery.DepartmentId = departmentId;
+        Suppliers.DepartmentId = departmentId;
+        Banks.DepartmentId = departmentId;
         BakeryDailyTable.DepartmentId = departmentId;
         BakeryWeekTable.DepartmentId = departmentId;
         BakeryWeekTable.ActiveDepartmentNameForExport = ActiveDepartmentName;
@@ -570,7 +583,7 @@ public sealed class MainWindowViewModel : NotifyBase
         if (activeDepartments.Count == 0)
         {
             CanEnterDashboard = false;
-            if (SelectedMainTabIndex == 3) SelectedMainTabIndex = 2;
+            if (SelectedMainTabIndex == 3) SelectedMainTabIndex = 1; // Setup
             return;
         }
 

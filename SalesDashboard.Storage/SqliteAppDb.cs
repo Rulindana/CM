@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS users (
 
 	CREATE TABLE IF NOT EXISTS suppliers (
 	  id INTEGER PRIMARY KEY AUTOINCREMENT,
+	  department_id INTEGER NOT NULL DEFAULT 0,
 	  name TEXT NOT NULL,
 	  phone TEXT NULL,
 	  nid TEXT NULL,
@@ -43,9 +44,19 @@ CREATE TABLE IF NOT EXISTS users (
 
 	CREATE TABLE IF NOT EXISTS banks (
 	  id INTEGER PRIMARY KEY AUTOINCREMENT,
+	  department_id INTEGER NOT NULL DEFAULT 0,
 	  name TEXT NOT NULL,
 	  account_number TEXT NULL,
 	  active INTEGER NOT NULL DEFAULT 1
+	);
+
+	CREATE TABLE IF NOT EXISTS department_shift_bank_payments (
+	  department_id INTEGER NOT NULL,
+	  date TEXT NOT NULL,
+	  shift_index INTEGER NOT NULL,
+	  bank_id INTEGER NOT NULL,
+	  amount REAL NOT NULL DEFAULT 0,
+	  PRIMARY KEY (department_id, date, shift_index, bank_id)
 	);
 
 	CREATE TABLE IF NOT EXISTS departments (
@@ -195,9 +206,70 @@ CREATE TABLE IF NOT EXISTS extra_adjustments (
         EnsureDepartmentShiftDefsColumns(connection);
         EnsureSuppliersColumns(connection);
         EnsureBanksColumns(connection);
+        EnsureDepartmentShiftBankPaymentsColumns(connection);
         EnsureDepartmentShiftEntryColumns(connection);
+        EnsureManagerAliasUser(connection);
         MigrateDepartmentShiftDefs(connection);
         MigrateFixedDepartmentsToUnifiedEntries(connection);
+        MigrateDepartmentScopedMasterData(connection);
+    }
+
+    private static void EnsureManagerAliasUser(SqliteConnection connection)
+    {
+        // Backward compatibility: older DBs used username 'ceo'. New UI uses 'manager'.
+        // If 'manager' doesn't exist but 'ceo' does, copy password_hash + role.
+        using (var check = connection.CreateCommand())
+        {
+            check.CommandText = "SELECT 1 FROM users WHERE username='manager' LIMIT 1;";
+            if (check.ExecuteScalar() is not null) return;
+        }
+
+        string? ceoHash = null;
+        int? ceoRole = null;
+        using (var cmd = connection.CreateCommand())
+        {
+            cmd.CommandText = "SELECT password_hash, role FROM users WHERE username='ceo' LIMIT 1;";
+            using var reader = cmd.ExecuteReader();
+            if (reader.Read())
+            {
+                ceoHash = reader.GetString(0);
+                ceoRole = reader.GetInt32(1);
+            }
+        }
+
+        if (ceoHash is null || ceoRole is null) return;
+
+        using var ins = connection.CreateCommand();
+        ins.CommandText = @"
+INSERT INTO users (username, password_hash, role)
+VALUES ('manager', $h, $r)
+ON CONFLICT(username) DO NOTHING;
+";
+        ins.Parameters.AddWithValue("$h", ceoHash);
+        ins.Parameters.AddWithValue("$r", ceoRole.Value);
+        ins.ExecuteNonQuery();
+    }
+
+    private static void EnsureDepartmentShiftBankPaymentsColumns(SqliteConnection connection)
+    {
+        // Table already created above; this is for older DBs (ALTER TABLE safe-guard).
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='table' AND name='department_shift_bank_payments';";
+        var exists = cmd.ExecuteScalar() is not null;
+        if (exists) return;
+
+        using var create = connection.CreateCommand();
+        create.CommandText = @"
+CREATE TABLE IF NOT EXISTS department_shift_bank_payments (
+  department_id INTEGER NOT NULL,
+  date TEXT NOT NULL,
+  shift_index INTEGER NOT NULL,
+  bank_id INTEGER NOT NULL,
+  amount REAL NOT NULL DEFAULT 0,
+  PRIMARY KEY (department_id, date, shift_index, bank_id)
+);
+";
+        create.ExecuteNonQuery();
     }
 
     private static void EnsureSuppliersColumns(SqliteConnection connection)
@@ -222,8 +294,11 @@ CREATE TABLE IF NOT EXISTS extra_adjustments (
             existing.Add(name);
         }
 
+        AddColumnIfMissing("department_id", "department_id INTEGER NOT NULL DEFAULT 0");
         AddColumnIfMissing("phone", "phone TEXT NULL");
         AddColumnIfMissing("nid", "nid TEXT NULL");
+        AddColumnIfMissing("bank_name", "bank_name TEXT NULL");
+        AddColumnIfMissing("account_number", "account_number TEXT NULL");
     }
 
     private static void EnsureBanksColumns(SqliteConnection connection)
@@ -248,7 +323,53 @@ CREATE TABLE IF NOT EXISTS extra_adjustments (
             existing.Add(name);
         }
 
+        AddColumnIfMissing("department_id", "department_id INTEGER NOT NULL DEFAULT 0");
         AddColumnIfMissing("account_number", "account_number TEXT NULL");
+    }
+
+    private static void MigrateDepartmentScopedMasterData(SqliteConnection connection)
+    {
+        if (HasSetting(connection, "migration.masterdata.dept_scoped.done")) return;
+
+        long? targetDeptId = null;
+        using (var cmd = connection.CreateCommand())
+        {
+            cmd.CommandText = "SELECT id FROM departments WHERE lower(name)=lower('Bakery') LIMIT 1;";
+            var v = cmd.ExecuteScalar();
+            if (v is long l) targetDeptId = l;
+            else if (v is int i) targetDeptId = i;
+        }
+
+        if (targetDeptId is null)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT id FROM departments ORDER BY id LIMIT 1;";
+            var v = cmd.ExecuteScalar();
+            if (v is long l) targetDeptId = l;
+            else if (v is int i) targetDeptId = i;
+        }
+
+        if (targetDeptId is not null)
+        {
+            using var tx = connection.BeginTransaction();
+            using (var up = connection.CreateCommand())
+            {
+                up.Transaction = tx;
+                up.CommandText = "UPDATE banks SET department_id=$d WHERE department_id=0;";
+                up.Parameters.AddWithValue("$d", targetDeptId.Value);
+                up.ExecuteNonQuery();
+            }
+            using (var up = connection.CreateCommand())
+            {
+                up.Transaction = tx;
+                up.CommandText = "UPDATE suppliers SET department_id=$d WHERE department_id=0;";
+                up.Parameters.AddWithValue("$d", targetDeptId.Value);
+                up.ExecuteNonQuery();
+            }
+            tx.Commit();
+        }
+
+        SetSetting(connection, "migration.masterdata.dept_scoped.done", "1");
     }
 
     private static void EnsureDepartmentShiftDefsColumns(SqliteConnection connection)
@@ -1007,38 +1128,45 @@ ON CONFLICT(key) DO UPDATE SET value = excluded.value;
         return results;
     }
 
-    public IReadOnlyList<SupplierRow> ListSuppliers()
+    public IReadOnlyList<SupplierRow> ListSuppliers(long departmentId)
     {
         using var connection = Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT id, name, phone, nid, active FROM suppliers ORDER BY id;";
+        command.CommandText = "SELECT id, department_id, name, phone, nid, bank_name, account_number, active FROM suppliers WHERE department_id=$d ORDER BY id;";
+        command.Parameters.AddWithValue("$d", departmentId);
         return ReadSuppliers(command);
     }
 
-    public long InsertSupplier(string name, string? phone, string? nid)
+    public long InsertSupplier(long departmentId, string name, string? phone, string? nid, string? bankName, string? accountNumber)
     {
         if (string.IsNullOrWhiteSpace(name)) return 0;
         using var connection = Open();
         using var command = connection.CreateCommand();
         command.CommandText = @"
-INSERT INTO suppliers (name, phone, nid, active) VALUES ($n, $p, $nid, 1);
+INSERT INTO suppliers (department_id, name, phone, nid, bank_name, account_number, active) VALUES ($d, $n, $p, $nid, $bn, $ac, 1);
 SELECT last_insert_rowid();
 ";
+        command.Parameters.AddWithValue("$d", departmentId);
         command.Parameters.AddWithValue("$n", name.Trim());
         command.Parameters.AddWithValue("$p", string.IsNullOrWhiteSpace(phone) ? DBNull.Value : phone.Trim());
         command.Parameters.AddWithValue("$nid", string.IsNullOrWhiteSpace(nid) ? DBNull.Value : nid.Trim());
+        command.Parameters.AddWithValue("$bn", string.IsNullOrWhiteSpace(bankName) ? DBNull.Value : bankName.Trim());
+        command.Parameters.AddWithValue("$ac", string.IsNullOrWhiteSpace(accountNumber) ? DBNull.Value : accountNumber.Trim());
         return (long)command.ExecuteScalar()!;
     }
 
-    public void UpdateSupplier(long id, string name, string? phone, string? nid, bool active)
+    public void UpdateSupplier(long id, long departmentId, string name, string? phone, string? nid, string? bankName, string? accountNumber, bool active)
     {
         using var connection = Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "UPDATE suppliers SET name=$n, phone=$p, nid=$nid, active=$a WHERE id=$id;";
+        command.CommandText = "UPDATE suppliers SET department_id=$d, name=$n, phone=$p, nid=$nid, bank_name=$bn, account_number=$ac, active=$a WHERE id=$id;";
         command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$d", departmentId);
         command.Parameters.AddWithValue("$n", name.Trim());
         command.Parameters.AddWithValue("$p", string.IsNullOrWhiteSpace(phone) ? DBNull.Value : phone.Trim());
         command.Parameters.AddWithValue("$nid", string.IsNullOrWhiteSpace(nid) ? DBNull.Value : nid.Trim());
+        command.Parameters.AddWithValue("$bn", string.IsNullOrWhiteSpace(bankName) ? DBNull.Value : bankName.Trim());
+        command.Parameters.AddWithValue("$ac", string.IsNullOrWhiteSpace(accountNumber) ? DBNull.Value : accountNumber.Trim());
         command.Parameters.AddWithValue("$a", active ? 1 : 0);
         command.ExecuteNonQuery();
     }
@@ -1052,34 +1180,37 @@ SELECT last_insert_rowid();
         command.ExecuteNonQuery();
     }
 
-    public IReadOnlyList<BankRow> ListBanks()
+    public IReadOnlyList<BankRow> ListBanks(long departmentId)
     {
         using var connection = Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT id, name, account_number, active FROM banks ORDER BY id;";
+        command.CommandText = "SELECT id, department_id, name, account_number, active FROM banks WHERE department_id=$d ORDER BY id;";
+        command.Parameters.AddWithValue("$d", departmentId);
         return ReadBanks(command);
     }
 
-    public long InsertBank(string name, string? accountNumber)
+    public long InsertBank(long departmentId, string name, string? accountNumber)
     {
         if (string.IsNullOrWhiteSpace(name)) return 0;
         using var connection = Open();
         using var command = connection.CreateCommand();
         command.CommandText = @"
-INSERT INTO banks (name, account_number, active) VALUES ($n, $a, 1);
+INSERT INTO banks (department_id, name, account_number, active) VALUES ($d, $n, $a, 1);
 SELECT last_insert_rowid();
 ";
+        command.Parameters.AddWithValue("$d", departmentId);
         command.Parameters.AddWithValue("$n", name.Trim());
         command.Parameters.AddWithValue("$a", string.IsNullOrWhiteSpace(accountNumber) ? DBNull.Value : accountNumber.Trim());
         return (long)command.ExecuteScalar()!;
     }
 
-    public void UpdateBank(long id, string name, string? accountNumber, bool active)
+    public void UpdateBank(long id, long departmentId, string name, string? accountNumber, bool active)
     {
         using var connection = Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "UPDATE banks SET name=$n, account_number=$ac, active=$a WHERE id=$id;";
+        command.CommandText = "UPDATE banks SET department_id=$d, name=$n, account_number=$ac, active=$a WHERE id=$id;";
         command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$d", departmentId);
         command.Parameters.AddWithValue("$n", name.Trim());
         command.Parameters.AddWithValue("$ac", string.IsNullOrWhiteSpace(accountNumber) ? DBNull.Value : accountNumber.Trim());
         command.Parameters.AddWithValue("$a", active ? 1 : 0);
@@ -1105,15 +1236,19 @@ SELECT last_insert_rowid();
     public sealed class SupplierRow
     {
         public long Id { get; set; }
+        public long DepartmentId { get; set; }
         public string Name { get; set; } = "";
         public string Phone { get; set; } = "";
         public string Nid { get; set; } = "";
+        public string BankName { get; set; } = "";
+        public string AccountNumber { get; set; } = "";
         public bool Active { get; set; }
     }
 
     public sealed class BankRow
     {
         public long Id { get; set; }
+        public long DepartmentId { get; set; }
         public string Name { get; set; } = "";
         public string AccountNumber { get; set; } = "";
         public bool Active { get; set; }
@@ -1144,10 +1279,13 @@ SELECT last_insert_rowid();
             results.Add(new SupplierRow
             {
                 Id = reader.GetInt64(0),
-                Name = reader.GetString(1),
-                Phone = reader.IsDBNull(2) ? "" : reader.GetString(2),
-                Nid = reader.IsDBNull(3) ? "" : reader.GetString(3),
-                Active = reader.GetInt32(4) != 0,
+                DepartmentId = reader.GetInt64(1),
+                Name = reader.GetString(2),
+                Phone = reader.IsDBNull(3) ? "" : reader.GetString(3),
+                Nid = reader.IsDBNull(4) ? "" : reader.GetString(4),
+                BankName = reader.IsDBNull(5) ? "" : reader.GetString(5),
+                AccountNumber = reader.IsDBNull(6) ? "" : reader.GetString(6),
+                Active = reader.GetInt32(7) != 0,
             });
         }
         return results;
@@ -1162,12 +1300,83 @@ SELECT last_insert_rowid();
             results.Add(new BankRow
             {
                 Id = reader.GetInt64(0),
-                Name = reader.GetString(1),
-                AccountNumber = reader.IsDBNull(2) ? "" : reader.GetString(2),
-                Active = reader.GetInt32(3) != 0,
+                DepartmentId = reader.GetInt64(1),
+                Name = reader.GetString(2),
+                AccountNumber = reader.IsDBNull(3) ? "" : reader.GetString(3),
+                Active = reader.GetInt32(4) != 0,
             });
         }
         return results;
+    }
+
+    public sealed class ShiftBankPaymentRow
+    {
+        public long BankId { get; set; }
+        public string BankName { get; set; } = "";
+        public decimal Amount { get; set; }
+    }
+
+    public IReadOnlyList<ShiftBankPaymentRow> ListShiftBankPayments(long departmentId, DateOnly date, int shiftIndex)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = @"
+SELECT p.bank_id, COALESCE(b.name, ''), p.amount
+FROM department_shift_bank_payments p
+LEFT JOIN banks b ON b.id = p.bank_id
+WHERE p.department_id = $d AND p.date = $date AND p.shift_index = $s
+ORDER BY p.bank_id;
+";
+        command.Parameters.AddWithValue("$d", departmentId);
+        command.Parameters.AddWithValue("$date", date.ToString("yyyy-MM-dd"));
+        command.Parameters.AddWithValue("$s", shiftIndex);
+        var results = new List<ShiftBankPaymentRow>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            results.Add(new ShiftBankPaymentRow
+            {
+                BankId = reader.GetInt64(0),
+                BankName = reader.IsDBNull(1) ? "" : reader.GetString(1),
+                Amount = reader.GetDecimal(2),
+            });
+        }
+        return results;
+    }
+
+    public void ReplaceShiftBankPayments(long departmentId, DateOnly date, int shiftIndex, IEnumerable<(long bankId, decimal amount)> payments)
+    {
+        using var connection = Open();
+        using var tx = connection.BeginTransaction();
+
+        using (var del = connection.CreateCommand())
+        {
+            del.Transaction = tx;
+            del.CommandText = "DELETE FROM department_shift_bank_payments WHERE department_id=$d AND date=$date AND shift_index=$s;";
+            del.Parameters.AddWithValue("$d", departmentId);
+            del.Parameters.AddWithValue("$date", date.ToString("yyyy-MM-dd"));
+            del.Parameters.AddWithValue("$s", shiftIndex);
+            del.ExecuteNonQuery();
+        }
+
+        foreach (var (bankId, amount) in payments)
+        {
+            if (bankId <= 0) continue;
+            using var ins = connection.CreateCommand();
+            ins.Transaction = tx;
+            ins.CommandText = @"
+INSERT INTO department_shift_bank_payments (department_id, date, shift_index, bank_id, amount)
+VALUES ($d, $date, $s, $b, $a);
+";
+            ins.Parameters.AddWithValue("$d", departmentId);
+            ins.Parameters.AddWithValue("$date", date.ToString("yyyy-MM-dd"));
+            ins.Parameters.AddWithValue("$s", shiftIndex);
+            ins.Parameters.AddWithValue("$b", bankId);
+            ins.Parameters.AddWithValue("$a", amount);
+            ins.ExecuteNonQuery();
+        }
+
+        tx.Commit();
     }
 
     public long InsertDepartment(string name)

@@ -75,7 +75,7 @@ public sealed class CustomYearTableViewModel : NotifyBase
                 Over = entries.Sum(x => x.Over),
                 Short = entries.Sum(x => x.Short),
                 Visa = entries.Sum(x => x.Visa),
-                Coffee = entries.Sum(x => x.Coffee),
+                Coffee = 0m,
                 Expenses = entries.Sum(x => x.Expenses),
                 ExtraIncome = entries.Sum(x => x.ExtraIncome),
             });

@@ -101,7 +101,7 @@ public sealed class BakeryIncomeExpensesSheetViewModel : NotifyBase
                 Over = Sum(x => x.Over),
                 Short = Sum(x => x.Short),
                 Deposits = Sum(x => x.Deposits),
-                Coffee = Sum(x => x.Coffee),
+                Coffee = 0m,
                 Visa = Sum(x => x.Visa) + SumN(x => x.VisaEquity) + SumN(x => x.VisaBpr),
                 Equity = SumN(x => x.Equity),
                 Bpr = SumN(x => x.Bpr),
@@ -126,14 +126,14 @@ public sealed class BakeryIncomeExpensesSheetViewModel : NotifyBase
             var days = weekBuckets[weekStart];
             var weekEnd = weekStart.AddDays(6);
 
-            var (momoCharges, _) = _adjustments.GetWeekAdjustments(weekStart);
+            var (momoCharges, _) = _adjustments.GetWeekAdjustments(DepartmentId, weekStart);
 
             var dailySales = days.Sum(x => x.DailySales);
             var payouts = days.Sum(x => x.Payouts);
             var over = days.Sum(x => x.Over);
             var shorts = days.Sum(x => x.Short);
             var deposits = days.Sum(x => x.Deposits);
-            var coffee = days.Sum(x => x.Coffee);
+            var coffee = 0m;
             var expenses = days.Sum(x => x.Expenses);
             var extraIncome = days.Sum(x => x.ExtraIncome);
             var inhouse = days.Sum(x => x.Inhouse);
@@ -215,4 +215,3 @@ public sealed record BakeryWeekIncomeExpensesRow
     public string PeriodLabel => $"WEEK {WeekIndex}";
     public string RangeLabel => $"{WeekStart:dd-MMM} → {WeekEnd:dd-MMM}";
 }
-

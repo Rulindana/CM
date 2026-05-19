@@ -18,6 +18,7 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
     private WeeklySummaryViewModel? _summary;
     private bool _isSummaryVisible;
     private string _momoChargesText = "0";
+    private bool _isMomoLocked;
     private string _summaryMessage = "";
     private string _exportMessage = "";
 
@@ -36,6 +37,7 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
         }, () => true);
         HideSummaryCommand = new SimpleCommand(() => IsSummaryVisible = false);
         SaveMomoChargesCommand = new SimpleCommand(SaveMomoCharges, () => Summary is not null);
+        UnlockMomoChargesCommand = new SimpleCommand(UnlockMomoCharges, () => IsMomoLocked);
         ExportPdfCommand = new SimpleCommand(ExportPdf, () => Rows.Count > 0);
         SetThisWeek();
     }
@@ -110,6 +112,19 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
 
     public bool HasTotalRow => TotalRow is not null;
     public bool ShowTotalRow => IsTableVisible && HasTotalRow;
+
+    public bool IsMomoLocked
+    {
+        get => _isMomoLocked;
+        private set
+        {
+            if (_isMomoLocked == value) return;
+            _isMomoLocked = value;
+            RaisePropertyChanged();
+            UnlockMomoChargesCommand.RaiseCanExecuteChanged();
+            SaveMomoChargesCommand.RaiseCanExecuteChanged();
+        }
+    }
     public WeeklySummaryViewModel? Summary
     {
         get => _summary;
@@ -124,6 +139,7 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
         }
     }
 
+    public SimpleCommand UnlockMomoChargesCommand { get; }
     public bool HasSummary => Summary is not null;
     public string SummaryTitle => Summary?.Title ?? "(null)";
 
@@ -259,7 +275,7 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
                 VisaBk = Sum(x => x.Visa),
                 VisaEquity = SumN(x => x.VisaEquity),
                 VisaBpr = SumN(x => x.VisaBpr),
-                Coffee = Sum(x => x.Coffee),
+                Coffee = 0m,
                 Delivery = Sum(x => x.Delivery),
                 Equity = SumN(x => x.Equity),
                 Bpr = SumN(x => x.Bpr),
@@ -285,7 +301,7 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
                 VisaBk = dayRows.Sum(r => r.VisaBk),
                 VisaEquity = dayRows.Sum(r => r.VisaEquity),
                 VisaBpr = dayRows.Sum(r => r.VisaBpr),
-                Coffee = dayRows.Sum(r => r.Coffee),
+                Coffee = 0m,
                 Delivery = dayRows.Sum(r => r.Delivery),
                 Equity = dayRows.Sum(r => r.Equity),
                 Bpr = dayRows.Sum(r => r.Bpr),
@@ -310,7 +326,8 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
     {
         var rows = Rows.ToList();
         var (weekStart, _) = GetWeekRange();
-        var (momoCharges, _) = _adjustments.GetWeekAdjustments(weekStart);
+        var (momoCharges, _) = _adjustments.GetWeekAdjustments(DepartmentId, weekStart);
+        IsMomoLocked = _adjustments.HasWeekAdjustments(DepartmentId, weekStart);
         if (loadMomoChargesText)
         {
             MomoChargesText = FormatMoney(momoCharges);
@@ -323,7 +340,7 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
         var expensesWeekly = rows.Sum(r => r.Expenses);
         var extraIncome = rows.Sum(r => r.ExtraIncome);
         var inhouse = rows.Sum(r => r.Inhouse);
-        var coffee = rows.Sum(r => r.Coffee);
+        var coffee = 0m;
         var visaBk = rows.Sum(r => r.VisaBk);
         var visaEquity = rows.Sum(r => r.VisaEquity);
         var visaBpr = rows.Sum(r => r.VisaBpr);
@@ -386,6 +403,12 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
 
     private void SaveMomoCharges()
     {
+        if (IsMomoLocked)
+        {
+            SummaryMessage = "Locked. Unlock to edit.";
+            return;
+        }
+
         var (weekStart, _) = GetWeekRange();
         if (!TryParseMoney(MomoChargesText, out var momo))
         {
@@ -393,12 +416,28 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
             return;
         }
 
-        var (_, existingExpensesWeekly) = _adjustments.GetWeekAdjustments(weekStart);
-        _adjustments.UpsertWeekAdjustments(weekStart, momo, existingExpensesWeekly);
+        var (_, existingExpensesWeekly) = _adjustments.GetWeekAdjustments(DepartmentId, weekStart);
+        _adjustments.UpsertWeekAdjustments(DepartmentId, weekStart, momo, existingExpensesWeekly);
         SummaryMessage = "Saved.";
-        MomoChargesText = "";
-        SaveMomoChargesCommand.RaiseCanExecuteChanged();
+        IsMomoLocked = true;
+        MomoChargesText = FormatMoney(momo);
         Summary = CreateSummary(loadMomoChargesText: false);
+    }
+
+    private void UnlockMomoCharges()
+    {
+        var (weekStart, _) = GetWeekRange();
+        if (!_adjustments.HasWeekAdjustments(DepartmentId, weekStart))
+        {
+            IsMomoLocked = false;
+            return;
+        }
+
+        ConfirmDialogService.ConfirmUnlockManager(_db, () =>
+        {
+            IsMomoLocked = false;
+            SummaryMessage = "Editing enabled.";
+        });
     }
 
     private static string FormatMoney(decimal value) => value.ToString("0", CultureInfo.InvariantCulture);

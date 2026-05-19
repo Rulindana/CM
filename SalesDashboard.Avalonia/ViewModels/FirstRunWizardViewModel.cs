@@ -42,7 +42,7 @@ public sealed class FirstRunWizardViewModel : NotifyBase
     {
         if (!_db.HasAnyUsers())
         {
-            _db.EnsureUser("ceo", "change-me", UserRole.CEO);
+            _db.EnsureUser("manager", "change-me", UserRole.CEO);
             _db.EnsureUser("accountant", "change-me", UserRole.HeadAccountant);
         }
     }
@@ -51,14 +51,14 @@ public sealed class FirstRunWizardViewModel : NotifyBase
     {
         if (string.IsNullOrWhiteSpace(CeoPassword))
         {
-            Message = "Enter a CEO password.";
+            Message = "Enter a Manager password.";
             return;
         }
 
-        _db.UpdatePassword("ceo", CeoPassword.Trim());
-        _db.SetSetting("setup.ceo.done", "1");
+        _db.UpdatePassword("manager", CeoPassword.Trim());
+        _db.SetSetting("setup.manager.done", "1");
         CeoPassword = "";
-        Message = "CEO password saved.";
+        Message = "Manager password saved.";
     }
 
     private void SaveAccountant()
@@ -75,7 +75,7 @@ public sealed class FirstRunWizardViewModel : NotifyBase
         Message = "Accountant password saved.";
     }
 
-    public bool IsCeoDone => _db.GetSetting("setup.ceo.done") == "1";
+    public bool IsCeoDone => _db.GetSetting("setup.manager.done") == "1";
     public bool IsAccountantDone => _db.GetSetting("setup.accountant.done") == "1";
 
     public void MarkSetupComplete()
@@ -83,4 +83,3 @@ public sealed class FirstRunWizardViewModel : NotifyBase
         _db.SetSetting("setup.completed", "1");
     }
 }
-

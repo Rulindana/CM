@@ -151,7 +151,7 @@ public sealed class ProgressViewModel : NotifyBase
         var entries = unified.Select(MapToLegacyShiftEntry).ToList();
         var dayAdjustments = BuildLegacyDayAdjustments(unified);
         var daily = BakeryReportCalculator.BuildDailyTotals(start, end, entries, dayAdjustments);
-        var (momo, expenses) = _adjustments.GetWeekAdjustments(start);
+        var (momo, expenses) = _adjustments.GetWeekAdjustments(SelectedDepartment!.Id, start);
         return BakeryReportCalculator.Week(start, end, daily, momo, expenses);
     }
 
@@ -174,10 +174,10 @@ public sealed class ProgressViewModel : NotifyBase
         var week2 = start.AddDays(7);
         var week3 = start.AddDays(14);
         var week4 = start.AddDays(21);
-        var (m1, e1) = _adjustments.GetWeekAdjustments(week1);
-        var (m2, e2) = _adjustments.GetWeekAdjustments(week2);
-        var (m3, e3) = _adjustments.GetWeekAdjustments(week3);
-        var (m4, e4) = _adjustments.GetWeekAdjustments(week4);
+        var (m1, e1) = _adjustments.GetWeekAdjustments(SelectedDepartment!.Id, week1);
+        var (m2, e2) = _adjustments.GetWeekAdjustments(SelectedDepartment!.Id, week2);
+        var (m3, e3) = _adjustments.GetWeekAdjustments(SelectedDepartment!.Id, week3);
+        var (m4, e4) = _adjustments.GetWeekAdjustments(SelectedDepartment!.Id, week4);
 
         var weeks = new List<BakeryWeekReport>
         {
@@ -187,7 +187,7 @@ public sealed class ProgressViewModel : NotifyBase
             BakeryReportCalculator.Week(week4, end, daily, m4, e4),
         };
 
-        var (rent, payroll) = _adjustments.GetMonthAdjustments(year, month);
+        var (rent, payroll) = _adjustments.GetMonthAdjustments(SelectedDepartment!.Id, year, month);
         return BakeryReportCalculator.Month(year, month, weeks, rent, payroll);
     }
 
@@ -229,7 +229,7 @@ public sealed class ProgressViewModel : NotifyBase
             Over = e.Over,
             Short = e.Short,
             Deposits = e.Deposits,
-            Coffee = e.Coffee,
+            Coffee = 0m,
             Delivery = e.Delivery,
             Visa = e.Visa,
             VisaEquity = e.VisaEquity,

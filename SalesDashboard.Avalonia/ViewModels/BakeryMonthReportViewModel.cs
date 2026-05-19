@@ -17,6 +17,7 @@ public sealed class BakeryMonthReportViewModel : NotifyBase
     private decimal _payroll;
     private string _rentText = "0";
     private string _payrollText = "0";
+    private bool _isLocked;
     private string _lastExportPath = "";
     private decimal? _totalSales;
     private decimal? _avgSalesPerDay;
@@ -43,6 +44,7 @@ public sealed class BakeryMonthReportViewModel : NotifyBase
         RefreshCommand = new SimpleCommand(Refresh);
         SetThisMonthCommand = new SimpleCommand(SetThisMonth);
         SaveAdjustmentsCommand = new SimpleCommand(SaveAdjustments);
+        UnlockCommand = new SimpleCommand(Unlock, () => IsLocked);
         ExportPdfCommand = new SimpleCommand(ExportPdf);
         MonthOptions = new ObservableCollection<MonthOption>(
             Enumerable.Range(1, 12).Select(m => new MonthOption(m, CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(m))));
@@ -138,6 +140,7 @@ public sealed class BakeryMonthReportViewModel : NotifyBase
     public SimpleCommand RefreshCommand { get; }
     public SimpleCommand SetThisMonthCommand { get; }
     public SimpleCommand SaveAdjustmentsCommand { get; }
+    public SimpleCommand UnlockCommand { get; }
     public SimpleCommand ExportPdfCommand { get; }
 
     public string LastExportPath
@@ -169,6 +172,18 @@ public sealed class BakeryMonthReportViewModel : NotifyBase
     public decimal? Savings { get => _savings; private set { _savings = value; RaisePropertyChanged(); } }
     public decimal? NetProfits { get => _netProfits; private set { _netProfits = value; RaisePropertyChanged(); } }
     public decimal? Missing { get => _missing; private set { _missing = value; RaisePropertyChanged(); } }
+
+    public bool IsLocked
+    {
+        get => _isLocked;
+        private set
+        {
+            if (_isLocked == value) return;
+            _isLocked = value;
+            RaisePropertyChanged();
+            UnlockCommand.RaiseCanExecuteChanged();
+        }
+    }
 
     private void SetThisMonth()
     {
@@ -228,10 +243,10 @@ public sealed class BakeryMonthReportViewModel : NotifyBase
         var week3Start = start.AddDays(14);
         var week4Start = start.AddDays(21);
 
-        var (m1, e1) = _adjustments.GetWeekAdjustments(week1Start);
-        var (m2, e2) = _adjustments.GetWeekAdjustments(week2Start);
-        var (m3, e3) = _adjustments.GetWeekAdjustments(week3Start);
-        var (m4, e4) = _adjustments.GetWeekAdjustments(week4Start);
+        var (m1, e1) = _adjustments.GetWeekAdjustments(DepartmentId, week1Start);
+        var (m2, e2) = _adjustments.GetWeekAdjustments(DepartmentId, week2Start);
+        var (m3, e3) = _adjustments.GetWeekAdjustments(DepartmentId, week3Start);
+        var (m4, e4) = _adjustments.GetWeekAdjustments(DepartmentId, week4Start);
 
         var weeks = new List<BakeryWeekReport>
         {
@@ -241,9 +256,10 @@ public sealed class BakeryMonthReportViewModel : NotifyBase
             BakeryReportCalculator.Week(week4Start, end, daily, m4, e4),
         };
 
-        var (rent, payroll) = _adjustments.GetMonthAdjustments(start.Year, start.Month);
+        var (rent, payroll) = _adjustments.GetMonthAdjustments(DepartmentId, start.Year, start.Month);
         Rent = rent;
         Payroll = payroll;
+        IsLocked = _adjustments.HasMonthAdjustments(DepartmentId, start.Year, start.Month);
         if (loadInputsFromDb)
         {
             RentText = FormatMoney(rent);
@@ -313,7 +329,7 @@ public sealed class BakeryMonthReportViewModel : NotifyBase
             Over = e.Over,
             Short = e.Short,
             Deposits = e.Deposits,
-            Coffee = e.Coffee,
+            Coffee = 0m,
             Delivery = e.Delivery,
             Visa = e.Visa,
             VisaEquity = e.VisaEquity,
@@ -353,13 +369,37 @@ public sealed class BakeryMonthReportViewModel : NotifyBase
 
     private void SaveAdjustments()
     {
+        if (IsLocked)
+        {
+            return;
+        }
+
         var monthDate = DateOnly.FromDateTime(Month.DateTime);
         if (TryParseMoney(RentText, out var rent)) Rent = rent;
         if (TryParseMoney(PayrollText, out var payroll)) Payroll = payroll;
-        _adjustments.UpsertMonthAdjustments(monthDate.Year, monthDate.Month, Rent, Payroll);
-        RentText = "";
-        PayrollText = "";
-        Refresh(loadInputsFromDb: false);
+        ConfirmDialogService.ConfirmSave(() =>
+        {
+            _adjustments.UpsertMonthAdjustments(DepartmentId, monthDate.Year, monthDate.Month, Rent, Payroll);
+            IsLocked = true;
+            RentText = FormatMoney(Rent);
+            PayrollText = FormatMoney(Payroll);
+            Refresh(loadInputsFromDb: false);
+        });
+    }
+
+    private void Unlock()
+    {
+        var monthDate = DateOnly.FromDateTime(Month.DateTime);
+        if (!_adjustments.HasMonthAdjustments(DepartmentId, monthDate.Year, monthDate.Month))
+        {
+            IsLocked = false;
+            return;
+        }
+
+        ConfirmDialogService.ConfirmUnlockManager(_db, () =>
+        {
+            IsLocked = false;
+        });
     }
 
     private void ExportPdf()

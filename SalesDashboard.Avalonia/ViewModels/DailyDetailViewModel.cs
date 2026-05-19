@@ -84,7 +84,7 @@ public sealed class DailyDetailViewModel : NotifyBase
             $"VISA: {totals.Visa:n0}";
 
         TotalsMiddleText =
-            $"Coffee: {totals.Coffee:n0}\n" +
+            "" +
             $"Deposits: {totals.Deposits:n0}\n" +
             $"VubaVuba(Net): {totals.VubaVubaNetReceived:n0}\n" +
             $"Equity: {totals.Equity:n0}\n" +
@@ -109,7 +109,7 @@ public sealed class DailyDetailViewModel : NotifyBase
             Add("Payouts", am?.Payouts, pm?.Payouts);
             Add("Over", am?.Over, pm?.Over);
             Add("Short", am?.Short, pm?.Short);
-            Add("Coffee", am?.Coffee, pm?.Coffee);
+            // Coffee removed
             Add("VISA", am?.Visa, pm?.Visa);
             Add("Deposits", am?.Deposits, pm?.Deposits);
         }
