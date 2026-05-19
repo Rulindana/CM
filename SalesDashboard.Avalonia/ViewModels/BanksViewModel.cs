@@ -11,7 +11,8 @@ public sealed class BanksViewModel : NotifyBase
     private string _newAccountNumber = "";
     private SqliteAppDb.BankRow? _selectedBank;
     private string _message = "";
-    private bool _isLocked;
+	    private bool _isLocked;
+	    public event Action? BanksChanged;
 
     public BanksViewModel(SqliteAppDb db)
     {
@@ -92,29 +93,33 @@ public sealed class BanksViewModel : NotifyBase
         }
     }
 
-    private void Refresh()
-    {
-        Banks.Clear();
-        if (DepartmentId != 0)
-        {
-            foreach (var b in _db.ListBanks(DepartmentId))
-            {
-                Banks.Add(b);
-            }
-        }
-        var hasSavedRows = Banks.Any(x => x.Id != 0);
-        // Always keep a blank row at the bottom (Excel-like entry).
-        Banks.Add(new SqliteAppDb.BankRow
-        {
-            Id = 0,
-            DepartmentId = DepartmentId,
-            Name = "",
-            AccountNumber = "",
-            Active = true,
-        });
-        IsLocked = hasSavedRows;
-        Message = "";
-    }
+	    private void Refresh()
+	    {
+	        Banks.Clear();
+	        if (DepartmentId != 0)
+	        {
+	            var display = 1;
+	            foreach (var b in _db.ListBanks(DepartmentId))
+	            {
+	                b.DisplayId = display++;
+	                Banks.Add(b);
+	            }
+	        }
+	        var hasSavedRows = Banks.Any(x => x.Id != 0);
+	        // Always keep a blank row at the bottom (Excel-like entry).
+	        Banks.Add(new SqliteAppDb.BankRow
+	        {
+	            DisplayId = Banks.Count + 1,
+	            Id = 0,
+	            DepartmentId = DepartmentId,
+	            Name = "",
+	            AccountNumber = "",
+	            Active = true,
+	        });
+	        IsLocked = hasSavedRows;
+	        Message = "";
+	        BanksChanged?.Invoke();
+	    }
 
     private void Unlock()
     {
@@ -125,23 +130,25 @@ public sealed class BanksViewModel : NotifyBase
         });
     }
 
-    private void AddRow()
-    {
-        var row = new SqliteAppDb.BankRow
-        {
-            Id = 0,
-            Name = "",
-            AccountNumber = "",
-            Active = true,
-        };
+	    private void AddRow()
+	    {
+	        var row = new SqliteAppDb.BankRow
+	        {
+	            DisplayId = Banks.Count + 1,
+	            Id = 0,
+	            Name = "",
+	            AccountNumber = "",
+	            Active = true,
+	        };
         Banks.Add(row);
         SelectedBank = row;
         Message = "";
     }
 
-    private void Add()
-    {
+	    private void Add()
+	    {
         if (IsLocked) return;
+        if (DepartmentId == 0) return;
         var name = (NewBankName ?? "").Trim();
         if (name.Length == 0)
         {
@@ -149,23 +156,41 @@ public sealed class BanksViewModel : NotifyBase
             return;
         }
 
-        ConfirmDialogService.ConfirmSave(() =>
-        {
-            _db.InsertBank(DepartmentId, name, NewAccountNumber);
-            NewBankName = "";
-            NewAccountNumber = "";
-            Refresh();
-            IsLocked = true;
-            Message = "Saved.";
-        });
-    }
+	        // Stage into the table; persist on Save/Save All.
+	        var staged = new SqliteAppDb.BankRow
+	        {
+	            Id = 0,
+	            DepartmentId = DepartmentId,
+	            Name = name,
+	            AccountNumber = NewAccountNumber,
+	            Active = true,
+	        };
 
-    private void SaveSelected()
-    {
+	        var insertIndex = Math.Max(0, Banks.Count - 1);
+	        Banks.Insert(insertIndex, staged);
+	        ResequenceDisplayIds();
+	        SelectedBank = staged;
+
+	        NewBankName = "";
+	        NewAccountNumber = "";
+	        Message = "Added. Click Save to persist.";
+	        BanksChanged?.Invoke();
+	    }
+
+	    private void ResequenceDisplayIds()
+	    {
+	        for (var i = 0; i < Banks.Count; i++)
+	        {
+	            Banks[i].DisplayId = i + 1;
+	        }
+	    }
+
+	    private void SaveSelected()
+	    {
         if (IsLocked) return;
         if (SelectedBank is null) return;
-        ConfirmDialogService.ConfirmSave(() =>
-        {
+	        ConfirmDialogService.ConfirmSave(() =>
+	        {
             if (SelectedBank.Id == 0)
             {
                 _db.InsertBank(DepartmentId, SelectedBank.Name, SelectedBank.AccountNumber);
@@ -176,15 +201,16 @@ public sealed class BanksViewModel : NotifyBase
             }
             Refresh();
             IsLocked = true;
-            Message = "Saved.";
-        });
-    }
+	            Message = "Saved.";
+	            BanksChanged?.Invoke();
+	        });
+	    }
 
-    private void SaveAll()
-    {
+	    private void SaveAll()
+	    {
         if (IsLocked) return;
-        ConfirmDialogService.ConfirmSave(() =>
-        {
+	        ConfirmDialogService.ConfirmSave(() =>
+	        {
             foreach (var row in Banks)
             {
                 if (row.Id == 0 && string.IsNullOrWhiteSpace(row.Name)) continue;
@@ -201,12 +227,13 @@ public sealed class BanksViewModel : NotifyBase
 
             Refresh();
             IsLocked = true;
-            Message = "Saved.";
-        });
-    }
+	            Message = "Saved.";
+	            BanksChanged?.Invoke();
+	        });
+	    }
 
-    private void DeleteSelected()
-    {
+	    private void DeleteSelected()
+	    {
         if (SelectedBank is null) return;
         if (SelectedBank.Id == 0)
         {
@@ -216,9 +243,10 @@ public sealed class BanksViewModel : NotifyBase
             return;
         }
 
-        _db.DeleteBank(SelectedBank.Id);
-        SelectedBank = null;
-        Refresh();
-        Message = "Deleted.";
-    }
+	        _db.DeleteBank(SelectedBank.Id);
+	        SelectedBank = null;
+	        Refresh();
+	        Message = "Deleted.";
+	        BanksChanged?.Invoke();
+	    }
 }

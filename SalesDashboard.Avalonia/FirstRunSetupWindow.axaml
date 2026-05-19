@@ -1,0 +1,73 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SalesDashboard.Avalonia.FirstRunSetupWindow"
+        Title=""
+        Width="420"
+        Height="240"
+        WindowStartupLocation="CenterScreen"
+        CanResize="False"
+        Background="#0B1220"
+        Icon="avares://LedgrFlow/Assets/app.ico">
+  <Border Padding="16">
+    <StackPanel Spacing="10">
+      <TextBlock Foreground="#E7EDF6" FontSize="14" FontWeight="SemiBold" Text="{Binding StepTitle}"/>
+
+      <Border Background="#0F1722" BorderBrush="#243044" BorderThickness="1" CornerRadius="10" Padding="12">
+        <StackPanel Spacing="8">
+          <StackPanel IsVisible="{Binding IsCompanyStep}" Spacing="6">
+            <TextBlock Foreground="#97A6BA" FontSize="11" Text="Company name"/>
+            <TextBox Height="28" FontSize="12" Text="{Binding CompanyName}"/>
+          </StackPanel>
+
+          <StackPanel IsVisible="{Binding IsHeadStep}" Spacing="6">
+            <TextBlock Foreground="#97A6BA" FontSize="11" Text="Head accountant password"/>
+            <TextBox Height="28" FontSize="12" PasswordChar="●" Text="{Binding HeadPassword}"/>
+          </StackPanel>
+
+          <StackPanel IsVisible="{Binding IsManagerStep}" Spacing="6">
+            <TextBlock Foreground="#97A6BA" FontSize="11" Text="Manager password"/>
+            <TextBox Height="28" FontSize="12" PasswordChar="●" Text="{Binding ManagerPassword}"/>
+          </StackPanel>
+
+          <TextBlock Foreground="#97A6BA" FontSize="11" TextWrapping="Wrap" Text="{Binding Message}"/>
+        </StackPanel>
+      </Border>
+
+      <Grid ColumnDefinitions="Auto,Auto,*" VerticalAlignment="Bottom">
+        <Button Grid.Column="0"
+                Content="Back"
+                MinWidth="74"
+                Height="26"
+                FontSize="11"
+                Padding="12,0"
+                HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center"
+                IsEnabled="{Binding CanGoBack}"
+                Command="{Binding BackCommand}"/>
+        <Button Grid.Column="1"
+                Margin="8,0,0,0"
+                Content="{Binding NextButtonText}"
+                MinWidth="82"
+                Height="26"
+                FontSize="11"
+                Padding="12,0"
+                HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center"
+                Background="#D4A017"
+                Foreground="#0B1220"
+                FontWeight="SemiBold"
+                Command="{Binding NextCommand}"/>
+        <Button Grid.Column="2"
+                HorizontalAlignment="Right"
+                Content="Exit"
+                MinWidth="68"
+                Height="26"
+                FontSize="11"
+                Padding="12,0"
+                HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center"
+                Command="{Binding ExitCommand}"/>
+      </Grid>
+    </StackPanel>
+  </Border>
+</Window>

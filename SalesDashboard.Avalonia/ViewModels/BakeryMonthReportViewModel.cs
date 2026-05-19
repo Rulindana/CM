@@ -266,22 +266,69 @@ public sealed class BakeryMonthReportViewModel : NotifyBase
             PayrollText = FormatMoney(payroll);
         }
 
-        var report = BakeryReportCalculator.Month(start.Year, start.Month, weeks, Rent, Payroll);
+        // Month summary aligned with the Weekly summary formulas (dynamic banks).
+        // The legacy BakeryReportCalculator.Month does not reflect the new bank/inhouse behavior.
+        var bankTotals = BuildMonthBankTotals(start, end);
+        var banks = _db.ListBanks(DepartmentId).Where(b => b.Id != 0).ToList();
+        var totalVisa = bankTotals.Values.Sum();
 
-        TotalSales = report.TotalSales;
-        AvgSalesPerDay = report.AvgSalesPerDay;
-        TotalPayouts = report.TotalPayouts;
-        AvgPayoutsPerDay = report.AvgPayoutsPerDay;
-        GrossProfits = report.GrossProfits;
-        AvgGrossPerDay = report.AvgGrossPerDay;
-        Shorts = report.Shorts;
-        MomoCharges = report.MomoCharges;
-        ShortsAndMomo = report.ShortsAndMomo;
-        MoneyDepositedPhone = report.MoneyDepositedPhone;
-        ExpensesWeekly = report.ExpensesWeekly;
-        Savings = report.Savings;
-        NetProfits = report.NetProfits;
-        Missing = report.Missing;
+        decimal dailySales = 0m, payouts = 0m, over = 0m, shorts = 0m, deposited = 0m, vuba = 0m;
+        decimal expenses = 0m, extraIncome = 0m, inhouse = 0m;
+        var nonZeroSalesDays = 0;
+        var nonZeroPayoutDays = 0;
+
+        for (var d = start; d <= end; d = d.AddDays(1))
+        {
+            var dayEntries = unified.Where(x => x.Date == d).OrderBy(x => x.ShiftIndex).ToList();
+            if (dayEntries.Count == 0) continue;
+
+            var daySales = dayEntries.Sum(x => x.Sales);
+            var dayPayouts = dayEntries.Sum(x => x.Payouts);
+            dailySales += daySales;
+            payouts += dayPayouts;
+            over += dayEntries.Sum(x => x.Over);
+            shorts += dayEntries.Sum(x => x.Short);
+            deposited += dayEntries.Sum(x => x.Deposits);
+            vuba += dayEntries.Sum(x => x.VubaVubaNetReceived ?? 0m);
+
+            var first = dayEntries[0];
+            expenses += first.Expenses;
+            extraIncome += first.ExtraIncome;
+            inhouse += first.Inhouse;
+
+            if (daySales != 0m) nonZeroSalesDays++;
+            if (dayPayouts != 0m) nonZeroPayoutDays++;
+        }
+
+        // Monthly should include all weekly MoMo saved within the month, regardless of what start day
+        // the user picked in the Weekly tab.
+        var momoChargesTotal = _adjustments.ListWeekAdjustments(DepartmentId, start, end).Sum(x => x.momoCharges);
+        // Weekly formula (see BakeryWeeklyTableViewModel.CreateSummary)
+        var totalSales = dailySales + over + inhouse + extraIncome;
+        var totalPayouts = payouts + shorts + momoChargesTotal;
+        var grossProfits = totalSales - totalPayouts;
+        var savings = deposited + extraIncome - expenses - momoChargesTotal;
+        var netProfits = savings;
+        var missing = grossProfits - netProfits - totalVisa - expenses;
+
+        var salesDays = Math.Max(1, nonZeroSalesDays);
+        var payoutDays = Math.Max(1, nonZeroPayoutDays);
+        var grossDays = payoutDays;
+
+        TotalSales = totalSales;
+        AvgSalesPerDay = totalSales / salesDays;
+        TotalPayouts = totalPayouts;
+        AvgPayoutsPerDay = totalPayouts / payoutDays;
+        GrossProfits = grossProfits;
+        AvgGrossPerDay = grossProfits / grossDays;
+        Shorts = shorts;
+        MomoCharges = momoChargesTotal;
+        ShortsAndMomo = shorts + momoChargesTotal;
+        MoneyDepositedPhone = deposited;
+        ExpensesWeekly = expenses;
+        Savings = savings;
+        NetProfits = netProfits;
+        Missing = missing;
         RaisePropertyChanged(nameof(ReportTitle));
         // Keep month/year selectors in sync if Month was set programmatically.
         if (SelectedYear != start.Year)
@@ -296,26 +343,53 @@ public sealed class BakeryMonthReportViewModel : NotifyBase
         }
 
         Rows.Clear();
-        Rows.Add(new BakeryWeekBlockRow { Label = "TOTAL SALES", Value = report.TotalSales });
-        Rows.Add(new BakeryWeekBlockRow { Label = "AVG SALES/DAY", Value = report.AvgSalesPerDay });
-        Rows.Add(new BakeryWeekBlockRow { Label = "TOTAL PAYOUTS/DAILY", Value = report.TotalPayouts });
-        Rows.Add(new BakeryWeekBlockRow { Label = "AVG PAYOUTS/DAY", Value = report.AvgPayoutsPerDay });
-        Rows.Add(new BakeryWeekBlockRow { Label = "GROSS PROFITS", Value = report.GrossProfits });
-        Rows.Add(new BakeryWeekBlockRow { Label = "AVG GROSS/DAY", Value = report.AvgGrossPerDay });
-        Rows.Add(new BakeryWeekBlockRow { Label = "SHORTS", Value = report.Shorts });
-        Rows.Add(new BakeryWeekBlockRow { Label = "MOMO CHARGES", Value = report.MomoCharges });
-        Rows.Add(new BakeryWeekBlockRow { Label = "TOTAL (SHORT+MOMO)", Value = report.ShortsAndMomo });
-        Rows.Add(new BakeryWeekBlockRow { Label = "MONEY DEPOSITED PHONE", Value = report.MoneyDepositedPhone });
-        Rows.Add(new BakeryWeekBlockRow { Label = "EXPENSES/WEEKLY", Value = report.ExpensesWeekly });
-        Rows.Add(new BakeryWeekBlockRow { Label = "SAVINGS", Value = report.Savings });
-        Rows.Add(new BakeryWeekBlockRow { Label = "RENT", Value = report.Rent });
-        Rows.Add(new BakeryWeekBlockRow { Label = "PAYROLL", Value = report.Payroll });
-        Rows.Add(new BakeryWeekBlockRow { Label = "NET PROFITS", Value = report.NetProfits });
-        Rows.Add(new BakeryWeekBlockRow { Label = "MISSING", Value = report.Missing });
-        Rows.Add(new BakeryWeekBlockRow { Label = "VISA TOTAL", Value = report.VisaTotal });
+        Rows.Add(new BakeryWeekBlockRow { Label = "TOTAL SALES", Value = totalSales });
+        Rows.Add(new BakeryWeekBlockRow { Label = "AVG SALES/DAY", Value = totalSales / salesDays });
+        Rows.Add(new BakeryWeekBlockRow { Label = "TOTAL PAYOUTS/DAILY", Value = totalPayouts });
+        Rows.Add(new BakeryWeekBlockRow { Label = "AVG PAYOUTS/DAY", Value = totalPayouts / payoutDays });
+        Rows.Add(new BakeryWeekBlockRow { Label = "GROSS PROFITS", Value = grossProfits });
+        Rows.Add(new BakeryWeekBlockRow { Label = "AVG GROSS/DAY", Value = grossProfits / grossDays });
+        Rows.Add(new BakeryWeekBlockRow { Label = "SHORTS", Value = shorts });
+        Rows.Add(new BakeryWeekBlockRow { Label = "MOMO CHARGES", Value = momoChargesTotal });
+        Rows.Add(new BakeryWeekBlockRow { Label = "TOTAL (SHORT+MOMO)", Value = shorts + momoChargesTotal });
+
+        foreach (var bank in banks)
+        {
+            Rows.Add(new BakeryWeekBlockRow { Label = bank.Name.ToUpperInvariant(), Value = bankTotals.GetValueOrDefault(bank.Id) });
+        }
+
+        Rows.Add(new BakeryWeekBlockRow { Label = "PARTNERS", Value = vuba });
+        Rows.Add(new BakeryWeekBlockRow { Label = "INHOUSE", Value = inhouse });
+        Rows.Add(new BakeryWeekBlockRow { Label = "MONEY RECEIVED TO CODE", Value = deposited });
+        Rows.Add(new BakeryWeekBlockRow { Label = "EXTRA INCOME", Value = extraIncome });
+        Rows.Add(new BakeryWeekBlockRow { Label = "EXPENSES/WEEKLY", Value = expenses });
+        Rows.Add(new BakeryWeekBlockRow { Label = "SAVINGS", Value = savings });
+        Rows.Add(new BakeryWeekBlockRow { Label = "GROSS PROFITS", Value = grossProfits });
+        Rows.Add(new BakeryWeekBlockRow { Label = "RENT", Value = Rent });
+        Rows.Add(new BakeryWeekBlockRow { Label = "PAYROLL", Value = Payroll });
+        Rows.Add(new BakeryWeekBlockRow { Label = "NET PROFITS", Value = netProfits });
+        Rows.Add(new BakeryWeekBlockRow { Label = "MISSING", Value = missing });
+        Rows.Add(new BakeryWeekBlockRow { Label = "VISA TOTAL", Value = totalVisa });
     }
 
     private static DateOnly Min(DateOnly a, DateOnly b) => a < b ? a : b;
+
+    private Dictionary<long, decimal> BuildMonthBankTotals(DateOnly start, DateOnly end)
+    {
+        var totals = new Dictionary<long, decimal>();
+        for (var d = start; d <= end; d = d.AddDays(1))
+        {
+            foreach (var p in _db.ListShiftBankPayments(DepartmentId, d, 0))
+            {
+                totals[p.BankId] = totals.GetValueOrDefault(p.BankId) + p.Amount;
+            }
+            foreach (var p in _db.ListShiftBankPayments(DepartmentId, d, 1))
+            {
+                totals[p.BankId] = totals.GetValueOrDefault(p.BankId) + p.Amount;
+            }
+        }
+        return totals;
+    }
 
     private static ShiftEntry MapToLegacyShiftEntry(DepartmentShiftEntry e) =>
         new()

@@ -1,0 +1,42 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SalesDashboard.Avalonia.InfoDialog"
+        Title="Info"
+        Icon="avares://LedgrFlow/Assets/app.ico"
+        Width="620"
+        Height="260"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="#0B1220">
+  <Border Padding="18" BorderBrush="#243044" BorderThickness="1">
+    <Grid RowDefinitions="Auto,*,Auto">
+      <TextBlock Grid.Row="0"
+                 Text="{Binding TitleText}"
+                 FontSize="18"
+                 FontWeight="SemiBold"
+                 Foreground="#E7EDF6"/>
+
+      <TextBlock Grid.Row="1"
+                 Margin="0,14,0,0"
+                 Text="{Binding Message}"
+                 TextWrapping="Wrap"
+                 FontSize="14"
+                 Foreground="#C9D4E6"/>
+
+      <StackPanel Grid.Row="2"
+                  Margin="0,18,0,0"
+                  Orientation="Horizontal"
+                  HorizontalAlignment="Right"
+                  Spacing="12">
+        <Button MinWidth="110"
+                Classes="primary"
+                Command="{Binding OkCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="✔" FontSize="16"/>
+            <TextBlock Text="OK"/>
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+  </Border>
+</Window>

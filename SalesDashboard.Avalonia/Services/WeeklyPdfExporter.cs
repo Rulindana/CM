@@ -28,6 +28,15 @@ internal static class WeeklyPdfExporter
         return Path.Combine(exportRoot, fileName);
     }
 
+    public static string GetDefaultListOutputPath(string companyName, string departmentName, string listName, string extension)
+    {
+        var exportRoot = GetDefaultExportRoot(companyName, departmentName, "Lists");
+        var safe = string.IsNullOrWhiteSpace(listName) ? "List" : listName.Trim();
+        var ext = string.IsNullOrWhiteSpace(extension) ? ".txt" : (extension.StartsWith('.') ? extension : "." + extension);
+        var fileName = $"{safe}{ext}";
+        return Path.Combine(exportRoot, fileName);
+    }
+
     private static string GetDefaultExportRoot(string companyName, string departmentName, string periodFolder)
     {
         var baseDir = ResolveDocumentsDirectory();

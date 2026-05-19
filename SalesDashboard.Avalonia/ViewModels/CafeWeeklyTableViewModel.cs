@@ -313,32 +313,35 @@ public sealed class CafeWeeklyTableViewModel : NotifyBase
         var grossDays = payoutDays;
 
         var titleWeek = ((weekStart.Day - 1) / 7) + 1;
-        return new WeeklySummaryViewModel
-        {
-            Title = $"CAFE WEEK {titleWeek}",
-            TotalSales = totalSales,
-            AvgSalesPerDay = totalSales / salesDays,
-            TotalPayouts = totalPayouts,
-            AvgPayoutsPerDay = totalPayouts / payoutDays,
-            GrossProfits = grossProfits,
-            AvgGrossPerDay = grossProfits / grossDays,
-            Shorts = shorts,
-            PercentagesOut = percentagesOut,
-            MomoCharges = momoCharges,
-            TotalShortsAndMomo = shorts + momoCharges + percentagesOut,
-            MoneyDepositedPhone = moneyDepositedPhone,
-            VisaBk = visaBk,
-            VisaBpr = visaBpr,
-            VisaEquity = visaEquity,
-            VubaVuba = vubaVubaNet,
-            Inhouse = inhouse,
-            ExtraIncome = extraIncome,
-            ExpensesWeekly = expensesWeekly,
-            Savings = savings,
-            NetProfits = netProfits,
-            Missing = missing,
-        };
-    }
+	        return new WeeklySummaryViewModel
+	        {
+	            Title = $"CAFE WEEK {titleWeek}",
+	            TotalSales = totalSales,
+	            AvgSalesPerDay = totalSales / salesDays,
+	            TotalPayouts = totalPayouts,
+	            AvgPayoutsPerDay = totalPayouts / payoutDays,
+	            GrossProfits = grossProfits,
+	            AvgGrossPerDay = grossProfits / grossDays,
+	            Shorts = shorts,
+	            PercentagesOut = percentagesOut,
+	            MomoCharges = momoCharges,
+	            TotalShortsAndMomo = shorts + momoCharges + percentagesOut,
+	            MoneyDepositedPhone = moneyDepositedPhone,
+	            BankLines = new[]
+	            {
+	                new WeeklySummaryLine { Label = "VISA BK", Value = visaBk, Background = "#2E6B3E", Foreground = "#101010" },
+	                new WeeklySummaryLine { Label = "VISA BPR", Value = visaBpr, Background = "#2E6B3E", Foreground = "#101010" },
+	                new WeeklySummaryLine { Label = "VISA EQUITY", Value = visaEquity, Background = "#2E6B3E", Foreground = "#101010" },
+	            },
+	            VubaVuba = vubaVubaNet,
+	            Inhouse = inhouse,
+	            ExtraIncome = extraIncome,
+	            ExpensesWeekly = expensesWeekly,
+	            Savings = savings,
+	            NetProfits = netProfits,
+	            Missing = missing,
+	        };
+	    }
 
     private WeeklySummaryViewModel? CreateSummary() => CreateSummary(loadMomoChargesText: true);
 
@@ -422,6 +425,7 @@ public sealed class CafeWeeklyTableViewModel : NotifyBase
             var output = WeeklyPdfExporter.GetDefaultWeeklyOutputPath(companyName, deptName, start, end);
             WeeklyPdfExporter.ExportCafe(output, deptName, start, end, Rows.ToList(), Summary ?? CreateSummary()!);
             ExportMessage = $"Saved PDF: {output}";
+            ConfirmDialogService.ShowInfo("Export complete", output);
         }
         catch (Exception ex)
         {

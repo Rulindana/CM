@@ -121,18 +121,21 @@ public sealed class SuppliersViewModel : NotifyBase
         Suppliers.Clear();
         if (DepartmentId != 0)
         {
+            var display = 1;
             foreach (var s in _db.ListSuppliers(DepartmentId))
             {
+                s.DisplayId = display++;
                 Suppliers.Add(s);
             }
         }
-        var hasSavedRows = Suppliers.Any(x => x.Id != 0);
-        // Always keep a blank row at the bottom (Excel-like entry).
-        Suppliers.Add(new SqliteAppDb.SupplierRow
-        {
-            Id = 0,
-            DepartmentId = DepartmentId,
-            Name = "",
+	        var hasSavedRows = Suppliers.Any(x => x.Id != 0);
+	        // Always keep a blank row at the bottom (Excel-like entry).
+	        Suppliers.Add(new SqliteAppDb.SupplierRow
+	        {
+	            DisplayId = Suppliers.Count + 1,
+	            Id = 0,
+	            DepartmentId = DepartmentId,
+	            Name = "",
             Phone = "",
             Nid = "",
             BankName = "",
@@ -176,13 +179,14 @@ public sealed class SuppliersViewModel : NotifyBase
         });
     }
 
-    private void AddRow()
-    {
-        var row = new SqliteAppDb.SupplierRow
-        {
-            Id = 0,
-            Name = "",
-            Phone = "",
+	    private void AddRow()
+	    {
+	        var row = new SqliteAppDb.SupplierRow
+	        {
+	            DisplayId = Suppliers.Count + 1,
+	            Id = 0,
+	            Name = "",
+	            Phone = "",
             Nid = "",
             BankName = "",
             AccountNumber = "",
@@ -196,6 +200,7 @@ public sealed class SuppliersViewModel : NotifyBase
     private void Add()
     {
         if (IsLocked) return;
+        if (DepartmentId == 0) return;
         var name = (NewSupplierName ?? "").Trim();
         if (name.Length == 0)
         {
@@ -203,18 +208,67 @@ public sealed class SuppliersViewModel : NotifyBase
             return;
         }
 
-        ConfirmDialogService.ConfirmSave(() =>
+        // Stage into the table; persist on Save/Save All.
+        var staged = new SqliteAppDb.SupplierRow
         {
-            _db.InsertSupplier(DepartmentId, name, NewSupplierPhone, NewSupplierNid, NewSupplierBankName, NewSupplierAccountNumber);
-            NewSupplierName = "";
-            NewSupplierPhone = "";
-            NewSupplierNid = "";
-            NewSupplierBankName = "";
-            NewSupplierAccountNumber = "";
-            Refresh();
-            IsLocked = true;
-            Message = "Saved.";
-        });
+            Id = 0,
+            DepartmentId = DepartmentId,
+            Name = name,
+            Phone = NewSupplierPhone,
+            Nid = NewSupplierNid,
+            BankName = NewSupplierBankName,
+            AccountNumber = NewSupplierAccountNumber,
+            Active = true,
+        };
+
+        var insertIndex = Math.Max(0, Suppliers.Count - 1);
+        Suppliers.Insert(insertIndex, staged);
+        ResequenceDisplayIds();
+        SelectedSupplier = staged;
+
+        NewSupplierName = "";
+        NewSupplierPhone = "";
+        NewSupplierNid = "";
+        NewSupplierBankName = "";
+        NewSupplierAccountNumber = "";
+
+        // Ensure staged bank names are selectable.
+        RebuildBankOptions();
+
+        Message = "Added. Click Save to persist.";
+    }
+
+    private void ResequenceDisplayIds()
+    {
+        for (var i = 0; i < Suppliers.Count; i++)
+        {
+            Suppliers[i].DisplayId = i + 1;
+        }
+    }
+
+    private void RebuildBankOptions()
+    {
+        BankOptions.Clear();
+        var bankNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (DepartmentId != 0)
+        {
+            foreach (var b in _db.ListBanks(DepartmentId))
+            {
+                if (string.IsNullOrWhiteSpace(b.Name)) continue;
+                bankNames.Add(b.Name.Trim());
+            }
+        }
+
+        foreach (var s in Suppliers)
+        {
+            if (string.IsNullOrWhiteSpace(s.BankName)) continue;
+            bankNames.Add(s.BankName.Trim());
+        }
+
+        foreach (var value in bankNames.OrderBy(x => x))
+        {
+            BankOptions.Add(value);
+        }
     }
 
     private void SaveSelected()

@@ -75,6 +75,31 @@ internal static class ConfirmDialogService
         }
     }
 
+    public static void ShowInfo(string title, string message)
+    {
+        try
+        {
+            Dispatcher.UIThread.Post(async () =>
+            {
+                var owner = GetMainWindow();
+                if (owner is null) return;
+
+                var dialog = new InfoDialog();
+                if (dialog.DataContext is InfoDialogViewModel vm)
+                {
+                    vm.TitleText = string.IsNullOrWhiteSpace(title) ? "Info" : title.Trim();
+                    vm.Message = message ?? "";
+                }
+
+                await dialog.ShowDialog<bool>(owner);
+            }, DispatcherPriority.Normal);
+        }
+        catch
+        {
+            // Ignore.
+        }
+    }
+
     private static global::Avalonia.Controls.Window? GetMainWindow()
     {
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)

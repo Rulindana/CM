@@ -5,7 +5,7 @@ using SalesDashboard.Storage;
 
 namespace SalesDashboard.Avalonia;
 
-    public sealed class BakeryAmPmViewModel : NotifyBase
+public sealed class BakeryAmPmViewModel : NotifyBase
 {
     private readonly SqliteAppDb _db;
     private long _departmentId;
@@ -56,9 +56,11 @@ namespace SalesDashboard.Avalonia;
 	private bool _isLocked;
     private bool _editingUnlocked;
     private SqliteAppDb.BankRow? _selectedBankToAdd;
+    private SqliteAppDb.InhouseContactRow? _selectedInhouseContact;
+    private SqliteAppDb.InhouseContactRow? _selectedInhouseContactToAdd;
 
-	public BakeryAmPmViewModel(SqliteAppDb db)
-	{
+		public BakeryAmPmViewModel(SqliteAppDb db)
+		{
         _db = db;
         Entries = new ObservableCollection<DepartmentShiftEntry>();
         MatrixRows = new ObservableCollection<DailyMatrixRow>();
@@ -69,13 +71,24 @@ namespace SalesDashboard.Avalonia;
         BankPayments.CollectionChanged += (_, _) =>
         {
             RaisePropertyChanged(nameof(BanksVisaTotal));
+            RaisePropertyChanged(nameof(AvailableBanks));
             RaiseBalanceChanged();
         };
 
-			SaveDayCommand = new SimpleCommand(SaveDay, CanSaveDay);
-			RefreshDayCommand = new SimpleCommand(RefreshDay);
-			UnlockCommand = new SimpleCommand(Unlock, () => CanEdit && IsLocked);
-	}
+        InhouseContacts = new ObservableCollection<SqliteAppDb.InhouseContactRow>();
+        InhousePayments = new ObservableCollection<InhousePaymentRow>();
+        AddSelectedInhouseCommand = new SimpleCommand(AddSelectedInhousePayment, () => SelectedInhouseContactToAdd is not null && !IsLocked);
+        InhousePayments.CollectionChanged += (_, _) =>
+        {
+            RaisePropertyChanged(nameof(InhouseTotal));
+            RaisePropertyChanged(nameof(AvailableInhouseContacts));
+            RaiseBalanceChanged();
+        };
+
+				SaveDayCommand = new SimpleCommand(SaveDay, CanSaveDay);
+				RefreshDayCommand = new SimpleCommand(RefreshDay);
+				UnlockCommand = new SimpleCommand(Unlock, () => CanEdit && IsLocked);
+		}
 
     public long DepartmentId
     {
@@ -151,6 +164,33 @@ namespace SalesDashboard.Avalonia;
     public ObservableCollection<BankPaymentRow> BankPayments { get; }
     public SimpleCommand AddSelectedBankCommand { get; }
 
+    public ObservableCollection<SqliteAppDb.InhouseContactRow> InhouseContacts { get; }
+    public ObservableCollection<InhousePaymentRow> InhousePayments { get; }
+    public SimpleCommand AddSelectedInhouseCommand { get; }
+
+    public IEnumerable<SqliteAppDb.BankRow> AvailableBanks
+        => Banks.Where(b => b.Active && BankPayments.All(p => p.BankId != b.Id));
+
+    public IEnumerable<SqliteAppDb.InhouseContactRow> AvailableInhouseContacts
+        => InhouseContacts.Where(c => c.Active && InhousePayments.All(p => p.InhouseContactId != c.Id));
+
+    public SqliteAppDb.InhouseContactRow? SelectedInhouseContact
+    {
+        get => _selectedInhouseContact;
+        set { _selectedInhouseContact = value; RaisePropertyChanged(); }
+    }
+
+    public SqliteAppDb.InhouseContactRow? SelectedInhouseContactToAdd
+    {
+        get => _selectedInhouseContactToAdd;
+        set
+        {
+            _selectedInhouseContactToAdd = value;
+            RaisePropertyChanged();
+            AddSelectedInhouseCommand.RaiseCanExecuteChanged();
+        }
+    }
+
     public SqliteAppDb.BankRow? SelectedBankToAdd
     {
         get => _selectedBankToAdd;
@@ -163,6 +203,7 @@ namespace SalesDashboard.Avalonia;
     }
 
     public decimal BanksVisaTotal => BankPayments.Sum(x => x.AmAmount + x.PmAmount);
+    public decimal InhouseTotal => InhousePayments.Sum(x => x.AmAmount + x.PmAmount);
 
     public decimal MissingAmount
     {
@@ -175,7 +216,6 @@ namespace SalesDashboard.Avalonia;
                 ParseMoney(AmShort) + ParseMoney(PmShort) +
                 ParseMoney(AmDeposits) + ParseMoney(PmDeposits) +
                 BanksVisaTotal +
-                ParseMoney(AmImBank) + ParseMoney(PmImBank) +
                 ParseMoney(AmVubaVubaNetReceived) + ParseMoney(PmVubaVubaNetReceived);
             return sales - subtract;
         }
@@ -203,18 +243,19 @@ namespace SalesDashboard.Avalonia;
 		private set { _message = value; RaisePropertyChanged(); }
 	}
 
-	public bool IsLocked
-	{
-		get => _isLocked;
-		private set
+		public bool IsLocked
 		{
-			_isLocked = value;
-			RaisePropertyChanged();
-			UnlockCommand.RaiseCanExecuteChanged();
-            SaveDayCommand.RaiseCanExecuteChanged();
-            AddSelectedBankCommand.RaiseCanExecuteChanged();
+			get => _isLocked;
+			private set
+			{
+				_isLocked = value;
+				RaisePropertyChanged();
+				UnlockCommand.RaiseCanExecuteChanged();
+	            SaveDayCommand.RaiseCanExecuteChanged();
+	            AddSelectedBankCommand.RaiseCanExecuteChanged();
+	            AddSelectedInhouseCommand.RaiseCanExecuteChanged();
+			}
 		}
-	}
 
     public bool HasSavedData { get; private set; }
 
@@ -270,15 +311,37 @@ namespace SalesDashboard.Avalonia;
 		});
 	}
 
-    private void AddSelectedBankPayment()
-    {
+	    private void AddSelectedBankPayment()
+	    {
         var selected = SelectedBankToAdd;
         if (selected is null) return;
 
         AddBankRowIfMissing(selected);
         // Clear selection so the next add doesn't feel like it "replaces" the previous bank.
         SelectedBankToAdd = null;
-    }
+	    }
+
+	    private void AddSelectedInhousePayment()
+	    {
+	        var selected = SelectedInhouseContactToAdd;
+	        if (selected is null) return;
+
+	        AddInhouseRowIfMissing(selected);
+	        SelectedInhouseContactToAdd = null;
+	    }
+
+	    private void AddInhouseRowIfMissing(SqliteAppDb.InhouseContactRow selected)
+	    {
+	        if (InhousePayments.Any(x => x.InhouseContactId == selected.Id)) return;
+	        var row = new InhousePaymentRow { Contact = selected };
+	        row.PropertyChanged += (_, __) =>
+	        {
+	            RaisePropertyChanged(nameof(InhouseTotal));
+	            RaiseBalanceChanged();
+	        };
+	        InhousePayments.Add(row);
+	        RaisePropertyChanged(nameof(AvailableInhouseContacts));
+	    }
 
     private void AddBankRowIfMissing(SqliteAppDb.BankRow selected)
     {
@@ -290,100 +353,103 @@ namespace SalesDashboard.Avalonia;
             RaiseBalanceChanged();
         };
         BankPayments.Add(row);
+        RaisePropertyChanged(nameof(AvailableBanks));
     }
 
-    public sealed class BankPaymentRow : NotifyBase
-    {
-        private SqliteAppDb.BankRow? _bank;
-        private decimal _amAmount;
-        private decimal _pmAmount;
-        private string _amAmountText = "";
-        private string _pmAmountText = "";
+	    public sealed class BankPaymentRow : NotifyBase
+	    {
+	        private SqliteAppDb.BankRow? _bank;
+	        private decimal _amAmount;
+	        private decimal _pmAmount;
+	        private string _amAmountText = "";
+	        private string _pmAmountText = "";
 
-        public SqliteAppDb.BankRow? Bank
-        {
-            get => _bank;
-            set { _bank = value; RaisePropertyChanged(); }
-        }
+	        public SqliteAppDb.BankRow? Bank
+	        {
+	            get => _bank;
+	            set { _bank = value; RaisePropertyChanged(); }
+	        }
 
-        public long BankId => Bank?.Id ?? 0;
+	        public long BankId => Bank?.Id ?? 0;
 
-        public decimal AmAmount
-        {
-            get => _amAmount;
-            set { _amAmount = value; RaisePropertyChanged(); }
-        }
+	        public decimal AmAmount
+	        {
+	            get => _amAmount;
+	            set { _amAmount = value; RaisePropertyChanged(); }
+	        }
 
-        public string AmAmountText
-        {
-            get => _amAmountText;
-            set
-            {
-                _amAmountText = value;
-                RaisePropertyChanged();
-                if (decimal.TryParse((_amAmountText ?? "").Trim(), out var parsed))
-                {
-                    AmAmount = parsed;
-                }
-                else if (string.IsNullOrWhiteSpace(_amAmountText))
-                {
-                    AmAmount = 0m;
-                }
-            }
-        }
+	        public string AmAmountText
+	        {
+	            get => _amAmountText;
+	            set
+	            {
+	                _amAmountText = value;
+	                RaisePropertyChanged();
+	                if (decimal.TryParse((_amAmountText ?? "").Trim(), out var parsed))
+	                {
+	                    AmAmount = parsed;
+	                }
+	                else if (string.IsNullOrWhiteSpace(_amAmountText))
+	                {
+	                    AmAmount = 0m;
+	                }
+	            }
+	        }
 
-        public decimal PmAmount
-        {
-            get => _pmAmount;
-            set { _pmAmount = value; RaisePropertyChanged(); }
-        }
+	        public decimal PmAmount
+	        {
+	            get => _pmAmount;
+	            set { _pmAmount = value; RaisePropertyChanged(); }
+	        }
 
-        public string PmAmountText
-        {
-            get => _pmAmountText;
-            set
-            {
-                _pmAmountText = value;
-                RaisePropertyChanged();
-                if (decimal.TryParse((_pmAmountText ?? "").Trim(), out var parsed))
-                {
-                    PmAmount = parsed;
-                }
-                else if (string.IsNullOrWhiteSpace(_pmAmountText))
-                {
-                    PmAmount = 0m;
-                }
-            }
-        }
-    }
+	        public string PmAmountText
+	        {
+	            get => _pmAmountText;
+	            set
+	            {
+	                _pmAmountText = value;
+	                RaisePropertyChanged();
+	                if (decimal.TryParse((_pmAmountText ?? "").Trim(), out var parsed))
+	                {
+	                    PmAmount = parsed;
+	                }
+	                else if (string.IsNullOrWhiteSpace(_pmAmountText))
+	                {
+	                    PmAmount = 0m;
+	                }
+	            }
+	        }
+	    }
 
     private bool SaveShiftIfHasInput(ShiftType shiftType)
     {
         bool HasText(string s) => !string.IsNullOrWhiteSpace(s);
 
-		        if (shiftType == ShiftType.AM)
-		        {
-		            var hasAny =
-		                HasText(AmSales) || HasText(AmPayouts) || HasText(AmOver) || HasText(AmShort) ||
-		                HasText(AmDeposits) || HasText(AmCoffee) || HasText(AmVisa) || HasText(AmVisaEquity) || HasText(AmVisaBpr) ||
-		                HasText(AmImBank) || HasText(AmBprBank) || HasText(AmEquity) || HasText(AmAmafiInkoko) || HasText(AmVubaVubaNetReceived) || HasText(AmDelivery) ||
-		                HasText(AmExtraIncome) || HasText(AmStuff) || HasText(AmInhouse) || HasText(AmMeaning);
-		            hasAny |= BankPayments.Any(p => p.BankId > 0 && p.AmAmount != 0m);
-		            if (!hasAny) return false;
-		            SaveShift(ShiftType.AM);
-		            return true;
-		        }
+			        if (shiftType == ShiftType.AM)
+			        {
+			            var hasAny =
+			                HasText(AmSales) || HasText(AmPayouts) || HasText(AmOver) || HasText(AmShort) ||
+			                HasText(AmDeposits) || HasText(AmCoffee) || HasText(AmVisa) || HasText(AmVisaEquity) || HasText(AmVisaBpr) ||
+			                HasText(AmImBank) || HasText(AmBprBank) || HasText(AmEquity) || HasText(AmAmafiInkoko) || HasText(AmVubaVubaNetReceived) || HasText(AmDelivery) ||
+			                HasText(AmExtraIncome) || HasText(AmStuff) || HasText(AmMeaning);
+			            hasAny |= BankPayments.Any(p => p.BankId > 0 && p.AmAmount != 0m);
+			            hasAny |= InhousePayments.Any(p => p.InhouseContactId > 0 && p.AmAmount != 0m);
+			            if (!hasAny) return false;
+			            SaveShift(ShiftType.AM);
+			            return true;
+			        }
 
-		        var hasAnyPm =
-		            HasText(PmSales) || HasText(PmPayouts) || HasText(PmOver) || HasText(PmShort) ||
-		            HasText(PmDeposits) || HasText(PmCoffee) || HasText(PmVisa) || HasText(PmVisaEquity) || HasText(PmVisaBpr) ||
-		            HasText(PmImBank) || HasText(PmBprBank) || HasText(PmEquity) || HasText(PmAmafiInkoko) || HasText(PmVubaVubaNetReceived) || HasText(PmDelivery) ||
-		            HasText(PmExtraIncome) || HasText(PmStuff) || HasText(PmInhouse) || HasText(PmMeaning);
-		        hasAnyPm |= BankPayments.Any(p => p.BankId > 0 && p.PmAmount != 0m);
-		        if (!hasAnyPm) return false;
-		        SaveShift(ShiftType.PM);
-		        return true;
-		    }
+			        var hasAnyPm =
+			            HasText(PmSales) || HasText(PmPayouts) || HasText(PmOver) || HasText(PmShort) ||
+			            HasText(PmDeposits) || HasText(PmCoffee) || HasText(PmVisa) || HasText(PmVisaEquity) || HasText(PmVisaBpr) ||
+			            HasText(PmImBank) || HasText(PmBprBank) || HasText(PmEquity) || HasText(PmAmafiInkoko) || HasText(PmVubaVubaNetReceived) || HasText(PmDelivery) ||
+			            HasText(PmExtraIncome) || HasText(PmStuff) || HasText(PmMeaning);
+			        hasAnyPm |= BankPayments.Any(p => p.BankId > 0 && p.PmAmount != 0m);
+			        hasAnyPm |= InhousePayments.Any(p => p.InhouseContactId > 0 && p.PmAmount != 0m);
+			        if (!hasAnyPm) return false;
+			        SaveShift(ShiftType.PM);
+			        return true;
+			    }
 
 		    private void SaveShift(ShiftType shiftType)
 		    {
@@ -409,10 +475,17 @@ namespace SalesDashboard.Avalonia;
 	            .Select(p => (BankId: p.BankId, Amount: shiftType == ShiftType.AM ? p.AmAmount : p.PmAmount))
 	            .ToList();
 	        _db.ReplaceShiftBankPayments(DepartmentId, date, shiftIndex, bankPayments);
-	        var visaFromBanks = bankPayments.Sum(x => x.Amount);
+		        var visaFromBanks = bankPayments.Sum(x => x.Amount);
 
-		        var entry = new DepartmentShiftEntry
-		        {
+		        var inhousePayments = InhousePayments
+		            .Where(p => p.InhouseContactId > 0)
+		            .Select(p => (InhouseContactId: p.InhouseContactId, Amount: shiftType == ShiftType.AM ? p.AmAmount : p.PmAmount))
+		            .ToList();
+		        _db.ReplaceShiftInhousePayments(DepartmentId, date, shiftIndex, inhousePayments.Select(x => (x.InhouseContactId, x.Amount)));
+		        var inhouseFromContacts = inhousePayments.Sum(x => x.Amount);
+
+			        var entry = new DepartmentShiftEntry
+			        {
 		            DepartmentId = DepartmentId,
 		            Date = date,
 		            ShiftIndex = shiftIndex,
@@ -434,11 +507,11 @@ namespace SalesDashboard.Avalonia;
             VubaVubaNetReceived = ParseMoneyNullable(vubaRaw),
 	            // Expenses are edited in the Daily tab (not in AM/PM entry).
 	            Expenses = dayAdjustments?.Expenses ?? 0m,
-	            ExtraIncome = ParseMoney(extraRaw),
-	            Stuff = ParseMoney(stuffRaw),
-	            Inhouse = ParseMoney(inhouseRaw),
-	            Meaning = meaning,
-	        };
+		            ExtraIncome = ParseMoney(extraRaw),
+		            Stuff = ParseMoney(stuffRaw),
+		            Inhouse = inhouseFromContacts,
+		            Meaning = meaning,
+		        };
 
         _db.UpsertDepartmentShiftEntry(entry);
     }
@@ -454,8 +527,8 @@ namespace SalesDashboard.Avalonia;
         PmExpenses = PmExtraIncome = PmStuff = PmInhouse = PmMeaning = "";
     }
 
-	private void RefreshDay()
-	{
+	    private void RefreshDay()
+	    {
 		if (DepartmentId == 0)
 		{
 			Entries.Clear();
@@ -472,8 +545,16 @@ namespace SalesDashboard.Avalonia;
         {
             Banks.Add(b);
         }
+        RaisePropertyChanged(nameof(AvailableBanks));
 
-        BankPayments.Clear();
+	        InhouseContacts.Clear();
+	        foreach (var c in _db.ListInhouseContacts(DepartmentId).Where(x => x.Active))
+	        {
+	            InhouseContacts.Add(c);
+	        }
+	        RaisePropertyChanged(nameof(AvailableInhouseContacts));
+
+	        BankPayments.Clear();
         var amPayments = _db.ListShiftBankPayments(DepartmentId, date, 0).ToList();
         var pmPayments = _db.ListShiftBankPayments(DepartmentId, date, 1).ToList();
         var allBankIds = amPayments.Select(x => x.BankId).Concat(pmPayments.Select(x => x.BankId)).Distinct().Where(x => x > 0).ToList();
@@ -494,17 +575,43 @@ namespace SalesDashboard.Avalonia;
             row.PropertyChanged += (_, __) => RaisePropertyChanged(nameof(BanksVisaTotal));
             BankPayments.Add(row);
         }
+	        RaisePropertyChanged(nameof(AvailableBanks));
 
-        var shifts = _db.ListDepartmentShiftEntries(DepartmentId, date);
+	        InhousePayments.Clear();
+	        var amInhouse = _db.ListShiftInhousePayments(DepartmentId, date, 0).ToList();
+	        var pmInhouse = _db.ListShiftInhousePayments(DepartmentId, date, 1).ToList();
+	        var allContactIds = amInhouse.Select(x => x.InhouseContactId).Concat(pmInhouse.Select(x => x.InhouseContactId)).Distinct().Where(x => x > 0).ToList();
+	        foreach (var contactId in allContactIds)
+	        {
+	            var contact = InhouseContacts.FirstOrDefault(c => c.Id == contactId);
+	            if (contact is null) continue;
+	            var amAmount = amInhouse.FirstOrDefault(x => x.InhouseContactId == contactId)?.Amount ?? 0m;
+	            var pmAmount = pmInhouse.FirstOrDefault(x => x.InhouseContactId == contactId)?.Amount ?? 0m;
+	            var row = new InhousePaymentRow
+	            {
+	                Contact = contact,
+	                AmAmount = amAmount,
+	                PmAmount = pmAmount,
+	                AmAmountText = amAmount == 0m ? "" : amAmount.ToString("0.##"),
+	                PmAmountText = pmAmount == 0m ? "" : pmAmount.ToString("0.##"),
+	            };
+	            row.PropertyChanged += (_, __) => RaisePropertyChanged(nameof(InhouseTotal));
+	            InhousePayments.Add(row);
+	        }
+	        RaisePropertyChanged(nameof(AvailableInhouseContacts));
+
+	        var shifts = _db.ListDepartmentShiftEntries(DepartmentId, date);
 
         Entries.Clear();
 		foreach (var s in shifts) Entries.Add(s);
         // Treat the day as "saved" only if there is at least one DB row with real (non-zero) values,
         // or at least one persisted bank payment row for the day.
-        HasSavedData =
-            Entries.Any(x => !IsEmpty(x)) ||
-            _db.ListShiftBankPayments(DepartmentId, date, 0).Any(x => x.BankId > 0 && x.Amount != 0m) ||
-            _db.ListShiftBankPayments(DepartmentId, date, 1).Any(x => x.BankId > 0 && x.Amount != 0m);
+	        HasSavedData =
+	            Entries.Any(x => !IsEmpty(x)) ||
+	            _db.ListShiftBankPayments(DepartmentId, date, 0).Any(x => x.BankId > 0 && x.Amount != 0m) ||
+	            _db.ListShiftBankPayments(DepartmentId, date, 1).Any(x => x.BankId > 0 && x.Amount != 0m) ||
+	            _db.ListShiftInhousePayments(DepartmentId, date, 0).Any(x => x.InhouseContactId > 0 && x.Amount != 0m) ||
+	            _db.ListShiftInhousePayments(DepartmentId, date, 1).Any(x => x.InhouseContactId > 0 && x.Amount != 0m);
         RaisePropertyChanged(nameof(HasSavedData));
         // If there is no real saved data for the day, always start unlocked.
         // (Some code paths may create placeholder/zero rows; treat them as empty.)
@@ -529,10 +636,10 @@ namespace SalesDashboard.Avalonia;
         AmImBank = FormatMoneyOrEmpty(am?.ImBank);
         AmVubaVubaNetReceived = FormatMoneyOrEmpty(am?.VubaVubaNetReceived);
         AmExpenses = FormatMoneyOrEmpty(am?.Expenses);
-        AmExtraIncome = FormatMoneyOrEmpty(am?.ExtraIncome);
-        AmStuff = FormatMoneyOrEmpty(am?.Stuff);
-        AmInhouse = FormatMoneyOrEmpty(am?.Inhouse);
-        AmMeaning = am?.Meaning ?? "";
+	        AmExtraIncome = FormatMoneyOrEmpty(am?.ExtraIncome);
+	        AmStuff = FormatMoneyOrEmpty(am?.Stuff);
+	        AmInhouse = "";
+	        AmMeaning = am?.Meaning ?? "";
 
         PmSales = FormatMoneyOrEmpty(pm?.Sales);
         PmPayouts = FormatMoneyOrEmpty(pm?.Payouts);
@@ -542,10 +649,10 @@ namespace SalesDashboard.Avalonia;
         PmImBank = FormatMoneyOrEmpty(pm?.ImBank);
         PmVubaVubaNetReceived = FormatMoneyOrEmpty(pm?.VubaVubaNetReceived);
         PmExpenses = FormatMoneyOrEmpty(pm?.Expenses);
-        PmExtraIncome = FormatMoneyOrEmpty(pm?.ExtraIncome);
-        PmStuff = FormatMoneyOrEmpty(pm?.Stuff);
-        PmInhouse = FormatMoneyOrEmpty(pm?.Inhouse);
-        PmMeaning = pm?.Meaning ?? "";
+	        PmExtraIncome = FormatMoneyOrEmpty(pm?.ExtraIncome);
+	        PmStuff = FormatMoneyOrEmpty(pm?.Stuff);
+	        PmInhouse = "";
+	        PmMeaning = pm?.Meaning ?? "";
 
         // Legacy fields not currently shown in UI.
         AmCoffee = PmCoffee = "";

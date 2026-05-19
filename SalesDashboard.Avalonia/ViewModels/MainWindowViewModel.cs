@@ -156,45 +156,28 @@ public sealed class MainWindowViewModel : NotifyBase
         LoginViewModel? loginVm = null;
         loginVm = new LoginViewModel(_db, role =>
         {
-            _role = role;
-            IsSignedIn = true;
+            ForceSignIn(role);
             loginVm!.MarkSignedIn();
-            StatusText = "";
-            var canEnterData = role is UserRole.HeadAccountant or UserRole.CEO;
-            Bakery.CanEdit = canEnterData;
-            Cafe.CanEdit = canEnterData;
-            Inhouses.CanEdit = canEnterData;
-            Extra.CanEdit = canEnterData;
-            SelectedModule = ModuleKind.None;
-            RefreshSetupState();
-            SelectedMainTabIndex = CanEnterDashboard ? 3 : 2;
-            SelectBakeryCommand.RaiseCanExecuteChanged();
-            SelectCafeCommand.RaiseCanExecuteChanged();
-            SelectInhousesCommand.RaiseCanExecuteChanged();
-            SelectExtraCommand.RaiseCanExecuteChanged();
-            SelectCustomCommand.RaiseCanExecuteChanged();
-            BackCommand.RaiseCanExecuteChanged();
-            GoDashboardCommand.RaiseCanExecuteChanged();
-            RaisePropertyChanged(nameof(CanAccessBakery));
-            RaisePropertyChanged(nameof(CanAccessCafe));
-            RaisePropertyChanged(nameof(CanAccessInhouses));
-            RaisePropertyChanged(nameof(CanAccessExtra));
         });
         Login = loginVm;
 
-        Setup = new SetupViewModel(_db);
-        Setup.SetupChanged += () =>
-        {
-            Config.RefreshCommand.Execute(null);
-            Progress.RefreshDepartments();
-            RefreshExtraDepartments();
-            RefreshSetupState();
-        };
         Progress = new ProgressViewModel(_db, _adjustments);
         Config = new DepartmentConfigViewModel(_db);
-        Suppliers = new SuppliersViewModel(_db);
-        Banks = new BanksViewModel(_db);
-        Custom = new DynamicDepartmentEntryViewModel(_db, Config);
+        Setup = new SetupViewModel(_db);
+	        Setup.SetupChanged += () =>
+	        {
+	            Config.RefreshCommand.Execute(null);
+	            Progress.RefreshDepartments();
+	            RefreshExtraDepartments();
+	            RefreshSetupState();
+	        };
+			        Suppliers = new SuppliersViewModel(_db);
+			        Banks = new BanksViewModel(_db);
+			        Banks.BanksChanged += RefreshBankDependentViews;
+		        ExportMenu = new ExportMenuViewModel();
+		        ShowExportMenuCommand = new SimpleCommand(ShowExportMenu, () => IsSignedIn && _activeDepartmentId != 0);
+			        InhouseContacts = new InhouseContactsViewModel(_db);
+		        Custom = new DynamicDepartmentEntryViewModel(_db, Config);
         SelectDepartmentCommand = new ParamCommand(p =>
         {
             if (p is not DepartmentConfigRow dept) return;
@@ -207,9 +190,10 @@ public sealed class MainWindowViewModel : NotifyBase
             SelectedMainTabIndex = 3;
             StatusText = "";
         }, p => IsSignedIn && p is DepartmentConfigRow d && d.Active);
-        Config.ConfigurationChanged += RefreshExtraDepartments;
-        Config.ConfigurationChanged += () => Progress.RefreshDepartments();
-        Config.ConfigurationChanged += RefreshSetupState;
+	        Config.ConfigurationChanged += RefreshExtraDepartments;
+	        Config.ConfigurationChanged += () => Progress.RefreshDepartments();
+	        Config.ConfigurationChanged += RefreshSetupState;
+	        Config.ConfigurationChanged += RefreshActiveShiftDefs;
         RefreshExtraDepartments();
         Progress.RefreshDepartments();
         RefreshSetupState();
@@ -226,6 +210,32 @@ public sealed class MainWindowViewModel : NotifyBase
             CustomProgress.Department = dept;
             RaisePropertyChanged(nameof(CustomSelectedDepartmentName));
         };
+    }
+
+    public void ForceSignIn(UserRole role)
+    {
+        _role = role;
+        IsSignedIn = true;
+        StatusText = "";
+        var canEnterData = role is UserRole.HeadAccountant or UserRole.CEO;
+        Bakery.CanEdit = canEnterData;
+        Cafe.CanEdit = canEnterData;
+        Inhouses.CanEdit = canEnterData;
+        Extra.CanEdit = canEnterData;
+        SelectedModule = ModuleKind.None;
+        RefreshSetupState();
+        SelectedMainTabIndex = CanEnterDashboard ? 3 : 2;
+        SelectBakeryCommand.RaiseCanExecuteChanged();
+        SelectCafeCommand.RaiseCanExecuteChanged();
+        SelectInhousesCommand.RaiseCanExecuteChanged();
+        SelectExtraCommand.RaiseCanExecuteChanged();
+        SelectCustomCommand.RaiseCanExecuteChanged();
+        BackCommand.RaiseCanExecuteChanged();
+        GoDashboardCommand.RaiseCanExecuteChanged();
+        RaisePropertyChanged(nameof(CanAccessBakery));
+        RaisePropertyChanged(nameof(CanAccessCafe));
+        RaisePropertyChanged(nameof(CanAccessInhouses));
+        RaisePropertyChanged(nameof(CanAccessExtra));
     }
 
     public string StatusText
@@ -287,6 +297,16 @@ public sealed class MainWindowViewModel : NotifyBase
             RaisePropertyChanged();
             RaisePropertyChanged(nameof(ShowBakeryDataEntryPane));
             RaisePropertyChanged(nameof(ShowBakeryReportsPane));
+
+            // Auto-refresh when switching between Data Entry / Reports.
+            if (ShowBakeryDataEntryPane)
+            {
+                Bakery.RefreshDayCommand.Execute(null);
+            }
+            else if (ShowBakeryReportsPane)
+            {
+                RefreshBakeryReportsTab(_selectedBakeryReportsTabIndex);
+            }
         }
     }
 
@@ -326,6 +346,9 @@ public sealed class MainWindowViewModel : NotifyBase
             {
                 BakeryWeekTable.IsSummaryVisible = false;
             }
+
+            // Auto-refresh for the selected tab.
+            RefreshBakeryReportsTab(value);
         }
     }
 
@@ -345,6 +368,52 @@ public sealed class MainWindowViewModel : NotifyBase
             }
         }
     }
+
+	    private void RefreshBakeryReportsTab(int tabIndex)
+	    {
+	        switch (tabIndex)
+	        {
+            case 0: // Daily
+                BakeryDailyTable.Refresh();
+                break;
+            case 1: // Weekly
+                BakeryWeekTable.RefreshCommand.Execute(null);
+                break;
+            case 2: // Monthly
+                BakeryMonthTable.RefreshCommand.Execute(null);
+                BakeryMonthReport.RefreshCommand.Execute(null);
+                break;
+            case 3: // Year
+                BakeryYearTable.RefreshCommand.Execute(null);
+                BakeryYearReport.RefreshCommand.Execute(null);
+                break;
+            case 4: // Income & Expenses
+                BakeryIncomeExpensesSheet.RefreshCommand.Execute(null);
+                break;
+            case 5: // Suppliers
+                Suppliers.RefreshCommand.Execute(null);
+                break;
+            case 6: // Banks
+                Banks.RefreshCommand.Execute(null);
+                break;
+            case 7: // Inhouse
+                InhouseContacts.RefreshCommand.Execute(null);
+                break;
+	        }
+	    }
+
+	    private void RefreshBankDependentViews()
+	    {
+	        if (_activeDepartmentId == 0) return;
+	        try
+	        {
+	            BakeryDailyTable.RefreshTableOnly();
+	            BakeryWeekTable.Refresh();
+	        }
+	        catch
+	        {
+	        }
+	    }
 
     public ModuleKind SelectedModule
     {
@@ -388,10 +457,11 @@ public sealed class MainWindowViewModel : NotifyBase
     public LoginViewModel Login { get; }
     public SetupViewModel Setup { get; }
     public ProgressViewModel Progress { get; }
-    public DepartmentConfigViewModel Config { get; }
-    public SuppliersViewModel Suppliers { get; }
-    public BanksViewModel Banks { get; }
-    public DynamicDepartmentEntryViewModel Custom { get; }
+	    public DepartmentConfigViewModel Config { get; }
+	    public SuppliersViewModel Suppliers { get; }
+	    public BanksViewModel Banks { get; }
+	    public InhouseContactsViewModel InhouseContacts { get; }
+	    public DynamicDepartmentEntryViewModel Custom { get; }
     public CustomDailyReportViewModel CustomDaily { get; }
     public CustomPeriodTableViewModel CustomPeriod { get; }
     public CustomYearTableViewModel CustomYear { get; }
@@ -450,9 +520,11 @@ public sealed class MainWindowViewModel : NotifyBase
     }
 
     public SimpleCommand GoLoginCommand { get; }
-    public SimpleCommand GoSetupCommand { get; }
-    public SimpleCommand GoConfigCommand { get; }
-    public SimpleCommand GoDashboardCommand { get; }
+	    public SimpleCommand GoSetupCommand { get; }
+	    public SimpleCommand GoConfigCommand { get; }
+	    public SimpleCommand GoDashboardCommand { get; }
+	    public ExportMenuViewModel ExportMenu { get; }
+	    public SimpleCommand ShowExportMenuCommand { get; }
     public ParamCommand SetBakeryModuleTabCommand { get; }
     public ParamCommand SetCafeModuleTabCommand { get; }
     public ParamCommand SetCustomModuleTabCommand { get; }
@@ -525,8 +597,8 @@ public sealed class MainWindowViewModel : NotifyBase
         }
     }
 
-    private void SetActiveDepartment(long departmentId, string? name)
-    {
+	    private void SetActiveDepartment(long departmentId, string? name)
+	    {
         if (departmentId == 0) return;
         _activeDepartmentId = departmentId;
         ActiveDepartmentName = string.IsNullOrWhiteSpace(name) ? "" : name.Trim();
@@ -535,6 +607,7 @@ public sealed class MainWindowViewModel : NotifyBase
         Bakery.DepartmentId = departmentId;
         Suppliers.DepartmentId = departmentId;
         Banks.DepartmentId = departmentId;
+        InhouseContacts.DepartmentId = departmentId;
         BakeryDailyTable.DepartmentId = departmentId;
         BakeryWeekTable.DepartmentId = departmentId;
         BakeryWeekTable.ActiveDepartmentNameForExport = ActiveDepartmentName;
@@ -545,15 +618,87 @@ public sealed class MainWindowViewModel : NotifyBase
 
         // Avoid heavy refresh storms on department selection (can freeze/crash on slower machines).
         // Refresh only the currently visible daily view; other views refresh when user opens them.
-        try
-        {
-            BakeryDailyTable.Refresh();
-        }
-        catch
-        {
-            // Keep app alive; details are captured by global crash log when fatal.
-        }
-    }
+	        try
+	        {
+	            BakeryDailyTable.Refresh();
+	        }
+	        catch
+	        {
+	            // Keep app alive; details are captured by global crash log when fatal.
+	        }
+
+	        ShowExportMenuCommand.RaiseCanExecuteChanged();
+	    }
+
+	    private void ShowExportMenu()
+	    {
+	        if (_activeDepartmentId == 0) return;
+
+	        ExportMenu.Items.Clear();
+
+	        void Add(string title, Action exportAction)
+	        {
+	            ExportMenu.Items.Add(new ExportMenuItem(title, new SimpleCommand(() =>
+	            {
+	                ExportMenu.IsOpen = false;
+	                ConfirmDialogService.ConfirmSave(exportAction, "Do you want to export this report?");
+	            })));
+	        }
+
+	        // Reports (PDF)
+	        Add("Weekly report (PDF)", () => BakeryWeekTable.ExportPdfCommand.Execute(null));
+	        Add("Monthly report (PDF)", () => BakeryMonthReport.ExportPdfCommand.Execute(null));
+	        Add("Year report (PDF)", () => BakeryYearReport.ExportPdfCommand.Execute(null));
+
+	        // Lists (PDF)
+	        Add("Banks list (PDF)", ExportBanksPdf);
+	        Add("Suppliers list (PDF)", ExportSuppliersPdf);
+	        Add("Inhouse (PDF)", ExportInhousePdf);
+
+	        ExportMenu.IsOpen = true;
+	    }
+
+	    private void ExportBanksPdf()
+	    {
+	        var companyName = _db.GetSetting("company.name") ?? "LedgrFlow";
+	        var path = WeeklyPdfExporter.GetDefaultListOutputPath(companyName, ActiveDepartmentName, "Banks", ".pdf");
+	        var title = $"{companyName} • {ActiveDepartmentName} • Banks";
+	        var lines = Banks.Banks
+	            .Where(b => b.Id != 0)
+	            .Select(b => $"{b.Name}  |  {b.AccountNumber}  |  {(b.Active ? "Active" : "Inactive")}")
+	            .ToList();
+	        SimplePdf.WriteReport(path, title, lines);
+	        StatusText = $"Saved: {path}";
+	        ConfirmDialogService.ShowInfo("Export complete", path);
+	    }
+
+	    private void ExportSuppliersPdf()
+	    {
+	        var companyName = _db.GetSetting("company.name") ?? "LedgrFlow";
+	        var path = WeeklyPdfExporter.GetDefaultListOutputPath(companyName, ActiveDepartmentName, "Suppliers", ".pdf");
+	        var title = $"{companyName} • {ActiveDepartmentName} • Suppliers";
+	        var lines = Suppliers.Suppliers
+	            .Where(s => s.Id != 0)
+	            .Select(s => $"{s.Name}  |  {s.Phone}  |  {s.BankName}  |  {s.AccountNumber}  |  {(s.Active ? "Active" : "Inactive")}")
+	            .ToList();
+	        SimplePdf.WriteReport(path, title, lines);
+	        StatusText = $"Saved: {path}";
+	        ConfirmDialogService.ShowInfo("Export complete", path);
+	    }
+
+	    private void ExportInhousePdf()
+	    {
+	        var companyName = _db.GetSetting("company.name") ?? "LedgrFlow";
+	        var path = WeeklyPdfExporter.GetDefaultListOutputPath(companyName, ActiveDepartmentName, "Inhouse", ".pdf");
+	        var title = $"{companyName} • {ActiveDepartmentName} • Inhouse";
+	        var lines = InhouseContacts.Rows
+	            .Where(r => r.Id != 0)
+	            .Select(r => $"{r.FullName}  |  {r.Phone}  |  {(r.Active ? "Active" : "Inactive")}")
+	            .ToList();
+	        SimplePdf.WriteReport(path, title, lines);
+	        StatusText = $"Saved: {path}";
+	        ConfirmDialogService.ShowInfo("Export complete", path);
+	    }
 
     private void RefreshActiveShiftDefs()
     {

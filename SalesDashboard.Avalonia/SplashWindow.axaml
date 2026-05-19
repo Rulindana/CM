@@ -4,8 +4,9 @@
         Title="LedgrFlow"
         Icon="avares://LedgrFlow/Assets/app.ico"
         Background="#0B0F14"
+        WindowStartupLocation="CenterScreen"
         WindowState="Maximized"
-        CanResize="False">
+        CanResize="True">
   <Grid>
 	    <Image Source="avares://LedgrFlow/Assets/logo.png"
 	           HorizontalAlignment="Center"

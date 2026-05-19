@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using SalesDashboard.Core.Domain;
 using SalesDashboard.Storage;
+using System.Linq;
 
 namespace SalesDashboard.Avalonia;
 
@@ -26,6 +27,7 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
     {
         _db = db;
         Rows = new ObservableCollection<BakeryMonthlyRow>();
+        BankColumns = new ObservableCollection<BankColumn>();
         RefreshCommand = new SimpleCommand(Refresh);
         SaveAdjustmentsCommand = new SimpleCommand(SaveAdjustments);
         SaveRowAdjustmentsCommand = new SimpleCommand(SaveRowAdjustments, () => Rows.Count > 0);
@@ -56,6 +58,7 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
     }
 
     public ObservableCollection<BakeryMonthlyRow> Rows { get; }
+    public ObservableCollection<BankColumn> BankColumns { get; }
     public SimpleCommand RefreshCommand { get; }
     public SimpleCommand SaveAdjustmentsCommand { get; }
     public SimpleCommand SaveRowAdjustmentsCommand { get; }
@@ -154,11 +157,17 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
         if (DepartmentId == 0)
         {
             Rows.Clear();
+            BankColumns.Clear();
             SaveRowAdjustmentsCommand.RaiseCanExecuteChanged();
             return;
         }
 
         var d = DateOnly.FromDateTime(Date.DateTime);
+        BankColumns.Clear();
+        foreach (var b in _db.ListBanks(DepartmentId).Where(x => x.Id != 0))
+        {
+            BankColumns.Add(new BankColumn { Id = b.Id, Name = b.Name });
+        }
         var dayEntries = _db.ListDepartmentShiftEntries(DepartmentId, d).ToList();
         decimal Sum(Func<DepartmentShiftEntry, decimal> f) => dayEntries.Sum(f);
         decimal SumN(Func<DepartmentShiftEntry, decimal?> f) => dayEntries.Sum(x => f(x) ?? 0m);
@@ -181,9 +190,11 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
             AmafiInkoko = SumN(x => x.AmafiInkoko),
             VubaVubaNetReceived = SumN(x => x.VubaVubaNetReceived),
         };
+        row.SetBankCells(BuildBankCells(d));
         row.LoadAdjustments();
+        // Locking for this tab is based on "Daily Extras" adjustments only.
+        // Do not lock just because shift entries/bank payments exist (those are from Data Entry).
         var hasAny =
-            dayEntries.Count > 0 ||
             row.Expenses != 0m ||
             row.ExtraIncome != 0m ||
             row.Stuff != 0m ||
@@ -223,6 +234,37 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
             RaisePropertyChanged(nameof(Reason));
         }
         Message = "";
+    }
+
+    private IEnumerable<BakeryMonthlyRow.BankCell> BuildBankCells(DateOnly date)
+    {
+        var banks = BankColumns.ToList();
+        var amounts = new Dictionary<long, decimal>();
+
+        foreach (var p in _db.ListShiftBankPayments(DepartmentId, date, 0))
+        {
+            amounts[p.BankId] = amounts.GetValueOrDefault(p.BankId) + p.Amount;
+        }
+        foreach (var p in _db.ListShiftBankPayments(DepartmentId, date, 1))
+        {
+            amounts[p.BankId] = amounts.GetValueOrDefault(p.BankId) + p.Amount;
+        }
+
+        foreach (var bank in banks)
+        {
+            yield return new BakeryMonthlyRow.BankCell
+            {
+                BankId = bank.Id,
+                BankName = bank.Name,
+                Amount = amounts.GetValueOrDefault(bank.Id),
+            };
+        }
+    }
+
+    public sealed class BankColumn
+    {
+        public long Id { get; init; }
+        public string Name { get; init; } = "";
     }
 
     private void SaveRowAdjustments()

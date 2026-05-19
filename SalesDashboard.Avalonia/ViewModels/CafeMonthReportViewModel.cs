@@ -212,6 +212,8 @@ public sealed class CafeMonthReportViewModel : NotifyBase
             PayrollText = FormatMoney(payroll);
         }
 
+        // Include all saved weekly MoMo charges within the month (user can pick any week start date).
+        var momoTotal = _adjustments.ListCafeWeekAdjustments(start, end).Sum(x => x.momoCharges);
         var report = CafeReportCalculator.Month(start.Year, start.Month, weeks, Rent, Payroll);
 
         var visaBk = entries.Sum(x => x.Visa);
@@ -232,8 +234,8 @@ public sealed class CafeMonthReportViewModel : NotifyBase
 
         Rows.Add(Row("SHORT", report.Shorts, null, "#8B1C2A", "#E7EDF6"));
         Rows.Add(Row("PERCENTAGES OUT", percentagesOut, null, "#8B1C2A", "#E7EDF6"));
-        Rows.Add(Row("MOMO CHARGES", report.MomoCharges, null, "#8B1C2A", "#E7EDF6"));
-        Rows.Add(Row("TOTAL", report.Shorts + percentagesOut + report.MomoCharges, null, "#8B1C2A", "#E7EDF6"));
+        Rows.Add(Row("MOMO CHARGES", momoTotal, null, "#8B1C2A", "#E7EDF6"));
+        Rows.Add(Row("TOTAL", report.Shorts + percentagesOut + momoTotal, null, "#8B1C2A", "#E7EDF6"));
 
         Rows.Add(Row("VISA BK", visaBk, null, "#2E6B3E", "#101010"));
         Rows.Add(Row("VISA BPR", visaBpr, null, "#2E6B3E", "#101010"));

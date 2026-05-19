@@ -91,6 +91,9 @@ CREATE TABLE IF NOT EXISTS cafe_month_adjustments (
     public void UpsertCafeWeekAdjustments(DateOnly start, decimal momoCharges, decimal expensesWeekly)
         => UpsertWeekAdjustments(GetDefaultDepartmentIdForLegacy("Cafe"), start, momoCharges, expensesWeekly);
 
+    public IReadOnlyList<(DateOnly startDate, decimal momoCharges, decimal expensesWeekly)> ListCafeWeekAdjustments(DateOnly start, DateOnly end)
+        => ListWeekAdjustments(GetDefaultDepartmentIdForLegacy("Cafe"), start, end);
+
     public (decimal rent, decimal payroll) GetCafeMonthAdjustments(int year, int month)
         => GetMonthAdjustments(GetDefaultDepartmentIdForLegacy("Cafe"), year, month);
 
@@ -136,6 +139,29 @@ ON CONFLICT(department_id, start_date) DO UPDATE SET momo_charges=excluded.momo_
         command.Parameters.AddWithValue("$m", momoCharges);
         command.Parameters.AddWithValue("$e", expensesWeekly);
         command.ExecuteNonQuery();
+    }
+
+    public IReadOnlyList<(DateOnly startDate, decimal momoCharges, decimal expensesWeekly)> ListWeekAdjustments(long departmentId, DateOnly start, DateOnly end)
+    {
+        if (end < start) (start, end) = (end, start);
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = @"
+SELECT start_date, momo_charges, expenses_weekly
+FROM department_week_adjustments
+WHERE department_id = $dept AND start_date >= $start AND start_date <= $end
+ORDER BY start_date;
+";
+        command.Parameters.AddWithValue("$dept", departmentId);
+        command.Parameters.AddWithValue("$start", start.ToString("yyyy-MM-dd"));
+        command.Parameters.AddWithValue("$end", end.ToString("yyyy-MM-dd"));
+        var results = new List<(DateOnly, decimal, decimal)>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            results.Add((DateOnly.Parse(reader.GetString(0)), reader.GetDecimal(1), reader.GetDecimal(2)));
+        }
+        return results;
     }
 
     public (decimal rent, decimal payroll) GetMonthAdjustments(long departmentId, int year, int month)

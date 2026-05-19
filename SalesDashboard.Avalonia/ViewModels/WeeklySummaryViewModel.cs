@@ -31,9 +31,7 @@ public sealed class WeeklySummaryViewModel : NotifyBase
     public decimal MomoCharges { get; init; }
     public decimal TotalShortsAndMomo { get; init; }
     public decimal MoneyDepositedPhone { get; init; }
-    public decimal VisaBk { get; init; }
-    public decimal VisaBpr { get; init; }
-    public decimal VisaEquity { get; init; }
+    public IReadOnlyList<WeeklySummaryLine> BankLines { get; init; } = Array.Empty<WeeklySummaryLine>();
     public decimal VubaVuba { get; init; }
     public decimal Inhouse { get; init; }
     public decimal ExtraIncome { get; init; }
@@ -75,9 +73,6 @@ public sealed class WeeklySummaryViewModel : NotifyBase
             new() { Label = "PERCENTAGES OUT", Value = PercentagesOut, Background = "#8B1C2A" },
             new() { Label = "MOMO CHARGES", Value = MomoCharges, Background = "#8B1C2A" },
             new() { Label = "TOTAL", Value = TotalShortsAndMomo, Background = "#8B1C2A" },
-            new() { Label = "VISA BK", Value = VisaBk, Background = "#2E6B3E", Foreground = "#101010" },
-            new() { Label = "VISA BPR", Value = VisaBpr, Background = "#2E6B3E", Foreground = "#101010" },
-            new() { Label = "VISA EQUITY", Value = VisaEquity, Background = "#2E6B3E", Foreground = "#101010" },
             new() { Label = "PARTNERS", Value = VubaVuba, Background = "#2E6B3E", Foreground = "#101010" },
             new() { Label = "INHOUSE", Value = Inhouse, Background = "#2E6B3E", Foreground = "#101010" },
             new() { Label = "MONEY RECEIVED TO CODE", Value = MoneyDepositedPhone, Background = "#2E6B3E", Foreground = "#101010" },
@@ -87,6 +82,12 @@ public sealed class WeeklySummaryViewModel : NotifyBase
             new() { Label = "NET PROFITS", Value = NetProfits, Background = "#1D4B8F" },
             new() { Label = "MISSING", Value = Missing, Background = "#E0B84E", Foreground = "#101010" },
         };
+
+        if (BankLines.Count > 0)
+        {
+            // Insert bank lines right after the Shorts/MoMo total block.
+            lines.InsertRange(7, BankLines);
+        }
 
         return lines;
     }

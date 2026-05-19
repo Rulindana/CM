@@ -132,6 +132,7 @@ public sealed class CustomPeriodTableViewModel : NotifyBase
             var output = WeeklyPdfExporter.GetDefaultWeeklyOutputPath(companyName, Department.Name, start, end);
             WeeklyPdfExporter.ExportCustom(output, Department.Name, start, end, Rows.ToList());
             ExportMessage = $"Saved PDF: {output}";
+            ConfirmDialogService.ShowInfo("Export complete", output);
         }
         catch (Exception ex)
         {

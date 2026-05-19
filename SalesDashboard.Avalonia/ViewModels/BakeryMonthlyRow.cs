@@ -2,6 +2,7 @@ using SalesDashboard.Core.Domain;
 using SalesDashboard.Storage;
 using System.Globalization;
 using System.Linq;
+using System.Collections.ObjectModel;
 
 namespace SalesDashboard.Avalonia;
 
@@ -38,6 +39,7 @@ public sealed class BakeryMonthlyRow : NotifyBase
         _departmentId = departmentId;
         Date = date;
         SaveAdjustmentsCommand = new SimpleCommand(SaveAdjustments);
+        BankCells = new ObservableCollection<BankCell>();
     }
 
     public DateOnly Date { get; }
@@ -59,6 +61,8 @@ public sealed class BakeryMonthlyRow : NotifyBase
     public decimal Bpr { get; init; }
     public decimal AmafiInkoko { get; init; }
     public decimal VubaVubaNetReceived { get; init; }
+
+    public ObservableCollection<BankCell> BankCells { get; }
 
     public bool IsLocked
     {
@@ -203,6 +207,24 @@ public sealed class BakeryMonthlyRow : NotifyBase
     }
 
     public SimpleCommand SaveAdjustmentsCommand { get; }
+
+    public void SetBankCells(IEnumerable<BankCell> cells)
+    {
+        BankCells.Clear();
+        foreach (var c in cells)
+        {
+            BankCells.Add(c);
+        }
+        RaisePropertyChanged(nameof(BankCells));
+    }
+
+    public sealed class BankCell : NotifyBase
+    {
+        public long BankId { get; init; }
+        public string BankName { get; init; } = "";
+        public decimal Amount { get; init; }
+        public string AmountLabel => Amount == 0m ? "" : Amount.ToString("n0", CultureInfo.InvariantCulture);
+    }
 
     public void LoadAdjustments()
     {

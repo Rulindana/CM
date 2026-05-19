@@ -50,13 +50,30 @@ CREATE TABLE IF NOT EXISTS users (
 	  active INTEGER NOT NULL DEFAULT 1
 	);
 
-	CREATE TABLE IF NOT EXISTS department_shift_bank_payments (
-	  department_id INTEGER NOT NULL,
-	  date TEXT NOT NULL,
-	  shift_index INTEGER NOT NULL,
-	  bank_id INTEGER NOT NULL,
-	  amount REAL NOT NULL DEFAULT 0,
-	  PRIMARY KEY (department_id, date, shift_index, bank_id)
+		CREATE TABLE IF NOT EXISTS department_shift_bank_payments (
+		  department_id INTEGER NOT NULL,
+		  date TEXT NOT NULL,
+		  shift_index INTEGER NOT NULL,
+		  bank_id INTEGER NOT NULL,
+		  amount REAL NOT NULL DEFAULT 0,
+		  PRIMARY KEY (department_id, date, shift_index, bank_id)
+		);
+
+		CREATE TABLE IF NOT EXISTS department_shift_inhouse_payments (
+		  department_id INTEGER NOT NULL,
+		  date TEXT NOT NULL,
+		  shift_index INTEGER NOT NULL,
+		  inhouse_contact_id INTEGER NOT NULL,
+		  amount REAL NOT NULL DEFAULT 0,
+		  PRIMARY KEY (department_id, date, shift_index, inhouse_contact_id)
+		);
+
+		CREATE TABLE IF NOT EXISTS inhouse_contacts (
+		  id INTEGER PRIMARY KEY AUTOINCREMENT,
+		  department_id INTEGER NOT NULL DEFAULT 0,
+		  full_name TEXT NOT NULL,
+		  phone TEXT NULL,
+	  active INTEGER NOT NULL DEFAULT 1
 	);
 
 	CREATE TABLE IF NOT EXISTS departments (
@@ -206,6 +223,7 @@ CREATE TABLE IF NOT EXISTS extra_adjustments (
         EnsureDepartmentShiftDefsColumns(connection);
         EnsureSuppliersColumns(connection);
         EnsureBanksColumns(connection);
+        EnsureInhouseContactsTable(connection);
         EnsureDepartmentShiftBankPaymentsColumns(connection);
         EnsureDepartmentShiftEntryColumns(connection);
         EnsureManagerAliasUser(connection);
@@ -325,6 +343,25 @@ CREATE TABLE IF NOT EXISTS department_shift_bank_payments (
 
         AddColumnIfMissing("department_id", "department_id INTEGER NOT NULL DEFAULT 0");
         AddColumnIfMissing("account_number", "account_number TEXT NULL");
+    }
+
+    private static void EnsureInhouseContactsTable(SqliteConnection connection)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='table' AND name='inhouse_contacts';";
+        if (cmd.ExecuteScalar() is not null) return;
+
+        using var create = connection.CreateCommand();
+        create.CommandText = @"
+CREATE TABLE IF NOT EXISTS inhouse_contacts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  department_id INTEGER NOT NULL DEFAULT 0,
+  full_name TEXT NOT NULL,
+  phone TEXT NULL,
+  active INTEGER NOT NULL DEFAULT 1
+);
+";
+        create.ExecuteNonQuery();
     }
 
     private static void MigrateDepartmentScopedMasterData(SqliteConnection connection)
@@ -1226,6 +1263,52 @@ SELECT last_insert_rowid();
         command.ExecuteNonQuery();
     }
 
+    public IReadOnlyList<InhouseContactRow> ListInhouseContacts(long departmentId)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT id, department_id, full_name, phone, active FROM inhouse_contacts WHERE department_id=$d ORDER BY id;";
+        command.Parameters.AddWithValue("$d", departmentId);
+        return ReadInhouseContacts(command);
+    }
+
+    public long InsertInhouseContact(long departmentId, string fullName, string? phone)
+    {
+        if (string.IsNullOrWhiteSpace(fullName)) return 0;
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = @"
+INSERT INTO inhouse_contacts (department_id, full_name, phone, active) VALUES ($d, $n, $p, 1);
+SELECT last_insert_rowid();
+";
+        command.Parameters.AddWithValue("$d", departmentId);
+        command.Parameters.AddWithValue("$n", fullName.Trim());
+        command.Parameters.AddWithValue("$p", string.IsNullOrWhiteSpace(phone) ? DBNull.Value : phone.Trim());
+        return (long)command.ExecuteScalar()!;
+    }
+
+    public void UpdateInhouseContact(long id, long departmentId, string fullName, string? phone, bool active)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE inhouse_contacts SET department_id=$d, full_name=$n, phone=$p, active=$a WHERE id=$id;";
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$d", departmentId);
+        command.Parameters.AddWithValue("$n", (fullName ?? "").Trim());
+        command.Parameters.AddWithValue("$p", string.IsNullOrWhiteSpace(phone) ? DBNull.Value : phone.Trim());
+        command.Parameters.AddWithValue("$a", active ? 1 : 0);
+        command.ExecuteNonQuery();
+    }
+
+    public void DeleteInhouseContact(long id)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM inhouse_contacts WHERE id=$id;";
+        command.Parameters.AddWithValue("$id", id);
+        command.ExecuteNonQuery();
+    }
+
     public sealed record IdNameRow
     {
         public long Id { get; init; }
@@ -1235,6 +1318,8 @@ SELECT last_insert_rowid();
 
     public sealed class SupplierRow
     {
+        // UI-only sequential row number (not stored in DB).
+        public int DisplayId { get; set; }
         public long Id { get; set; }
         public long DepartmentId { get; set; }
         public string Name { get; set; } = "";
@@ -1247,10 +1332,23 @@ SELECT last_insert_rowid();
 
     public sealed class BankRow
     {
+        // UI-only sequential row number (not stored in DB).
+        public int DisplayId { get; set; }
         public long Id { get; set; }
         public long DepartmentId { get; set; }
         public string Name { get; set; } = "";
         public string AccountNumber { get; set; } = "";
+        public bool Active { get; set; }
+    }
+
+    public sealed class InhouseContactRow
+    {
+        // UI-only sequential row number (not stored in DB).
+        public int DisplayId { get; set; }
+        public long Id { get; set; }
+        public long DepartmentId { get; set; }
+        public string FullName { get; set; } = "";
+        public string Phone { get; set; } = "";
         public bool Active { get; set; }
     }
 
@@ -1291,6 +1389,24 @@ SELECT last_insert_rowid();
         return results;
     }
 
+    private static IReadOnlyList<InhouseContactRow> ReadInhouseContacts(SqliteCommand command)
+    {
+        var results = new List<InhouseContactRow>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            results.Add(new InhouseContactRow
+            {
+                Id = reader.GetInt64(0),
+                DepartmentId = reader.GetInt64(1),
+                FullName = reader.GetString(2),
+                Phone = reader.IsDBNull(3) ? "" : reader.GetString(3),
+                Active = reader.GetInt32(4) != 0,
+            });
+        }
+        return results;
+    }
+
     private static IReadOnlyList<BankRow> ReadBanks(SqliteCommand command)
     {
         var results = new List<BankRow>();
@@ -1309,12 +1425,19 @@ SELECT last_insert_rowid();
         return results;
     }
 
-    public sealed class ShiftBankPaymentRow
-    {
-        public long BankId { get; set; }
-        public string BankName { get; set; } = "";
-        public decimal Amount { get; set; }
-    }
+	    public sealed class ShiftBankPaymentRow
+	    {
+	        public long BankId { get; set; }
+	        public string BankName { get; set; } = "";
+	        public decimal Amount { get; set; }
+	    }
+
+	    public sealed class ShiftInhousePaymentRow
+	    {
+	        public long InhouseContactId { get; set; }
+	        public string FullName { get; set; } = "";
+	        public decimal Amount { get; set; }
+	    }
 
     public IReadOnlyList<ShiftBankPaymentRow> ListShiftBankPayments(long departmentId, DateOnly date, int shiftIndex)
     {
@@ -1344,10 +1467,10 @@ ORDER BY p.bank_id;
         return results;
     }
 
-    public void ReplaceShiftBankPayments(long departmentId, DateOnly date, int shiftIndex, IEnumerable<(long bankId, decimal amount)> payments)
-    {
-        using var connection = Open();
-        using var tx = connection.BeginTransaction();
+	    public void ReplaceShiftBankPayments(long departmentId, DateOnly date, int shiftIndex, IEnumerable<(long bankId, decimal amount)> payments)
+	    {
+	        using var connection = Open();
+	        using var tx = connection.BeginTransaction();
 
         using (var del = connection.CreateCommand())
         {
@@ -1376,8 +1499,71 @@ VALUES ($d, $date, $s, $b, $a);
             ins.ExecuteNonQuery();
         }
 
-        tx.Commit();
-    }
+	        tx.Commit();
+	    }
+
+	    public IReadOnlyList<ShiftInhousePaymentRow> ListShiftInhousePayments(long departmentId, DateOnly date, int shiftIndex)
+	    {
+	        using var connection = Open();
+	        using var command = connection.CreateCommand();
+	        command.CommandText = @"
+	SELECT p.inhouse_contact_id, COALESCE(c.full_name, ''), p.amount
+	FROM department_shift_inhouse_payments p
+	LEFT JOIN inhouse_contacts c ON c.id = p.inhouse_contact_id
+	WHERE p.department_id = $d AND p.date = $date AND p.shift_index = $s
+	ORDER BY p.inhouse_contact_id;
+	";
+	        command.Parameters.AddWithValue("$d", departmentId);
+	        command.Parameters.AddWithValue("$date", date.ToString("yyyy-MM-dd"));
+	        command.Parameters.AddWithValue("$s", shiftIndex);
+	        var results = new List<ShiftInhousePaymentRow>();
+	        using var reader = command.ExecuteReader();
+	        while (reader.Read())
+	        {
+	            results.Add(new ShiftInhousePaymentRow
+	            {
+	                InhouseContactId = reader.GetInt64(0),
+	                FullName = reader.IsDBNull(1) ? "" : reader.GetString(1),
+	                Amount = reader.GetDecimal(2),
+	            });
+	        }
+	        return results;
+	    }
+
+	    public void ReplaceShiftInhousePayments(long departmentId, DateOnly date, int shiftIndex, IEnumerable<(long inhouseContactId, decimal amount)> payments)
+	    {
+	        using var connection = Open();
+	        using var tx = connection.BeginTransaction();
+
+	        using (var del = connection.CreateCommand())
+	        {
+	            del.Transaction = tx;
+	            del.CommandText = "DELETE FROM department_shift_inhouse_payments WHERE department_id=$d AND date=$date AND shift_index=$s;";
+	            del.Parameters.AddWithValue("$d", departmentId);
+	            del.Parameters.AddWithValue("$date", date.ToString("yyyy-MM-dd"));
+	            del.Parameters.AddWithValue("$s", shiftIndex);
+	            del.ExecuteNonQuery();
+	        }
+
+	        foreach (var (contactId, amount) in payments)
+	        {
+	            if (contactId <= 0) continue;
+	            using var ins = connection.CreateCommand();
+	            ins.Transaction = tx;
+	            ins.CommandText = @"
+	INSERT INTO department_shift_inhouse_payments (department_id, date, shift_index, inhouse_contact_id, amount)
+	VALUES ($d, $date, $s, $c, $a);
+	";
+	            ins.Parameters.AddWithValue("$d", departmentId);
+	            ins.Parameters.AddWithValue("$date", date.ToString("yyyy-MM-dd"));
+	            ins.Parameters.AddWithValue("$s", shiftIndex);
+	            ins.Parameters.AddWithValue("$c", contactId);
+	            ins.Parameters.AddWithValue("$a", amount);
+	            ins.ExecuteNonQuery();
+	        }
+
+	        tx.Commit();
+	    }
 
     public long InsertDepartment(string name)
     {
