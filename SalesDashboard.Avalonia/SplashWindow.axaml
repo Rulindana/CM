@@ -8,10 +8,17 @@
         WindowState="Maximized"
         CanResize="True">
   <Grid>
-	    <Image Source="avares://LedgrFlow/Assets/logo.png"
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+	    <Image x:Name="BrandImage"
 	           HorizontalAlignment="Center"
-	           VerticalAlignment="Center"
 	           Stretch="Uniform"
 	           Width="420"/>
+      <TextBlock x:Name="BrandText"
+                 HorizontalAlignment="Center"
+                 Foreground="#E5E7EB"
+                 FontSize="24"
+                 FontWeight="SemiBold"
+                 Text="LedgrFlow"/>
+    </StackPanel>
 	  </Grid>
 	</Window>

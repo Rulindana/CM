@@ -13,6 +13,8 @@ public sealed class WeeklySummaryViewModel : NotifyBase
 {
     private string _title = "Weekly Summary";
     private IReadOnlyList<WeeklySummaryLine>? _lines;
+    private int _refreshVersion;
+    private string _rebuiltAt = "";
 
     public string Title
     {
@@ -27,6 +29,7 @@ public sealed class WeeklySummaryViewModel : NotifyBase
     public decimal GrossProfits { get; init; }
     public decimal AvgGrossPerDay { get; init; }
     public decimal Shorts { get; init; }
+    public decimal MomoPayment { get; init; }
     public decimal PercentagesOut { get; init; }
     public decimal MomoCharges { get; init; }
     public decimal TotalShortsAndMomo { get; init; }
@@ -39,6 +42,19 @@ public sealed class WeeklySummaryViewModel : NotifyBase
     public decimal Savings { get; init; }
     public decimal NetProfits { get; init; }
     public decimal Missing { get; init; }
+    public int RefreshVersion
+    {
+        get => _refreshVersion;
+        set { _refreshVersion = value; RaisePropertyChanged(); }
+    }
+
+    public string RebuiltAt
+    {
+        get => _rebuiltAt;
+        set { _rebuiltAt = value; RaisePropertyChanged(); }
+    }
+
+    public bool ShowPercentagesOutLine { get; init; } = false;
 
     public IReadOnlyList<WeeklySummaryLine> Lines => _lines ??= BuildLines();
 
@@ -71,13 +87,14 @@ public sealed class WeeklySummaryViewModel : NotifyBase
             new() { Label = "GROSS PROFITS", Value = GrossProfits, Average = AvgGrossPerDay, Background = "#1D4B8F" },
             new() { Label = "SHORT", Value = Shorts, Background = "#8B1C2A" },
             new() { Label = "PERCENTAGES OUT", Value = PercentagesOut, Background = "#8B1C2A" },
-            new() { Label = "MOMO CHARGES", Value = MomoCharges, Background = "#8B1C2A" },
+            new() { Label = "CHARGES", Value = MomoPayment, Background = "#8B1C2A" },
             new() { Label = "TOTAL", Value = TotalShortsAndMomo, Background = "#8B1C2A" },
             new() { Label = "PARTNERS", Value = VubaVuba, Background = "#2E6B3E", Foreground = "#101010" },
             new() { Label = "INHOUSE", Value = Inhouse, Background = "#2E6B3E", Foreground = "#101010" },
             new() { Label = "MONEY RECEIVED TO CODE", Value = MoneyDepositedPhone, Background = "#2E6B3E", Foreground = "#101010" },
             new() { Label = "EXTRA INCOME", Value = ExtraIncome, Background = "#2E6B3E", Foreground = "#101010" },
-            new() { Label = "EXPENSES/ WEEKLY", Value = ExpensesWeekly, Background = "#8B1C2A" },
+            new() { Label = "ADVANCE STAFF", Value = MomoCharges, Background = "#8B1C2A" },
+            new() { Label = "TOTAL EXPENSES/WEEKLY", Value = ExpensesWeekly, Background = "#8B1C2A" },
             new() { Label = "SAVINGS", Value = Savings, Background = "#E0B84E", Foreground = "#101010" },
             new() { Label = "NET PROFITS", Value = NetProfits, Background = "#1D4B8F" },
             new() { Label = "MISSING", Value = Missing, Background = "#E0B84E", Foreground = "#101010" },
@@ -85,8 +102,8 @@ public sealed class WeeklySummaryViewModel : NotifyBase
 
         if (BankLines.Count > 0)
         {
-            // Insert bank lines right after the Shorts/MoMo total block.
-            lines.InsertRange(7, BankLines);
+            // Insert bank lines right after the red TOTAL row.
+            lines.InsertRange(8, BankLines);
         }
 
         return lines;

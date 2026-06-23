@@ -73,6 +73,9 @@ public sealed class BakeryYearReportViewModel : NotifyBase
         private set { _lastExportPath = value; RaisePropertyChanged(); }
     }
 
+    // Set by MainWindowViewModel when switching departments (so exports go to the right folder name).
+    public string ActiveDepartmentNameForExport { get; set; } = "Bakery";
+
     private void SetThisYear()
     {
         var now = DateTimeOffset.Now;
@@ -143,7 +146,7 @@ public sealed class BakeryYearReportViewModel : NotifyBase
         Rows.Add(new BakeryWeekBlockRow { Label = "GROSS PROFITS", Value = yr.GrossProfits });
         Rows.Add(new BakeryWeekBlockRow { Label = "AVG GROSS/DAY", Value = yr.AvgGrossPerDay });
         Rows.Add(new BakeryWeekBlockRow { Label = "SHORTS", Value = yr.Shorts });
-        Rows.Add(new BakeryWeekBlockRow { Label = "MOMO CHARGES", Value = yr.MomoCharges });
+        Rows.Add(new BakeryWeekBlockRow { Label = "ADVANCE", Value = yr.MomoCharges });
         Rows.Add(new BakeryWeekBlockRow { Label = "MONEY DEPOSITED PHONE", Value = yr.MoneyDepositedPhone });
         Rows.Add(new BakeryWeekBlockRow { Label = "EXPENSES/WEEKLY", Value = yr.ExpensesWeekly });
         Rows.Add(new BakeryWeekBlockRow { Label = "SAVINGS", Value = yr.Savings });
@@ -214,12 +217,13 @@ public sealed class BakeryYearReportViewModel : NotifyBase
 
     private void ExportPdf()
     {
-        var title = $"Bakery Year Report - {Year.Year}";
-        var lines = Rows.Select(r => $"{r.Label}: {r.Value:n0}").ToList();
-
-        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "SalesDashboard", "exports");
-        var path = Path.Combine(dir, $"bakery-year-{Year.Year}.pdf");
-        SimplePdf.WriteReport(path, title, lines);
+        var companyName = _db.GetSetting("company.name") ?? "LedgrFlow";
+        var companyLogoPath = _db.GetSetting("company.logo.path") ?? "";
+        var deptName = string.IsNullOrWhiteSpace(ActiveDepartmentNameForExport) ? "Bakery" : ActiveDepartmentNameForExport;
+        var title = $"{companyName} • {deptName} • {Year.Year}";
+        var path = WeeklyPdfExporter.GetDefaultYearlyOutputPath(companyName, deptName, Year.Year);
+        WeeklyPdfExporter.ExportSummaryBlocks(path, companyLogoPath, title, Rows.ToList());
         LastExportPath = path;
+        ConfirmDialogService.ShowInfo("Export complete", path);
     }
 }

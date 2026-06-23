@@ -8,6 +8,7 @@ namespace SalesDashboard.Avalonia;
 
 public enum ProgressPeriod
 {
+    Daily = 0,
     Weekly = 1,
     Monthly = 2,
     Yearly = 3,
@@ -36,13 +37,18 @@ public sealed class ProgressViewModel : NotifyBase
         _db = db;
         _adjustments = adjustments;
         Points = new ObservableCollection<ProgressPoint>();
+        Points.CollectionChanged += (_, _) =>
+        {
+            RaisePropertyChanged(nameof(Labels));
+            RaisePropertyChanged(nameof(Values));
+        };
         RefreshCommand = new SimpleCommand(Refresh);
         RefreshDepartments();
         Refresh();
     }
 
     public ObservableCollection<DepartmentDefinition> Departments => _departments;
-    public IReadOnlyList<ProgressPeriod> Periods { get; } = new[] { ProgressPeriod.Weekly, ProgressPeriod.Monthly, ProgressPeriod.Yearly };
+    public IReadOnlyList<ProgressPeriod> Periods { get; } = new[] { ProgressPeriod.Daily, ProgressPeriod.Weekly, ProgressPeriod.Monthly, ProgressPeriod.Yearly };
     public IReadOnlyList<ProgressMetric> Metrics { get; } = new[] { ProgressMetric.Sales, ProgressMetric.GrossProfits, ProgressMetric.NetProfits };
 
     public DepartmentDefinition? SelectedDepartment
@@ -91,53 +97,82 @@ public sealed class ProgressViewModel : NotifyBase
         if (SelectedDepartment is null) return;
 
         static DateOnly EndOfMonth(int year, int month)
+            => new DateOnly(year, month, 1).AddMonths(1).AddDays(-1);
+
+        static DateOnly StartOfWeek(DateOnly d)
         {
-            var start = new DateOnly(year, month, 1);
-            return start.AddMonths(1).AddDays(-1);
+            var diff = ((int)d.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7;
+            return d.AddDays(-diff);
+        }
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        if (Period == ProgressPeriod.Daily)
+        {
+            var monthStart = new DateOnly(today.Year, today.Month, 1);
+            var monthEnd = EndOfMonth(today.Year, today.Month);
+            var unified = _db.ListDepartmentShiftEntries(SelectedDepartment.Id, monthStart, monthEnd);
+            var entries = unified.Select(MapToLegacyShiftEntry).ToList();
+            var dayAdjustments = BuildLegacyDayAdjustments(unified);
+            var daily = BakeryReportCalculator.BuildDailyTotals(monthStart, monthEnd, entries, dayAdjustments);
+
+            for (var d = monthStart; d <= monthEnd; d = d.AddDays(1))
+            {
+                var report = BakeryReportCalculator.Week(d, d, daily, momoCharges: 0m, expensesWeekly: 0m);
+                Points.Add(new ProgressPoint(d.Day.ToString(), Pick(report)));
+            }
+            return;
         }
 
         if (Period == ProgressPeriod.Weekly)
         {
-            var end = DateOnly.FromDateTime(DateTime.Today);
-            var diff = ((int)end.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7;
-            var thisWeekStart = end.AddDays(-diff);
+            var start = StartOfWeek(today);
+            var end = start.AddDays(6);
+            var unified = _db.ListDepartmentShiftEntries(SelectedDepartment.Id, start, end);
+            var entries = unified.Select(MapToLegacyShiftEntry).ToList();
+            var dayAdjustments = BuildLegacyDayAdjustments(unified);
+            var daily = BakeryReportCalculator.BuildDailyTotals(start, end, entries, dayAdjustments);
 
-            for (var i = 11; i >= 0; i--)
+            for (var i = 0; i < 7; i++)
             {
-                var start = thisWeekStart.AddDays(-7 * i);
-                var weekEnd = start.AddDays(6);
-                var value = ComputeRange(start, weekEnd);
-                Points.Add(new ProgressPoint(start.ToString("dd-MMM"), value));
+                var d = start.AddDays(i);
+                var report = BakeryReportCalculator.Week(d, d, daily, momoCharges: 0m, expensesWeekly: 0m);
+                Points.Add(new ProgressPoint(d.ToString("ddd"), Pick(report)));
             }
             return;
         }
 
         if (Period == ProgressPeriod.Monthly)
         {
-            var now = DateOnly.FromDateTime(DateTime.Today);
-            // Show only completed months unless today is the last day of the month.
-            var anchorMonthStart = now == EndOfMonth(now.Year, now.Month)
-                ? new DateOnly(now.Year, now.Month, 1)
-                : new DateOnly(now.Year, now.Month, 1).AddMonths(-1);
-
-            for (var i = 11; i >= 0; i--)
+            var monthStart = new DateOnly(today.Year, today.Month, 1);
+            var monthEnd = EndOfMonth(today.Year, today.Month);
+            var weekStarts = new[]
             {
-                var monthStart = anchorMonthStart.AddMonths(-i);
-                var value = ComputeMonth(monthStart.Year, monthStart.Month);
-                Points.Add(new ProgressPoint(monthStart.ToString("MMM yy"), value));
+                monthStart,
+                monthStart.AddDays(7),
+                monthStart.AddDays(14),
+                monthStart.AddDays(21),
+                monthStart.AddDays(28),
+            };
+
+            for (var i = 0; i < weekStarts.Length; i++)
+            {
+                var start = weekStarts[i];
+                if (start > monthEnd) break;
+                var end = Min(monthEnd, start.AddDays(6));
+                var value = ComputeRange(start, end);
+                Points.Add(new ProgressPoint($"W{i + 1}", value));
             }
             return;
         }
 
-        // yearly: last 5 years
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        // Show only completed years unless today is Dec 31.
-        var yNow = (today.Month == 12 && today.Day == 31) ? today.Year : today.Year - 1;
-        for (var y = yNow - 4; y <= yNow; y++)
+        // yearly: Jan..Dec
+        for (var m = 1; m <= 12; m++)
         {
-            var value = ComputeYear(y);
-            Points.Add(new ProgressPoint(y.ToString(), value));
+            var value = ComputeMonth(today.Year, m);
+            Points.Add(new ProgressPoint(new DateOnly(today.Year, m, 1).ToString("MMM"), value));
         }
+
     }
 
     private decimal ComputeRange(DateOnly start, DateOnly end)

@@ -73,6 +73,7 @@ public sealed class BakeryMonthlyTableViewModel : NotifyBase
                 DailyPayouts = Sum(x => x.Payouts),
                 Over = Sum(x => x.Over),
                 Short = Sum(x => x.Short),
+                PercentagesOut = Sum(x => x.PercentagesOut),
                 Deposited = Sum(x => x.Deposits),
                 VisaBk = Sum(x => x.Visa),
                 VisaEquity = SumN(x => x.VisaEquity),

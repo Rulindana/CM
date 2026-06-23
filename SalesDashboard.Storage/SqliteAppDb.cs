@@ -50,6 +50,23 @@ CREATE TABLE IF NOT EXISTS users (
 	  active INTEGER NOT NULL DEFAULT 1
 	);
 
+	CREATE TABLE IF NOT EXISTS extra_income_sources (
+	  id INTEGER PRIMARY KEY AUTOINCREMENT,
+	  department_id INTEGER NOT NULL DEFAULT 0,
+	  name TEXT NOT NULL,
+	  account_number TEXT NULL,
+	  active INTEGER NOT NULL DEFAULT 1
+	);
+
+	CREATE TABLE IF NOT EXISTS partners (
+	  id INTEGER PRIMARY KEY AUTOINCREMENT,
+	  department_id INTEGER NOT NULL DEFAULT 0,
+	  name TEXT NOT NULL,
+	  phone TEXT NULL,
+	  discount_percent REAL NOT NULL DEFAULT 0,
+	  active INTEGER NOT NULL DEFAULT 1
+	);
+
 		CREATE TABLE IF NOT EXISTS department_shift_bank_payments (
 		  department_id INTEGER NOT NULL,
 		  date TEXT NOT NULL,
@@ -59,13 +76,30 @@ CREATE TABLE IF NOT EXISTS users (
 		  PRIMARY KEY (department_id, date, shift_index, bank_id)
 		);
 
-		CREATE TABLE IF NOT EXISTS department_shift_inhouse_payments (
+		CREATE TABLE IF NOT EXISTS department_shift_partner_payments (
+		  department_id INTEGER NOT NULL,
+		  date TEXT NOT NULL,
+		  shift_index INTEGER NOT NULL,
+		  partner_id INTEGER NOT NULL,
+		  amount REAL NOT NULL DEFAULT 0,
+		  PRIMARY KEY (department_id, date, shift_index, partner_id)
+		);
+
+	CREATE TABLE IF NOT EXISTS department_shift_inhouse_payments (
 		  department_id INTEGER NOT NULL,
 		  date TEXT NOT NULL,
 		  shift_index INTEGER NOT NULL,
 		  inhouse_contact_id INTEGER NOT NULL,
 		  amount REAL NOT NULL DEFAULT 0,
 		  PRIMARY KEY (department_id, date, shift_index, inhouse_contact_id)
+		);
+
+		CREATE TABLE IF NOT EXISTS department_day_supplier_expenses (
+		  department_id INTEGER NOT NULL,
+		  date TEXT NOT NULL,
+		  supplier_id INTEGER NOT NULL,
+		  amount REAL NOT NULL DEFAULT 0,
+		  PRIMARY KEY (department_id, date, supplier_id)
 		);
 
 		CREATE TABLE IF NOT EXISTS inhouse_contacts (
@@ -182,14 +216,14 @@ CREATE TABLE IF NOT EXISTS shift_entries (
 );
 
 CREATE TABLE IF NOT EXISTS day_adjustments (
-  department INTEGER NOT NULL,
-  date TEXT NOT NULL,
-  expenses REAL NOT NULL DEFAULT 0,
-  extra_income REAL NOT NULL DEFAULT 0,
-  stuff REAL NOT NULL DEFAULT 0,
-  inhouse REAL NOT NULL DEFAULT 0,
-  meaning TEXT NULL,
-  advance REAL NOT NULL DEFAULT 0,
+	  department INTEGER NOT NULL,
+	  date TEXT NOT NULL,
+	  expenses REAL NOT NULL DEFAULT 0,
+	  extra_income REAL NOT NULL DEFAULT 0,
+	  stuff REAL NOT NULL DEFAULT 0,
+	  inhouse REAL NOT NULL DEFAULT 0,
+	  meaning TEXT NULL,
+	  advance REAL NOT NULL DEFAULT 0,
   staff REAL NOT NULL DEFAULT 0,
   apartment REAL NOT NULL DEFAULT 0,
   reason TEXT NULL,
@@ -197,6 +231,14 @@ CREATE TABLE IF NOT EXISTS day_adjustments (
   deposits_momo REAL NOT NULL DEFAULT 0,
   PRIMARY KEY (department, date)
 );
+
+		CREATE TABLE IF NOT EXISTS day_extra_income_entries (
+		  department INTEGER NOT NULL,
+		  date TEXT NOT NULL,
+		  source_kind INTEGER NOT NULL,
+		  amount REAL NOT NULL DEFAULT 0,
+		  PRIMARY KEY (department, date, source_kind)
+		);
 
 CREATE TABLE IF NOT EXISTS inhouse_entries (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -223,13 +265,136 @@ CREATE TABLE IF NOT EXISTS extra_adjustments (
         EnsureDepartmentShiftDefsColumns(connection);
         EnsureSuppliersColumns(connection);
         EnsureBanksColumns(connection);
+        EnsurePartnersColumns(connection);
         EnsureInhouseContactsTable(connection);
         EnsureDepartmentShiftBankPaymentsColumns(connection);
+        EnsureDepartmentShiftPartnerPaymentsColumns(connection);
         EnsureDepartmentShiftEntryColumns(connection);
+        EnsureDayExtraIncomeEntriesTable(connection);
         EnsureManagerAliasUser(connection);
         MigrateDepartmentShiftDefs(connection);
+        MigrateCafeShiftInhouseToDayAdjustments(connection);
         MigrateFixedDepartmentsToUnifiedEntries(connection);
         MigrateDepartmentScopedMasterData(connection);
+        BackfillPartnerPercentagesOut(connection);
+    }
+
+    /// <summary>
+    /// One-time backfill: for every shift entry where percentages_out = 0 but partner payments
+    /// exist with a non-zero discount_percent, recompute percentages_out and vubavuba_net_received
+    /// from the partner payment rows and the partner's current discount_percent.
+    /// </summary>
+    public void BackfillPartnerPercentagesOut()
+    {
+        using var connection = Open();
+        BackfillPartnerPercentagesOut(connection);
+    }
+
+    private static void BackfillPartnerPercentagesOut(SqliteConnection connection)
+    {
+        // Find all (department_id, date, shift_index) combos that need patching.
+        using var findCmd = connection.CreateCommand();
+        findCmd.CommandText = @"
+SELECT DISTINCT p.department_id, p.date, p.shift_index
+FROM department_shift_partner_payments p
+JOIN partners t ON t.id = p.partner_id AND t.discount_percent > 0
+JOIN department_shift_entries e
+  ON e.department_id = p.department_id AND e.date = p.date AND e.shift_index = p.shift_index
+WHERE (e.percentages_out IS NULL OR e.percentages_out = 0)
+  AND p.amount > 0;
+";
+        var targets = new List<(long deptId, string date, int shiftIndex)>();
+        using (var reader = findCmd.ExecuteReader())
+        {
+            while (reader.Read())
+                targets.Add((reader.GetInt64(0), reader.GetString(1), reader.GetInt32(2)));
+        }
+
+        foreach (var (deptId, date, shiftIndex) in targets)
+        {
+            // Sum gross and compute percentages_out for this shift.
+            using var sumCmd = connection.CreateCommand();
+            sumCmd.CommandText = @"
+SELECT COALESCE(SUM(p.amount), 0),
+       COALESCE(SUM(p.amount * t.discount_percent / 100.0), 0)
+FROM department_shift_partner_payments p
+JOIN partners t ON t.id = p.partner_id
+WHERE p.department_id = $d AND p.date = $date AND p.shift_index = $s;
+";
+            sumCmd.Parameters.AddWithValue("$d", deptId);
+            sumCmd.Parameters.AddWithValue("$date", date);
+            sumCmd.Parameters.AddWithValue("$s", shiftIndex);
+            using var r = sumCmd.ExecuteReader();
+            if (!r.Read()) continue;
+            var gross = r.GetDecimal(0);
+            var percentOut = r.GetDecimal(1);
+            var net = gross - percentOut;
+
+            using var updateCmd = connection.CreateCommand();
+            updateCmd.CommandText = @"
+UPDATE department_shift_entries
+SET percentages_out = $pout, vubavuba_net_received = $net
+WHERE department_id = $d AND date = $date AND shift_index = $s
+  AND (percentages_out IS NULL OR percentages_out = 0);
+";
+            updateCmd.Parameters.AddWithValue("$pout", percentOut);
+            updateCmd.Parameters.AddWithValue("$net", net);
+            updateCmd.Parameters.AddWithValue("$d", deptId);
+            updateCmd.Parameters.AddWithValue("$date", date);
+            updateCmd.Parameters.AddWithValue("$s", shiftIndex);
+            updateCmd.ExecuteNonQuery();
+        }
+    }
+
+    public sealed record SupplierExpenseRow(long SupplierId, decimal Amount);
+
+    public IEnumerable<SupplierExpenseRow> ListDaySupplierExpenses(long departmentId, DateOnly date)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = @"
+SELECT supplier_id, amount
+FROM department_day_supplier_expenses
+WHERE department_id=$d AND date=$date
+ORDER BY supplier_id;";
+        command.Parameters.AddWithValue("$d", departmentId);
+        command.Parameters.AddWithValue("$date", date.ToString("yyyy-MM-dd"));
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            yield return new SupplierExpenseRow(
+                reader.GetInt64(0),
+                reader.IsDBNull(1) ? 0m : (decimal)reader.GetDouble(1));
+        }
+    }
+
+    public void ReplaceDaySupplierExpenses(long departmentId, DateOnly date, IEnumerable<(long SupplierId, decimal Amount)> expenses)
+    {
+        using var connection = Open();
+        using var tx = connection.BeginTransaction();
+
+        using (var del = connection.CreateCommand())
+        {
+            del.CommandText = "DELETE FROM department_day_supplier_expenses WHERE department_id=$d AND date=$date;";
+            del.Parameters.AddWithValue("$d", departmentId);
+            del.Parameters.AddWithValue("$date", date.ToString("yyyy-MM-dd"));
+            del.ExecuteNonQuery();
+        }
+
+        foreach (var (supplierId, amount) in expenses)
+        {
+            using var ins = connection.CreateCommand();
+            ins.CommandText = @"
+INSERT INTO department_day_supplier_expenses (department_id, date, supplier_id, amount)
+VALUES ($d, $date, $sid, $a);";
+            ins.Parameters.AddWithValue("$d", departmentId);
+            ins.Parameters.AddWithValue("$date", date.ToString("yyyy-MM-dd"));
+            ins.Parameters.AddWithValue("$sid", supplierId);
+            ins.Parameters.AddWithValue("$a", (double)amount);
+            ins.ExecuteNonQuery();
+        }
+
+        tx.Commit();
     }
 
     private static void EnsureManagerAliasUser(SqliteConnection connection)
@@ -290,6 +455,27 @@ CREATE TABLE IF NOT EXISTS department_shift_bank_payments (
         create.ExecuteNonQuery();
     }
 
+    private static void EnsureDepartmentShiftPartnerPaymentsColumns(SqliteConnection connection)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='table' AND name='department_shift_partner_payments';";
+        var exists = cmd.ExecuteScalar() is not null;
+        if (exists) return;
+
+        using var create = connection.CreateCommand();
+        create.CommandText = @"
+CREATE TABLE IF NOT EXISTS department_shift_partner_payments (
+  department_id INTEGER NOT NULL,
+  date TEXT NOT NULL,
+  shift_index INTEGER NOT NULL,
+  partner_id INTEGER NOT NULL,
+  amount REAL NOT NULL DEFAULT 0,
+  PRIMARY KEY (department_id, date, shift_index, partner_id)
+);
+";
+        create.ExecuteNonQuery();
+    }
+
     private static void EnsureSuppliersColumns(SqliteConnection connection)
     {
         var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -343,6 +529,55 @@ CREATE TABLE IF NOT EXISTS department_shift_bank_payments (
 
         AddColumnIfMissing("department_id", "department_id INTEGER NOT NULL DEFAULT 0");
         AddColumnIfMissing("account_number", "account_number TEXT NULL");
+    }
+
+    private static void EnsurePartnersColumns(SqliteConnection connection)
+    {
+        using (var check = connection.CreateCommand())
+        {
+            check.CommandText = "SELECT name FROM sqlite_master WHERE type='table' AND name='partners';";
+            if (check.ExecuteScalar() is null)
+            {
+                using var create = connection.CreateCommand();
+                create.CommandText = @"
+CREATE TABLE IF NOT EXISTS partners (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  department_id INTEGER NOT NULL DEFAULT 0,
+  name TEXT NOT NULL,
+  phone TEXT NULL,
+  discount_percent REAL NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1
+);
+";
+                create.ExecuteNonQuery();
+                return;
+            }
+        }
+
+        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var cmd = connection.CreateCommand())
+        {
+            cmd.CommandText = "PRAGMA table_info(partners);";
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                existing.Add(reader.GetString(1));
+            }
+        }
+
+        void AddColumnIfMissing(string name, string ddl)
+        {
+            if (existing.Contains(name)) return;
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = $"ALTER TABLE partners ADD COLUMN {ddl};";
+            cmd.ExecuteNonQuery();
+            existing.Add(name);
+        }
+
+        AddColumnIfMissing("department_id", "department_id INTEGER NOT NULL DEFAULT 0");
+        AddColumnIfMissing("phone", "phone TEXT NULL");
+        AddColumnIfMissing("discount_percent", "discount_percent REAL NOT NULL DEFAULT 0");
+        AddColumnIfMissing("active", "active INTEGER NOT NULL DEFAULT 1");
     }
 
     private static void EnsureInhouseContactsTable(SqliteConnection connection)
@@ -463,6 +698,7 @@ CREATE TABLE IF NOT EXISTS inhouse_contacts (
         AddColumnIfMissing("im_bank", "im_bank REAL NULL");
         AddColumnIfMissing("vubavuba_net_received", "vubavuba_net_received REAL NULL");
         AddColumnIfMissing("amafi_inkoko", "amafi_inkoko REAL NULL");
+        AddColumnIfMissing("percentages_out", "percentages_out REAL NOT NULL DEFAULT 0");
         AddColumnIfMissing("expenses", "expenses REAL NOT NULL DEFAULT 0");
         AddColumnIfMissing("extra_income", "extra_income REAL NOT NULL DEFAULT 0");
         AddColumnIfMissing("stuff", "stuff REAL NOT NULL DEFAULT 0");
@@ -683,6 +919,35 @@ WHERE department_id=$dept AND date=$date AND shift_index=$si;
         }
     }
 
+    private static void MigrateCafeShiftInhouseToDayAdjustments(SqliteConnection connection)
+    {
+        // Legacy cafe shift rows stored inhouse in shift_entries, but the app now treats day_adjustments
+        // as the single source of truth. Do not backfill stale legacy shift values into day_adjustments.
+        // Instead, clear the old field so only the adjustment table contributes to summaries.
+        if (HasSetting(connection, "migration.cafe_shift_inhouse_to_day_adjustments.done"))
+        {
+            return;
+        }
+
+        const int cafeDepartment = 2;
+        using var tx = connection.BeginTransaction();
+
+        using (var clear = connection.CreateCommand())
+        {
+            clear.Transaction = tx;
+            clear.CommandText = @"
+UPDATE shift_entries
+SET inhouse = 0
+WHERE department = $d AND COALESCE(inhouse, 0) <> 0;
+";
+            clear.Parameters.AddWithValue("$d", cafeDepartment);
+            clear.ExecuteNonQuery();
+        }
+
+        tx.Commit();
+        SetSetting(connection, "migration.cafe_shift_inhouse_to_day_adjustments.done", "1");
+    }
+
     private static bool HasSetting(SqliteConnection connection, string key)
     {
         using var cmd = connection.CreateCommand();
@@ -812,6 +1077,9 @@ VALUES ($d, $i, $n);
 
         AddColumnIfMissing("expenses", "expenses REAL NULL");
         AddColumnIfMissing("extra_income", "extra_income REAL NULL");
+        AddColumnIfMissing("extra_cash", "extra_cash REAL NULL DEFAULT 0");
+        AddColumnIfMissing("extra_bank", "extra_bank REAL NULL DEFAULT 0");
+        AddColumnIfMissing("extra_momo", "extra_momo REAL NULL DEFAULT 0");
         AddColumnIfMissing("stuff", "stuff REAL NULL");
         AddColumnIfMissing("inhouse", "inhouse REAL NULL");
         AddColumnIfMissing("meaning", "meaning REAL NULL");
@@ -852,6 +1120,21 @@ VALUES ($d, $i, $n);
         AddColumnIfMissing("reason", "reason TEXT NULL");
         AddColumnIfMissing("deposits_code", "deposits_code REAL NOT NULL DEFAULT 0");
         AddColumnIfMissing("deposits_momo", "deposits_momo REAL NOT NULL DEFAULT 0");
+    }
+
+    private static void EnsureDayExtraIncomeEntriesTable(SqliteConnection connection)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = @"
+CREATE TABLE IF NOT EXISTS day_extra_income_entries (
+  department INTEGER NOT NULL,
+  date TEXT NOT NULL,
+  source_kind INTEGER NOT NULL,
+  amount REAL NOT NULL DEFAULT 0,
+  PRIMARY KEY (department, date, source_kind)
+);
+";
+        cmd.ExecuteNonQuery();
     }
 
     public DayAdjustment GetDayAdjustment(Department department, DateOnly date)
@@ -1112,6 +1395,21 @@ ON CONFLICT(username) DO NOTHING;
         command.ExecuteNonQuery();
     }
 
+    public void UpsertUser(string username, string password, UserRole role)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = @"
+INSERT INTO users (username, password_hash, role)
+VALUES ($username, $password_hash, $role)
+ON CONFLICT(username) DO UPDATE SET password_hash = excluded.password_hash, role = excluded.role;
+";
+        command.Parameters.AddWithValue("$username", username);
+        command.Parameters.AddWithValue("$password_hash", PasswordHasher.Hash(password));
+        command.Parameters.AddWithValue("$role", (int)role);
+        command.ExecuteNonQuery();
+    }
+
     public void UpdatePassword(string username, string newPassword)
     {
         using var connection = Open();
@@ -1119,6 +1417,16 @@ ON CONFLICT(username) DO NOTHING;
         command.CommandText = "UPDATE users SET password_hash = $h WHERE username = $u;";
         command.Parameters.AddWithValue("$u", username);
         command.Parameters.AddWithValue("$h", PasswordHasher.Hash(newPassword));
+        command.ExecuteNonQuery();
+    }
+
+    public void UpdateUsername(string currentUsername, string newUsername)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE users SET username = $new WHERE username = $old;";
+        command.Parameters.AddWithValue("$old", currentUsername);
+        command.Parameters.AddWithValue("$new", newUsername.Trim());
         command.ExecuteNonQuery();
     }
 
@@ -1226,6 +1534,24 @@ SELECT last_insert_rowid();
         return ReadBanks(command);
     }
 
+    public IReadOnlyList<ExtraIncomeSourceRow> ListExtraIncomeSources(long departmentId)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT id, department_id, name, account_number, active FROM extra_income_sources WHERE department_id=$d ORDER BY id;";
+        command.Parameters.AddWithValue("$d", departmentId);
+        return ReadExtraIncomeSources(command);
+    }
+
+    public IReadOnlyList<PartnerRow> ListPartners(long departmentId)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT id, department_id, name, phone, discount_percent, active FROM partners WHERE department_id=$d ORDER BY id;";
+        command.Parameters.AddWithValue("$d", departmentId);
+        return ReadPartners(command);
+    }
+
     public long InsertBank(long departmentId, string name, string? accountNumber)
     {
         if (string.IsNullOrWhiteSpace(name)) return 0;
@@ -1238,6 +1564,37 @@ SELECT last_insert_rowid();
         command.Parameters.AddWithValue("$d", departmentId);
         command.Parameters.AddWithValue("$n", name.Trim());
         command.Parameters.AddWithValue("$a", string.IsNullOrWhiteSpace(accountNumber) ? DBNull.Value : accountNumber.Trim());
+        return (long)command.ExecuteScalar()!;
+    }
+
+    public long InsertExtraIncomeSource(long departmentId, string name, string? accountNumber)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return 0;
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = @"
+INSERT INTO extra_income_sources (department_id, name, account_number, active) VALUES ($d, $n, $a, 1);
+SELECT last_insert_rowid();
+";
+        command.Parameters.AddWithValue("$d", departmentId);
+        command.Parameters.AddWithValue("$n", name.Trim());
+        command.Parameters.AddWithValue("$a", string.IsNullOrWhiteSpace(accountNumber) ? DBNull.Value : accountNumber.Trim());
+        return (long)command.ExecuteScalar()!;
+    }
+
+    public long InsertPartner(long departmentId, string name, string? phone, decimal discountPercent)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return 0;
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = @"
+INSERT INTO partners (department_id, name, phone, discount_percent, active) VALUES ($d, $n, $p, $dp, 1);
+SELECT last_insert_rowid();
+";
+        command.Parameters.AddWithValue("$d", departmentId);
+        command.Parameters.AddWithValue("$n", name.Trim());
+        command.Parameters.AddWithValue("$p", string.IsNullOrWhiteSpace(phone) ? DBNull.Value : phone.Trim());
+        command.Parameters.AddWithValue("$dp", discountPercent);
         return (long)command.ExecuteScalar()!;
     }
 
@@ -1254,11 +1611,56 @@ SELECT last_insert_rowid();
         command.ExecuteNonQuery();
     }
 
+    public void UpdateExtraIncomeSource(long id, long departmentId, string name, string? accountNumber, bool active)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE extra_income_sources SET department_id=$d, name=$n, account_number=$ac, active=$a WHERE id=$id;";
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$d", departmentId);
+        command.Parameters.AddWithValue("$n", name.Trim());
+        command.Parameters.AddWithValue("$ac", string.IsNullOrWhiteSpace(accountNumber) ? DBNull.Value : accountNumber.Trim());
+        command.Parameters.AddWithValue("$a", active ? 1 : 0);
+        command.ExecuteNonQuery();
+    }
+
+    public void UpdatePartner(long id, long departmentId, string name, string? phone, decimal discountPercent, bool active)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE partners SET department_id=$d, name=$n, phone=$p, discount_percent=$dp, active=$a WHERE id=$id;";
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$d", departmentId);
+        command.Parameters.AddWithValue("$n", (name ?? "").Trim());
+        command.Parameters.AddWithValue("$p", string.IsNullOrWhiteSpace(phone) ? DBNull.Value : phone.Trim());
+        command.Parameters.AddWithValue("$dp", discountPercent);
+        command.Parameters.AddWithValue("$a", active ? 1 : 0);
+        command.ExecuteNonQuery();
+    }
+
     public void DeleteBank(long id)
     {
         using var connection = Open();
         using var command = connection.CreateCommand();
         command.CommandText = "DELETE FROM banks WHERE id=$id;";
+        command.Parameters.AddWithValue("$id", id);
+        command.ExecuteNonQuery();
+    }
+
+    public void DeleteExtraIncomeSource(long id)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM extra_income_sources WHERE id=$id;";
+        command.Parameters.AddWithValue("$id", id);
+        command.ExecuteNonQuery();
+    }
+
+    public void DeletePartner(long id)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM partners WHERE id=$id;";
         command.Parameters.AddWithValue("$id", id);
         command.ExecuteNonQuery();
     }
@@ -1341,6 +1743,29 @@ SELECT last_insert_rowid();
         public bool Active { get; set; }
     }
 
+    public sealed class ExtraIncomeSourceRow
+    {
+        // UI-only sequential row number (not stored in DB).
+        public int DisplayId { get; set; }
+        public long Id { get; set; }
+        public long DepartmentId { get; set; }
+        public string Name { get; set; } = "";
+        public string AccountNumber { get; set; } = "";
+        public bool Active { get; set; }
+    }
+
+    public sealed class PartnerRow
+    {
+        // UI-only sequential row number (not stored in DB).
+        public int DisplayId { get; set; }
+        public long Id { get; set; }
+        public long DepartmentId { get; set; }
+        public string Name { get; set; } = "";
+        public string Phone { get; set; } = "";
+        public decimal DiscountPercent { get; set; }
+        public bool Active { get; set; }
+    }
+
     public sealed class InhouseContactRow
     {
         // UI-only sequential row number (not stored in DB).
@@ -1389,6 +1814,25 @@ SELECT last_insert_rowid();
         return results;
     }
 
+    private static IReadOnlyList<PartnerRow> ReadPartners(SqliteCommand command)
+    {
+        var results = new List<PartnerRow>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            results.Add(new PartnerRow
+            {
+                Id = reader.GetInt64(0),
+                DepartmentId = reader.GetInt64(1),
+                Name = reader.GetString(2),
+                Phone = reader.IsDBNull(3) ? "" : reader.GetString(3),
+                DiscountPercent = reader.GetDecimal(4),
+                Active = reader.GetInt32(5) != 0,
+            });
+        }
+        return results;
+    }
+
     private static IReadOnlyList<InhouseContactRow> ReadInhouseContacts(SqliteCommand command)
     {
         var results = new List<InhouseContactRow>();
@@ -1425,6 +1869,93 @@ SELECT last_insert_rowid();
         return results;
     }
 
+    private static IReadOnlyList<ExtraIncomeSourceRow> ReadExtraIncomeSources(SqliteCommand command)
+    {
+        var results = new List<ExtraIncomeSourceRow>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            results.Add(new ExtraIncomeSourceRow
+            {
+                Id = reader.GetInt64(0),
+                DepartmentId = reader.GetInt64(1),
+                Name = reader.GetString(2),
+                AccountNumber = reader.IsDBNull(3) ? "" : reader.GetString(3),
+                Active = reader.GetInt32(4) != 0,
+            });
+        }
+        return results;
+    }
+
+    public sealed class DayExtraIncomeRow
+    {
+        public long SourceId { get; set; }
+        public string Name { get; set; } = "";
+        public string AccountNumber { get; set; } = "";
+        public decimal Amount { get; set; }
+    }
+
+    public IReadOnlyList<DayExtraIncomeRow> ListDayExtraIncomeEntries(long departmentId, DateOnly date)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = @"
+SELECT e.source_kind, COALESCE(s.name, ''), COALESCE(s.account_number, ''), e.amount
+FROM day_extra_income_entries e
+LEFT JOIN extra_income_sources s ON s.id = e.source_kind
+WHERE e.department = $d AND e.date = $date
+ORDER BY e.source_kind;
+";
+        command.Parameters.AddWithValue("$d", departmentId);
+        command.Parameters.AddWithValue("$date", date.ToString("yyyy-MM-dd"));
+
+        var results = new List<DayExtraIncomeRow>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            results.Add(new DayExtraIncomeRow
+            {
+                SourceId = reader.GetInt64(0),
+                Name = reader.IsDBNull(1) ? "" : reader.GetString(1),
+                AccountNumber = reader.IsDBNull(2) ? "" : reader.GetString(2),
+                Amount = reader.GetDecimal(3),
+            });
+        }
+        return results;
+    }
+
+    public void ReplaceDayExtraIncomeEntries(long departmentId, DateOnly date, IEnumerable<(long SourceId, decimal Amount)> entries)
+    {
+        using var connection = Open();
+        using var tx = connection.BeginTransaction();
+
+        using (var del = connection.CreateCommand())
+        {
+            del.Transaction = tx;
+            del.CommandText = "DELETE FROM day_extra_income_entries WHERE department = $d AND date = $date;";
+            del.Parameters.AddWithValue("$d", departmentId);
+            del.Parameters.AddWithValue("$date", date.ToString("yyyy-MM-dd"));
+            del.ExecuteNonQuery();
+        }
+
+        foreach (var (sourceId, amount) in entries.Where(x => x.SourceId > 0 && x.Amount != 0m))
+        {
+            using var ins = connection.CreateCommand();
+            ins.Transaction = tx;
+            ins.CommandText = @"
+INSERT OR REPLACE INTO day_extra_income_entries (department, date, source_kind, amount)
+VALUES ($d, $date, $source, $amount);
+";
+            ins.Parameters.AddWithValue("$d", departmentId);
+            ins.Parameters.AddWithValue("$date", date.ToString("yyyy-MM-dd"));
+            ins.Parameters.AddWithValue("$source", sourceId);
+            ins.Parameters.AddWithValue("$amount", amount);
+            ins.ExecuteNonQuery();
+        }
+
+        tx.Commit();
+    }
+
 	    public sealed class ShiftBankPaymentRow
 	    {
 	        public long BankId { get; set; }
@@ -1436,6 +1967,14 @@ SELECT last_insert_rowid();
 	    {
 	        public long InhouseContactId { get; set; }
 	        public string FullName { get; set; } = "";
+	        public decimal Amount { get; set; }
+	    }
+
+	    public sealed class ShiftPartnerPaymentRow
+	    {
+	        public long PartnerId { get; set; }
+	        public string PartnerName { get; set; } = "";
+	        public decimal DiscountPercent { get; set; }
 	        public decimal Amount { get; set; }
 	    }
 
@@ -1462,6 +2001,35 @@ ORDER BY p.bank_id;
                 BankId = reader.GetInt64(0),
                 BankName = reader.IsDBNull(1) ? "" : reader.GetString(1),
                 Amount = reader.GetDecimal(2),
+            });
+        }
+        return results;
+    }
+
+    public IReadOnlyList<ShiftPartnerPaymentRow> ListShiftPartnerPayments(long departmentId, DateOnly date, int shiftIndex)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = @"
+SELECT p.partner_id, COALESCE(t.name, ''), COALESCE(t.discount_percent, 0), p.amount
+FROM department_shift_partner_payments p
+LEFT JOIN partners t ON t.id = p.partner_id
+WHERE p.department_id = $d AND p.date = $date AND p.shift_index = $s
+ORDER BY p.partner_id;
+";
+        command.Parameters.AddWithValue("$d", departmentId);
+        command.Parameters.AddWithValue("$date", date.ToString("yyyy-MM-dd"));
+        command.Parameters.AddWithValue("$s", shiftIndex);
+        var results = new List<ShiftPartnerPaymentRow>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            results.Add(new ShiftPartnerPaymentRow
+            {
+                PartnerId = reader.GetInt64(0),
+                PartnerName = reader.IsDBNull(1) ? "" : reader.GetString(1),
+                DiscountPercent = reader.GetDecimal(2),
+                Amount = reader.GetDecimal(3),
             });
         }
         return results;
@@ -1498,6 +2066,41 @@ VALUES ($d, $date, $s, $b, $a);
             ins.Parameters.AddWithValue("$a", amount);
             ins.ExecuteNonQuery();
         }
+
+	        tx.Commit();
+	    }
+
+	    public void ReplaceShiftPartnerPayments(long departmentId, DateOnly date, int shiftIndex, IEnumerable<(long partnerId, decimal amount)> payments)
+	    {
+	        using var connection = Open();
+	        using var tx = connection.BeginTransaction();
+
+	        using (var del = connection.CreateCommand())
+	        {
+	            del.Transaction = tx;
+	            del.CommandText = "DELETE FROM department_shift_partner_payments WHERE department_id=$d AND date=$date AND shift_index=$s;";
+	            del.Parameters.AddWithValue("$d", departmentId);
+	            del.Parameters.AddWithValue("$date", date.ToString("yyyy-MM-dd"));
+	            del.Parameters.AddWithValue("$s", shiftIndex);
+	            del.ExecuteNonQuery();
+	        }
+
+	        foreach (var (partnerId, amount) in payments)
+	        {
+	            if (partnerId <= 0) continue;
+	            using var ins = connection.CreateCommand();
+	            ins.Transaction = tx;
+	            ins.CommandText = @"
+INSERT INTO department_shift_partner_payments (department_id, date, shift_index, partner_id, amount)
+VALUES ($d, $date, $s, $p, $a);
+";
+	            ins.Parameters.AddWithValue("$d", departmentId);
+	            ins.Parameters.AddWithValue("$date", date.ToString("yyyy-MM-dd"));
+	            ins.Parameters.AddWithValue("$s", shiftIndex);
+	            ins.Parameters.AddWithValue("$p", partnerId);
+	            ins.Parameters.AddWithValue("$a", amount);
+	            ins.ExecuteNonQuery();
+	        }
 
 	        tx.Commit();
 	    }
@@ -1791,7 +2394,7 @@ INSERT INTO department_shift_entries (
   sales, payouts, opening, over, short, deposits,
   coffee, delivery,
   visa, visa_equity, visa_bpr, equity, bpr, im_bank,
-  vubavuba_net_received, amafi_inkoko,
+  vubavuba_net_received, amafi_inkoko, percentages_out,
   expenses, extra_income, stuff, inhouse, meaning
 )
 VALUES (
@@ -1799,7 +2402,7 @@ VALUES (
   $sales, $payouts, $opening, $over, $short, $dep,
   $coffee, $delivery,
   $visa, $visa_equity, $visa_bpr, $equity, $bpr, $im_bank,
-  $vuba, $amafi,
+  $vuba, $amafi, $percentages_out,
   $expenses, $extra_income, $stuff, $inhouse, $meaning
 )
 ON CONFLICT(department_id, date, shift_index) DO UPDATE SET
@@ -1819,6 +2422,7 @@ ON CONFLICT(department_id, date, shift_index) DO UPDATE SET
   im_bank=excluded.im_bank,
   vubavuba_net_received=excluded.vubavuba_net_received,
   amafi_inkoko=excluded.amafi_inkoko,
+  percentages_out=excluded.percentages_out,
   expenses=excluded.expenses,
   extra_income=excluded.extra_income,
   stuff=excluded.stuff,
@@ -1844,6 +2448,7 @@ ON CONFLICT(department_id, date, shift_index) DO UPDATE SET
         command.Parameters.AddWithValue("$im_bank", (object?)entry.ImBank ?? DBNull.Value);
         command.Parameters.AddWithValue("$vuba", (object?)entry.VubaVubaNetReceived ?? DBNull.Value);
         command.Parameters.AddWithValue("$amafi", (object?)entry.AmafiInkoko ?? DBNull.Value);
+        command.Parameters.AddWithValue("$percentages_out", entry.PercentagesOut);
         command.Parameters.AddWithValue("$expenses", entry.Expenses);
         command.Parameters.AddWithValue("$extra_income", entry.ExtraIncome);
         command.Parameters.AddWithValue("$stuff", entry.Stuff);
@@ -1862,7 +2467,7 @@ SELECT
   sales, payouts, opening, over, short, deposits,
   coffee, delivery,
   visa, visa_equity, visa_bpr, equity, bpr, im_bank,
-  vubavuba_net_received, amafi_inkoko,
+  vubavuba_net_received, amafi_inkoko, percentages_out,
   expenses, extra_income, stuff, inhouse, meaning,
   advance, staff, apartment, reason, deposits_code, deposits_momo
 FROM department_shift_entries
@@ -1897,17 +2502,18 @@ ORDER BY shift_index;
                 ImBank = reader.IsDBNull(16) ? null : reader.GetDecimal(16),
                 VubaVubaNetReceived = reader.IsDBNull(17) ? null : reader.GetDecimal(17),
                 AmafiInkoko = reader.IsDBNull(18) ? null : reader.GetDecimal(18),
-                Expenses = reader.GetDecimal(19),
-                ExtraIncome = reader.GetDecimal(20),
-                Stuff = reader.GetDecimal(21),
-                Inhouse = reader.GetDecimal(22),
-                Meaning = reader.IsDBNull(23) ? null : reader.GetString(23),
-                Advance = reader.GetDecimal(24),
-                Staff = reader.GetDecimal(25),
-                Apartment = reader.GetDecimal(26),
-                Reason = reader.IsDBNull(27) ? null : reader.GetString(27),
-                DepositsCode = reader.GetDecimal(28),
-                DepositsMomo = reader.GetDecimal(29),
+                PercentagesOut = reader.GetDecimal(19),
+                Expenses = reader.GetDecimal(20),
+                ExtraIncome = reader.GetDecimal(21),
+                Stuff = reader.GetDecimal(22),
+                Inhouse = reader.GetDecimal(23),
+                Meaning = reader.IsDBNull(24) ? null : reader.GetString(24),
+                Advance = reader.GetDecimal(25),
+                Staff = reader.GetDecimal(26),
+                Apartment = reader.GetDecimal(27),
+                Reason = reader.IsDBNull(28) ? null : reader.GetString(28),
+                DepositsCode = reader.GetDecimal(29),
+                DepositsMomo = reader.GetDecimal(30),
             });
         }
         return results;
@@ -1925,7 +2531,7 @@ SELECT
   sales, payouts, opening, over, short, deposits,
   coffee, delivery,
   visa, visa_equity, visa_bpr, equity, bpr, im_bank,
-  vubavuba_net_received, amafi_inkoko,
+  vubavuba_net_received, amafi_inkoko, percentages_out,
   expenses, extra_income, stuff, inhouse, meaning,
   advance, staff, apartment, reason, deposits_code, deposits_momo
 FROM department_shift_entries
@@ -1961,17 +2567,18 @@ ORDER BY date, shift_index;
                 ImBank = reader.IsDBNull(16) ? null : reader.GetDecimal(16),
                 VubaVubaNetReceived = reader.IsDBNull(17) ? null : reader.GetDecimal(17),
                 AmafiInkoko = reader.IsDBNull(18) ? null : reader.GetDecimal(18),
-                Expenses = reader.GetDecimal(19),
-                ExtraIncome = reader.GetDecimal(20),
-                Stuff = reader.GetDecimal(21),
-                Inhouse = reader.GetDecimal(22),
-                Meaning = reader.IsDBNull(23) ? null : reader.GetString(23),
-                Advance = reader.GetDecimal(24),
-                Staff = reader.GetDecimal(25),
-                Apartment = reader.GetDecimal(26),
-                Reason = reader.IsDBNull(27) ? null : reader.GetString(27),
-                DepositsCode = reader.GetDecimal(28),
-                DepositsMomo = reader.GetDecimal(29),
+                PercentagesOut = reader.GetDecimal(19),
+                Expenses = reader.GetDecimal(20),
+                ExtraIncome = reader.GetDecimal(21),
+                Stuff = reader.GetDecimal(22),
+                Inhouse = reader.GetDecimal(23),
+                Meaning = reader.IsDBNull(24) ? null : reader.GetString(24),
+                Advance = reader.GetDecimal(25),
+                Staff = reader.GetDecimal(26),
+                Apartment = reader.GetDecimal(27),
+                Reason = reader.IsDBNull(28) ? null : reader.GetString(28),
+                DepositsCode = reader.GetDecimal(29),
+                DepositsMomo = reader.GetDecimal(30),
             });
         }
         return results;
@@ -2006,7 +2613,7 @@ INSERT OR IGNORE INTO department_shift_entries (
   sales, payouts, opening, over, short, deposits,
   coffee, delivery,
   visa, visa_equity, visa_bpr, equity, bpr, im_bank,
-  vubavuba_net_received, amafi_inkoko,
+  vubavuba_net_received, amafi_inkoko, percentages_out,
   expenses, extra_income, stuff, inhouse, meaning,
   advance, staff, apartment, reason, deposits_code, deposits_momo
 )
@@ -2015,7 +2622,7 @@ VALUES (
   0, 0, 0, 0, 0, 0,
   0, 0,
   0, NULL, NULL, NULL, NULL, NULL,
-  NULL, NULL,
+  NULL, NULL, 0,
   $expenses, $extra_income, $stuff, $inhouse, $meaning,
   $advance, $staff, $apartment, $reason, $deposits_code, $deposits_momo
 );

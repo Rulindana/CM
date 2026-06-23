@@ -166,6 +166,18 @@ public sealed class SuppliersViewModel : NotifyBase
             BankOptions.Add(name);
         }
 
+        // Normalize saved values so the ComboBox SelectedItem matches the options (case/spacing).
+        var canonical = BankOptions.ToDictionary(x => x.Trim(), x => x, StringComparer.OrdinalIgnoreCase);
+        foreach (var s in Suppliers)
+        {
+            if (string.IsNullOrWhiteSpace(s.BankName)) continue;
+            var trimmed = s.BankName.Trim();
+            if (canonical.TryGetValue(trimmed, out var normalized))
+            {
+                s.BankName = normalized;
+            }
+        }
+
         IsLocked = hasSavedRows;
         Message = "";
     }

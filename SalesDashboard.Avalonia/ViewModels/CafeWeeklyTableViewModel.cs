@@ -1,9 +1,8 @@
 using System.Collections.ObjectModel;
-using SalesDashboard.Core.Domain;
-using SalesDashboard.Storage;
-using System;
-using System.Linq;
 using System.Globalization;
+using SalesDashboard.Core.Domain;
+using SalesDashboard.Core.Services;
+using SalesDashboard.Storage;
 
 namespace SalesDashboard.Avalonia;
 
@@ -11,6 +10,7 @@ public sealed class CafeWeeklyTableViewModel : NotifyBase
 {
     private readonly SqliteAppDb _db;
     private readonly ReportAdjustmentsDb _adjustments;
+    private long _departmentId;
     private DateTimeOffset _weekStart = DateTimeOffset.Now;
     private DateTimeOffset _weekEnd = DateTimeOffset.Now;
     private CafeMonthlyRow? _totalRow;
@@ -20,18 +20,23 @@ public sealed class CafeWeeklyTableViewModel : NotifyBase
     private bool _isMomoLocked;
     private string _summaryMessage = "";
     private string _exportMessage = "";
+    private CafeWeekSnapshot? _snapshot;
 
     public CafeWeeklyTableViewModel(SqliteAppDb db, ReportAdjustmentsDb adjustments)
     {
         _db = db;
         _adjustments = adjustments;
+        // Load the Cafe department ID directly — this view is always for the Cafe department.
+        _departmentId = db.ListDepartments()
+            .FirstOrDefault(d => d.Name.Contains("Cafe", StringComparison.OrdinalIgnoreCase))?.Id ?? 0;
         Rows = new ObservableCollection<CafeMonthlyRow>();
         RefreshCommand = new SimpleCommand(Refresh);
         SaveAllAdjustmentsCommand = new SimpleCommand(SaveAllAdjustments, () => Rows.Count > 0);
         SetThisWeekCommand = new SimpleCommand(SetThisWeek);
         ShowSummaryCommand = new SimpleCommand(() =>
         {
-            Summary ??= CreateSummary();
+            EnsureSnapshot();
+            Summary = BuildSummary(loadMomoChargesText: true);
             IsSummaryVisible = true;
         }, () => true);
         HideSummaryCommand = new SimpleCommand(() => IsSummaryVisible = false);
@@ -41,8 +46,13 @@ public sealed class CafeWeeklyTableViewModel : NotifyBase
         SetThisWeek();
     }
 
-    public DateTimeOffset WeekStart
+    public long DepartmentId
     {
+        get => _departmentId;
+        set { _departmentId = value; Refresh(); }
+    }
+
+    public DateTimeOffset WeekStart    {
         get => _weekStart;
         set
         {
@@ -72,6 +82,7 @@ public sealed class CafeWeeklyTableViewModel : NotifyBase
     }
 
     public ObservableCollection<CafeMonthlyRow> Rows { get; }
+
     public CafeMonthlyRow? TotalRow
     {
         get => _totalRow;
@@ -100,19 +111,21 @@ public sealed class CafeWeeklyTableViewModel : NotifyBase
             SaveMomoChargesCommand.RaiseCanExecuteChanged();
         }
     }
+
     public WeeklySummaryViewModel? Summary
     {
         get => _summary;
         private set
         {
-            if (ReferenceEquals(_summary, value)) return;
             _summary = value;
             RaisePropertyChanged();
             ShowSummaryCommand.RaiseCanExecuteChanged();
+            SaveMomoChargesCommand.RaiseCanExecuteChanged();
         }
     }
 
     public SimpleCommand UnlockMomoChargesCommand { get; }
+
     public bool IsSummaryVisible
     {
         get => _isSummaryVisible;
@@ -209,141 +222,172 @@ public sealed class CafeWeeklyTableViewModel : NotifyBase
         var (start, end) = GetWeekRange();
         RaisePropertyChanged(nameof(RangeLabel));
 
-        var entries = _db.ListShiftEntries(Department.Cafe, start, end);
+        _snapshot = LoadSnapshot(start, end);
 
         Rows.Clear();
-        TotalRow = null;
-        Summary = null;
-        SummaryMessage = "";
-        var dayRows = new List<CafeMonthlyRow>();
-        for (var d = start; d <= end; d = d.AddDays(1))
+        foreach (var row in _snapshot.DayRows)
         {
-            var dayEntries = entries.Where(e => e.Date == d).ToList();
-            decimal Sum(Func<ShiftEntry, decimal> f) => dayEntries.Sum(f);
-            decimal SumN(Func<ShiftEntry, decimal?> f) => dayEntries.Sum(x => f(x) ?? 0m);
-
-            var row = new CafeMonthlyRow(_db, d)
-            {
-                DailySales = Sum(x => x.Sales),
-                DailyPayouts = Sum(x => x.Payouts),
-                Over = Sum(x => x.Over),
-                Short = Sum(x => x.Short),
-                Deposited = Sum(x => x.Deposits),
-                VisaBk = Sum(x => x.Visa),
-                Equity = SumN(x => x.Equity),
-                Bpr = SumN(x => x.Bpr),
-                AmafiInkoko = SumN(x => x.AmafiInkoko),
-                VubaVubaNet = SumN(x => x.VubaVubaNetReceived),
-                Delivery = Sum(x => x.Delivery),
-            };
-            row.LoadAdjustments();
             Rows.Add(row);
-            dayRows.Add(row);
         }
 
-        if (dayRows.Count > 0)
+        TotalRow = _snapshot.TotalRow;
+        SummaryMessage = "";
+        SaveAllAdjustmentsCommand.RaiseCanExecuteChanged();
+        ExportPdfCommand.RaiseCanExecuteChanged();
+
+        Summary = BuildSummary(loadMomoChargesText: true);
+        if (IsSummaryVisible)
         {
-            var total = new CafeMonthlyRow(_db, end)
+            Summary = BuildSummary(loadMomoChargesText: false);
+        }
+    }
+
+    private CafeWeekSnapshot EnsureSnapshot()
+    {
+        var (start, end) = GetWeekRange();
+        if (_snapshot is not null && _snapshot.Start == start && _snapshot.End == end)
+        {
+            return _snapshot;
+        }
+
+        _snapshot = LoadSnapshot(start, end);
+        return _snapshot;
+    }
+
+    private CafeWeekSnapshot LoadSnapshot(DateOnly start, DateOnly end)
+    {
+        var entries = _db.ListShiftEntries(Department.Cafe, start, end).ToList();
+        var adjustments = _db.ListDayAdjustments(Department.Cafe, start, end).ToList();
+        var daily = CafeReportCalculator.BuildDailyTotals(start, end, entries, adjustments);
+
+        // PercentagesOut lives in department_shift_entries (new table); patch each day.
+        Dictionary<DateOnly, decimal> percentagesOutByDate = new();
+        Dictionary<DateOnly, decimal> vubaNetByDate = new();
+        if (_departmentId != 0)
+        {
+            foreach (var e in _db.ListDepartmentShiftEntries(_departmentId, start, end))
+            {
+                percentagesOutByDate[e.Date] = percentagesOutByDate.GetValueOrDefault(e.Date) + e.PercentagesOut;
+                vubaNetByDate[e.Date] = vubaNetByDate.GetValueOrDefault(e.Date) + (e.VubaVubaNetReceived ?? 0m);
+            }
+        }
+        daily = daily.Select(d => d with {
+            PercentagesOut = percentagesOutByDate.GetValueOrDefault(d.Date),
+            VubaVubaNet = vubaNetByDate.ContainsKey(d.Date) ? vubaNetByDate[d.Date] : d.VubaVubaNet
+        }).ToList();
+        var rows = new List<CafeMonthlyRow>();
+
+        foreach (var d in daily)
+        {
+            var row = new CafeMonthlyRow(_db, d.Date)
+            {
+                DailySales = d.DailySales,
+                DailyPayouts = d.DailyPayouts,
+                Over = d.Over,
+                Short = d.Short,
+                Deposited = d.Deposited,
+                VisaBk = d.VisaTotal,
+                Equity = 0m,
+                Bpr = 0m,
+                AmafiInkoko = d.AmafiInkoko,
+                VubaVubaNet = d.VubaVubaNet,
+                Delivery = d.Delivery,
+            };
+            row.LoadAdjustments();
+            rows.Add(row);
+        }
+
+        CafeMonthlyRow? total = null;
+        if (rows.Count > 0)
+        {
+            total = new CafeMonthlyRow(_db, end)
             {
                 IsTotalRow = true,
                 LabelOverride = "TOTAL",
-                DailySales = dayRows.Sum(r => r.DailySales),
-                DailyPayouts = dayRows.Sum(r => r.DailyPayouts),
-                Over = dayRows.Sum(r => r.Over),
-                Short = dayRows.Sum(r => r.Short),
-                Deposited = dayRows.Sum(r => r.Deposited),
-                VisaBk = dayRows.Sum(r => r.VisaBk),
-                Equity = dayRows.Sum(r => r.Equity),
-                Bpr = dayRows.Sum(r => r.Bpr),
-                AmafiInkoko = dayRows.Sum(r => r.AmafiInkoko),
-                VubaVubaNet = dayRows.Sum(r => r.VubaVubaNet),
-                Delivery = dayRows.Sum(r => r.Delivery),
+                DailySales = rows.Sum(r => r.DailySales),
+                DailyPayouts = rows.Sum(r => r.DailyPayouts),
+                Over = rows.Sum(r => r.Over),
+                Short = rows.Sum(r => r.Short),
+                Deposited = rows.Sum(r => r.Deposited),
+                VisaBk = rows.Sum(r => r.VisaBk),
+                Equity = rows.Sum(r => r.Equity),
+                Bpr = rows.Sum(r => r.Bpr),
+                AmafiInkoko = rows.Sum(r => r.AmafiInkoko),
+                VubaVubaNet = rows.Sum(r => r.VubaVubaNet),
+                Delivery = rows.Sum(r => r.Delivery),
             };
-            total.ExpensesText = dayRows.Sum(r => r.Expenses).ToString("0");
-            total.ExtraIncomeText = dayRows.Sum(r => r.ExtraIncome).ToString("0");
-            total.StuffText = dayRows.Sum(r => r.Stuff).ToString("0");
-            total.InhouseText = dayRows.Sum(r => r.Inhouse).ToString("0");
+            total.ExpensesText = rows.Sum(r => r.Expenses).ToString("0");
+            total.ExtraIncomeText = rows.Sum(r => r.ExtraIncome).ToString("0");
+            total.StuffText = rows.Sum(r => r.Stuff).ToString("0");
+            total.InhouseText = rows.Sum(r => r.Inhouse).ToString("0");
+            total.AdvanceText = rows.Sum(r => r.Advance).ToString("0");
             total.Meaning = "";
-            TotalRow = total;
         }
 
-        Summary = CreateSummary(loadMomoChargesText: true);
-        SaveAllAdjustmentsCommand.RaiseCanExecuteChanged();
-        SaveMomoChargesCommand.RaiseCanExecuteChanged();
-        ExportPdfCommand.RaiseCanExecuteChanged();
+        return new CafeWeekSnapshot(start, end, rows, total, daily, adjustments, entries);
     }
 
-    private WeeklySummaryViewModel? CreateSummary(bool loadMomoChargesText)
+    private WeeklySummaryViewModel BuildSummary(bool loadMomoChargesText)
     {
-        var rows = Rows.ToList();
-        var (weekStart, _) = GetWeekRange();
-        var (momoCharges, _) = _adjustments.GetCafeWeekAdjustments(weekStart);
-        IsMomoLocked = _adjustments.HasCafeWeekAdjustments(weekStart);
+        var snapshot = EnsureSnapshot();
+        var (momoCharges, weekExpensesAdjust) = _adjustments.GetCafeWeekAdjustments(snapshot.Start);
+        IsMomoLocked = _adjustments.HasCafeWeekAdjustments(snapshot.Start);
         if (loadMomoChargesText)
         {
             MomoChargesText = FormatMoney(momoCharges);
         }
-        var dailySales = rows.Sum(r => r.DailySales);
-        var over = rows.Sum(r => r.Over);
-        var payouts = rows.Sum(r => r.DailyPayouts);
-        var shorts = rows.Sum(r => r.Short);
-        var vubaVubaNet = rows.Sum(r => r.VubaVubaNet);
-        var percentagesOut = vubaVubaNet == 0m ? 0m : (vubaVubaNet * 18m / 82m);
-        var extraIncome = rows.Sum(r => r.ExtraIncome);
-        var inhouse = rows.Sum(r => r.Inhouse);
-        var visaBk = rows.Sum(r => r.VisaBk);
-        var visaBpr = rows.Sum(r => r.Bpr);
-        var visaEquity = rows.Sum(r => r.Equity);
-        // Match Excel + CafeReportCalculator intent:
-        // deposited includes extra income, and savings considers vuba vuba net.
-        var moneyDepositedPhone = rows.Sum(r => r.Deposited) + extraIncome;
-        var expensesWeekly = rows.Sum(r => r.Expenses);
-        var totalSales = dailySales + over + inhouse + extraIncome;
-        var totalPayouts = payouts + shorts + momoCharges + percentagesOut;
-        var grossProfits = totalSales - totalPayouts;
-        var savings = moneyDepositedPhone + vubaVubaNet - expensesWeekly - momoCharges;
-        var netProfits = savings;
-        var missing = grossProfits - netProfits - expensesWeekly;
 
-        static int CountNonZeroDays(IEnumerable<CafeMonthlyRow> weekRows, Func<CafeMonthlyRow, decimal> selector)
-            => Math.Max(1, weekRows.Count(r => selector(r) != 0m));
-
-        var salesDays = CountNonZeroDays(rows, r => r.DailySales);
-        var payoutDays = CountNonZeroDays(rows, r => r.DailyPayouts);
+        var report = CafeReportCalculator.Week(snapshot.Start, snapshot.End, snapshot.DailyTotals, momoCharges, weekExpensesAdjust);
+        var bankLines = BuildBankLines(snapshot.Entries);
+        var salesDays = Math.Max(1, snapshot.DailyTotals.Count(d => d.DailySales != 0m));
+        var payoutDays = Math.Max(1, snapshot.DailyTotals.Count(d => d.DailyPayouts != 0m));
         var grossDays = payoutDays;
+        var weekIndex = ((snapshot.Start.Day - 1) / 7) + 1;
 
-        var titleWeek = ((weekStart.Day - 1) / 7) + 1;
-	        return new WeeklySummaryViewModel
-	        {
-	            Title = $"CAFE WEEK {titleWeek}",
-	            TotalSales = totalSales,
-	            AvgSalesPerDay = totalSales / salesDays,
-	            TotalPayouts = totalPayouts,
-	            AvgPayoutsPerDay = totalPayouts / payoutDays,
-	            GrossProfits = grossProfits,
-	            AvgGrossPerDay = grossProfits / grossDays,
-	            Shorts = shorts,
-	            PercentagesOut = percentagesOut,
-	            MomoCharges = momoCharges,
-	            TotalShortsAndMomo = shorts + momoCharges + percentagesOut,
-	            MoneyDepositedPhone = moneyDepositedPhone,
-	            BankLines = new[]
-	            {
-	                new WeeklySummaryLine { Label = "VISA BK", Value = visaBk, Background = "#2E6B3E", Foreground = "#101010" },
-	                new WeeklySummaryLine { Label = "VISA BPR", Value = visaBpr, Background = "#2E6B3E", Foreground = "#101010" },
-	                new WeeklySummaryLine { Label = "VISA EQUITY", Value = visaEquity, Background = "#2E6B3E", Foreground = "#101010" },
-	            },
-	            VubaVuba = vubaVubaNet,
-	            Inhouse = inhouse,
-	            ExtraIncome = extraIncome,
-	            ExpensesWeekly = expensesWeekly,
-	            Savings = savings,
-	            NetProfits = netProfits,
-	            Missing = missing,
-	        };
-	    }
+        return new WeeklySummaryViewModel
+        {
+            Title = $"CAFE WEEK {weekIndex}",
+            TotalSales = report.TotalSales,
+            AvgSalesPerDay = report.TotalSales / salesDays,
+            TotalPayouts = report.TotalPayouts,
+            AvgPayoutsPerDay = report.TotalPayouts / payoutDays,
+            GrossProfits = report.GrossProfits,
+            AvgGrossPerDay = report.GrossProfits / grossDays,
+            Shorts = report.Shorts,
+            MomoPayment = report.MomoPayment,
+            PercentagesOut = report.PercentagesOut,
+            ShowPercentagesOutLine = report.PercentagesOut != 0m,
+            MomoCharges = momoCharges,
+            TotalShortsAndMomo = report.TotalShortsAndMomo,
+            MoneyDepositedPhone = report.MoneyDepositedPhone,
+            BankLines = bankLines,
+            VubaVuba = report.VubaVubaNet,
+            Inhouse = report.Inhouse,
+            ExtraIncome = report.ExtraIncome,
+            ExpensesWeekly = report.ExpensesWeekly,
+            Savings = report.Savings,
+            NetProfits = report.NetProfits,
+            Missing = report.Missing,
+        };
+    }
 
-    private WeeklySummaryViewModel? CreateSummary() => CreateSummary(loadMomoChargesText: true);
+    private IReadOnlyList<WeeklySummaryLine> BuildBankLines(IReadOnlyList<ShiftEntry> entries)
+    {
+        var totals = new Dictionary<string, decimal>();
+        foreach (var entry in entries.Where(e => e.Department == Department.Cafe))
+        {
+            totals["VISA BK"] = totals.GetValueOrDefault("VISA BK") + entry.Visa;
+            totals["VISA BPR"] = totals.GetValueOrDefault("VISA BPR") + (entry.Bpr ?? 0m);
+            totals["VISA EQUITY"] = totals.GetValueOrDefault("VISA EQUITY") + (entry.Equity ?? 0m);
+        }
+
+        return new[]
+        {
+            new WeeklySummaryLine { Label = "VISA BK", Value = totals.GetValueOrDefault("VISA BK"), Background = "#2E6B3E", Foreground = "#101010" },
+            new WeeklySummaryLine { Label = "VISA BPR", Value = totals.GetValueOrDefault("VISA BPR"), Background = "#2E6B3E", Foreground = "#101010" },
+            new WeeklySummaryLine { Label = "VISA EQUITY", Value = totals.GetValueOrDefault("VISA EQUITY"), Background = "#2E6B3E", Foreground = "#101010" },
+        };
+    }
 
     private void SaveMomoCharges()
     {
@@ -353,25 +397,25 @@ public sealed class CafeWeeklyTableViewModel : NotifyBase
             return;
         }
 
-        var (weekStart, _) = GetWeekRange();
+        var snapshot = EnsureSnapshot();
         if (!TryParseMoney(MomoChargesText, out var momo))
         {
-            SummaryMessage = "Invalid MoMo Charges value.";
+            SummaryMessage = "Invalid Advance value.";
             return;
         }
 
-        var (_, existingExpensesWeekly) = _adjustments.GetCafeWeekAdjustments(weekStart);
-        _adjustments.UpsertCafeWeekAdjustments(weekStart, momo, existingExpensesWeekly);
+        var (_, existingExpensesWeekly) = _adjustments.GetCafeWeekAdjustments(snapshot.Start);
+        _adjustments.UpsertCafeWeekAdjustments(snapshot.Start, momo, existingExpensesWeekly);
         SummaryMessage = "Saved.";
         IsMomoLocked = true;
         MomoChargesText = FormatMoney(momo);
-        Summary = CreateSummary(loadMomoChargesText: false);
+        Refresh();
     }
 
     private void UnlockMomoCharges()
     {
-        var (weekStart, _) = GetWeekRange();
-        if (!_adjustments.HasCafeWeekAdjustments(weekStart))
+        var snapshot = EnsureSnapshot();
+        if (!_adjustments.HasCafeWeekAdjustments(snapshot.Start))
         {
             IsMomoLocked = false;
             return;
@@ -384,7 +428,7 @@ public sealed class CafeWeeklyTableViewModel : NotifyBase
         });
     }
 
-    private static string FormatMoney(decimal value) => value.ToString("0", CultureInfo.InvariantCulture);
+    private static string FormatMoney(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
     private static bool TryParseMoney(string? text, out decimal value)
     {
@@ -415,15 +459,12 @@ public sealed class CafeWeeklyTableViewModel : NotifyBase
     {
         try
         {
-            var start = DateOnly.FromDateTime(WeekStart.DateTime);
-            var end = DateOnly.FromDateTime(WeekEnd.DateTime);
-            if (end < start) (start, end) = (end, start);
-            if (end.DayNumber - start.DayNumber != 6) end = start.AddDays(6);
-
+            var snapshot = EnsureSnapshot();
             var deptName = string.IsNullOrWhiteSpace(ActiveDepartmentNameForExport) ? "Cafe" : ActiveDepartmentNameForExport;
             var companyName = _db.GetSetting("company.name") ?? "LedgrFlow";
-            var output = WeeklyPdfExporter.GetDefaultWeeklyOutputPath(companyName, deptName, start, end);
-            WeeklyPdfExporter.ExportCafe(output, deptName, start, end, Rows.ToList(), Summary ?? CreateSummary()!);
+            var companyLogoPath = _db.GetSetting("company.logo.path") ?? "";
+            var output = WeeklyPdfExporter.GetDefaultWeeklyOutputPath(companyName, deptName, snapshot.Start, snapshot.End);
+            WeeklyPdfExporter.ExportCafe(output, companyName, companyLogoPath, deptName, snapshot.Start, snapshot.End, snapshot.DayRows, Summary ?? BuildSummary(loadMomoChargesText: true));
             ExportMessage = $"Saved PDF: {output}";
             ConfirmDialogService.ShowInfo("Export complete", output);
         }
@@ -435,4 +476,13 @@ public sealed class CafeWeeklyTableViewModel : NotifyBase
     }
 
     public string ActiveDepartmentNameForExport { get; set; } = "Cafe";
+
+    private sealed record CafeWeekSnapshot(
+        DateOnly Start,
+        DateOnly End,
+        IReadOnlyList<CafeMonthlyRow> DayRows,
+        CafeMonthlyRow? TotalRow,
+        IReadOnlyList<CafeDayTotals> DailyTotals,
+        IReadOnlyList<DayAdjustment> DayAdjustments,
+        IReadOnlyList<ShiftEntry> Entries);
 }

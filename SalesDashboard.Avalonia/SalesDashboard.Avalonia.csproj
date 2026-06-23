@@ -2,12 +2,19 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net6.0</TargetFramework>
+    <RuntimeIdentifiers>win-x64;linux-x64</RuntimeIdentifiers>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <UseAppHost>true</UseAppHost>
     <AssemblyName>LedgrFlow</AssemblyName>
     <ApplicationIcon>Assets\\app.ico</ApplicationIcon>
+    <!-- Workaround: .NET SDK 6.0.400 restore graph sometimes fails on Linux when this flag is true,
+         causing `dotnet restore/publish` to exit 1 with no diagnostics. -->
+    <RestoreUseSkipNonexistentTargets>false</RestoreUseSkipNonexistentTargets>
+    <!-- Workaround: Parallel project-reference evaluation sometimes returns a non-zero exit code under Linux,
+         which breaks `dotnet publish` even though compilation succeeds. -->
+    <BuildInParallel>false</BuildInParallel>
   </PropertyGroup>
 
   <ItemGroup>

@@ -216,6 +216,9 @@ public sealed class CafeAmPmViewModel : NotifyBase
             Bpr = ParseMoneyNullable(bprRaw),
             Delivery = ParseMoney(deliveryRaw),
             Deposits = ParseMoney(depositsRaw),
+            // Inhouse is managed through the daily adjustment path so the weekly report does not
+            // double-count the same money from both shift entries and day adjustments.
+            Inhouse = 0m,
             Coffee = 0m,
         };
 

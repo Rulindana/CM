@@ -30,6 +30,11 @@ public sealed class CustomProgressViewModel : NotifyBase
     {
         _db = db;
         Points = new ObservableCollection<CustomProgressPoint>();
+        Points.CollectionChanged += (_, _) =>
+        {
+            RaisePropertyChanged(nameof(Labels));
+            RaisePropertyChanged(nameof(Values));
+        };
         RefreshCommand = new SimpleCommand(Refresh);
     }
 
@@ -114,4 +119,3 @@ public sealed class CustomProgressViewModel : NotifyBase
         };
     }
 }
-

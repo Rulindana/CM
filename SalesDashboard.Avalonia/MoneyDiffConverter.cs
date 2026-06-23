@@ -10,7 +10,7 @@ public sealed class MoneyDiffConverter : IMultiValueConverter
         if (values.Count < 2) return "0";
         var a = Parse(values[0]);
         var b = Parse(values[1]);
-        return (a - b).ToString("n0", culture);
+        return (a - b).ToString("n2", culture);
     }
 
     private static decimal Parse(object? v)

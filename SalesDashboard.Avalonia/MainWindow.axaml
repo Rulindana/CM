@@ -15,11 +15,103 @@
     <vm:MoneySumConverter x:Key="MoneySum"/>
     <vm:MoneyMissingConverter x:Key="MoneyMissing"/>
     <vm:BoolNotConverter x:Key="BoolNot"/>
+    <vm:EnumEqualsConverter x:Key="EnumEquals"/>
+    <vm:IntEqualsConverter x:Key="IntEquals"/>
+    <vm:BusinessCategoryOptionConverter x:Key="BusinessCategoryOptionConverter"/>
+    <vm:LineChartPointsConverter x:Key="LineChartPoints"/>
   </Window.Resources>
-			  <Window.Styles>
-			    <!-- Hide the top-level TabControl header strip; keep content rendering. -->
+				  <Window.Styles>
+				    <!-- Hide report TabControl headers (Daily..Inhouse) while keeping selected content rendering. -->
+				    <Style Selector="TabControl#BakeryReportsTabs">
+				      <Setter Property="Template">
+				        <ControlTemplate>
+				          <Grid RowDefinitions="0,*">
+				            <ItemsPresenter Name="PART_ItemsPresenter"
+				                            IsVisible="False"
+				                            Height="0"
+				                            MaxHeight="0"
+				                            Opacity="0"
+				                            Margin="0"
+				                            IsHitTestVisible="False"/>
+				            <ContentPresenter Grid.Row="1"
+				                              Name="PART_SelectedContentHost"
+				                              Content="{TemplateBinding SelectedContent}"
+				                              ContentTemplate="{TemplateBinding SelectedContentTemplate}"
+				                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+				                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
+				          </Grid>
+				        </ControlTemplate>
+				      </Setter>
+				    </Style>
+				    <Style Selector="TabControl#CafeReportsTabs">
+				      <Setter Property="Template">
+				        <ControlTemplate>
+				          <Grid RowDefinitions="0,*">
+				            <ItemsPresenter Name="PART_ItemsPresenter"
+				                            IsVisible="False"
+				                            Height="0"
+				                            MaxHeight="0"
+				                            Opacity="0"
+				                            Margin="0"
+				                            IsHitTestVisible="False"/>
+				            <ContentPresenter Grid.Row="1"
+				                              Name="PART_SelectedContentHost"
+				                              Content="{TemplateBinding SelectedContent}"
+				                              ContentTemplate="{TemplateBinding SelectedContentTemplate}"
+				                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+				                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
+				          </Grid>
+				        </ControlTemplate>
+				      </Setter>
+				    </Style>
+				    <!-- Hide the top-level TabControl header strip; keep content rendering. -->
 			    <Style Selector="TabControl#MainTabs TabStrip">
 			      <Setter Property="IsVisible" Value="False"/>
+			    </Style>
+			    <Style Selector="TabControl#MainTabs">
+			      <Setter Property="Template">
+			        <ControlTemplate>
+			          <Grid RowDefinitions="0,*">
+			            <ItemsPresenter Name="PART_ItemsPresenter"
+			                            IsVisible="False"
+			                            Height="0"
+			                            MaxHeight="0"
+			                            Opacity="0"
+			                            Margin="0"
+			                            IsHitTestVisible="False"/>
+			            <ContentPresenter Grid.Row="1"
+			                              Name="PART_SelectedContentHost"
+			                              Content="{TemplateBinding SelectedContent}"
+			                              ContentTemplate="{TemplateBinding SelectedContentTemplate}"
+			                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+			                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
+			          </Grid>
+			        </ControlTemplate>
+			      </Setter>
+			    </Style>
+			    <Style Selector="TabControl#MainTabs /template/ TabStrip">
+			      <Setter Property="IsVisible" Value="False"/>
+			      <Setter Property="Height" Value="0"/>
+			      <Setter Property="MaxHeight" Value="0"/>
+			      <Setter Property="Opacity" Value="0"/>
+			      <Setter Property="IsHitTestVisible" Value="False"/>
+			      <Setter Property="Margin" Value="0"/>
+			    </Style>
+			    <Style Selector="TabControl#MainTabs TabStripItem">
+			      <Setter Property="IsVisible" Value="False"/>
+			      <Setter Property="Height" Value="0"/>
+			      <Setter Property="MaxHeight" Value="0"/>
+			      <Setter Property="Opacity" Value="0"/>
+			      <Setter Property="IsHitTestVisible" Value="False"/>
+			      <Setter Property="Margin" Value="0"/>
+			    </Style>
+			    <Style Selector="TabControl#MainTabs /template/ TabStripItem">
+			      <Setter Property="IsVisible" Value="False"/>
+			      <Setter Property="Height" Value="0"/>
+			      <Setter Property="MaxHeight" Value="0"/>
+			      <Setter Property="Opacity" Value="0"/>
+			      <Setter Property="IsHitTestVisible" Value="False"/>
+			      <Setter Property="Margin" Value="0"/>
 			    </Style>
 			    <Style Selector="TabControl#BakeryModuleTabs TabStrip">
 			      <Setter Property="IsVisible" Value="False"/>
@@ -78,6 +170,126 @@
 		      <Setter Property="IsHitTestVisible" Value="False"/>
 		      <Setter Property="Margin" Value="0"/>
 		    </Style>
+			    <Style Selector="TabControl#BakeryReportsTabs TabStrip">
+			      <Setter Property="IsVisible" Value="False"/>
+			      <Setter Property="Height" Value="0"/>
+			      <Setter Property="MaxHeight" Value="0"/>
+			      <Setter Property="Opacity" Value="0"/>
+			      <Setter Property="IsHitTestVisible" Value="False"/>
+			      <Setter Property="Margin" Value="0"/>
+			    </Style>
+			    <Style Selector="TabControl#BakeryReportsTabs > TabStrip">
+			      <Setter Property="IsVisible" Value="False"/>
+			      <Setter Property="Height" Value="0"/>
+			      <Setter Property="MaxHeight" Value="0"/>
+			      <Setter Property="Opacity" Value="0"/>
+			      <Setter Property="IsHitTestVisible" Value="False"/>
+			      <Setter Property="Margin" Value="0"/>
+			    </Style>
+			    <Style Selector="TabControl#BakeryReportsTabs /template/ TabStrip">
+			      <Setter Property="IsVisible" Value="False"/>
+			      <Setter Property="Height" Value="0"/>
+			      <Setter Property="MaxHeight" Value="0"/>
+			      <Setter Property="Opacity" Value="0"/>
+			      <Setter Property="IsHitTestVisible" Value="False"/>
+			      <Setter Property="Margin" Value="0"/>
+			    </Style>
+			    <Style Selector="TabControl#BakeryReportsTabs TabStripItem">
+			      <Setter Property="IsVisible" Value="False"/>
+			      <Setter Property="Height" Value="0"/>
+			      <Setter Property="MaxHeight" Value="0"/>
+			      <Setter Property="Opacity" Value="0"/>
+			      <Setter Property="IsHitTestVisible" Value="False"/>
+			      <Setter Property="Margin" Value="0"/>
+			    </Style>
+			    <Style Selector="TabControl#BakeryReportsTabs /template/ TabStripItem">
+			      <Setter Property="IsVisible" Value="False"/>
+			      <Setter Property="Height" Value="0"/>
+			      <Setter Property="MaxHeight" Value="0"/>
+			      <Setter Property="Opacity" Value="0"/>
+			      <Setter Property="IsHitTestVisible" Value="False"/>
+			      <Setter Property="Margin" Value="0"/>
+			    </Style>
+			    <Style Selector="TabControl#CafeReportsTabs TabStrip">
+			      <Setter Property="IsVisible" Value="False"/>
+			      <Setter Property="Height" Value="0"/>
+			      <Setter Property="MaxHeight" Value="0"/>
+			      <Setter Property="Opacity" Value="0"/>
+			      <Setter Property="IsHitTestVisible" Value="False"/>
+			      <Setter Property="Margin" Value="0"/>
+			    </Style>
+			    <Style Selector="TabControl#CafeReportsTabs > TabStrip">
+			      <Setter Property="IsVisible" Value="False"/>
+			      <Setter Property="Height" Value="0"/>
+			      <Setter Property="MaxHeight" Value="0"/>
+			      <Setter Property="Opacity" Value="0"/>
+			      <Setter Property="IsHitTestVisible" Value="False"/>
+			      <Setter Property="Margin" Value="0"/>
+			    </Style>
+			    <Style Selector="TabControl#CafeReportsTabs /template/ TabStrip">
+			      <Setter Property="IsVisible" Value="False"/>
+			      <Setter Property="Height" Value="0"/>
+			      <Setter Property="MaxHeight" Value="0"/>
+			      <Setter Property="Opacity" Value="0"/>
+			      <Setter Property="IsHitTestVisible" Value="False"/>
+			      <Setter Property="Margin" Value="0"/>
+			    </Style>
+			    <Style Selector="TabControl#CafeReportsTabs TabStripItem">
+			      <Setter Property="IsVisible" Value="False"/>
+			      <Setter Property="Height" Value="0"/>
+			      <Setter Property="MaxHeight" Value="0"/>
+			      <Setter Property="Opacity" Value="0"/>
+			      <Setter Property="IsHitTestVisible" Value="False"/>
+			      <Setter Property="Margin" Value="0"/>
+			    </Style>
+			    <Style Selector="TabControl#CafeReportsTabs /template/ TabStripItem">
+			      <Setter Property="IsVisible" Value="False"/>
+			      <Setter Property="Height" Value="0"/>
+			      <Setter Property="MaxHeight" Value="0"/>
+			      <Setter Property="Opacity" Value="0"/>
+			      <Setter Property="IsHitTestVisible" Value="False"/>
+			      <Setter Property="Margin" Value="0"/>
+			    </Style>
+			    <Style Selector="TabControl#CustomReportsTabs TabStrip">
+			      <Setter Property="IsVisible" Value="False"/>
+			      <Setter Property="Height" Value="0"/>
+			      <Setter Property="MaxHeight" Value="0"/>
+			      <Setter Property="Opacity" Value="0"/>
+			      <Setter Property="IsHitTestVisible" Value="False"/>
+			      <Setter Property="Margin" Value="0"/>
+			    </Style>
+			    <Style Selector="TabControl#CustomReportsTabs > TabStrip">
+			      <Setter Property="IsVisible" Value="False"/>
+			      <Setter Property="Height" Value="0"/>
+			      <Setter Property="MaxHeight" Value="0"/>
+			      <Setter Property="Opacity" Value="0"/>
+			      <Setter Property="IsHitTestVisible" Value="False"/>
+			      <Setter Property="Margin" Value="0"/>
+			    </Style>
+			    <Style Selector="TabControl#CustomReportsTabs /template/ TabStrip">
+			      <Setter Property="IsVisible" Value="False"/>
+			      <Setter Property="Height" Value="0"/>
+			      <Setter Property="MaxHeight" Value="0"/>
+			      <Setter Property="Opacity" Value="0"/>
+			      <Setter Property="IsHitTestVisible" Value="False"/>
+			      <Setter Property="Margin" Value="0"/>
+			    </Style>
+			    <Style Selector="TabControl#CustomReportsTabs TabStripItem">
+			      <Setter Property="IsVisible" Value="False"/>
+			      <Setter Property="Height" Value="0"/>
+			      <Setter Property="MaxHeight" Value="0"/>
+			      <Setter Property="Opacity" Value="0"/>
+			      <Setter Property="IsHitTestVisible" Value="False"/>
+			      <Setter Property="Margin" Value="0"/>
+			    </Style>
+			    <Style Selector="TabControl#CustomReportsTabs /template/ TabStripItem">
+			      <Setter Property="IsVisible" Value="False"/>
+			      <Setter Property="Height" Value="0"/>
+			      <Setter Property="MaxHeight" Value="0"/>
+			      <Setter Property="Opacity" Value="0"/>
+			      <Setter Property="IsHitTestVisible" Value="False"/>
+			      <Setter Property="Margin" Value="0"/>
+			    </Style>
 			    <Style Selector="TabControl#CustomModuleTabs TabStrip">
 			      <Setter Property="IsVisible" Value="False"/>
 			      <Setter Property="Height" Value="0"/>
@@ -108,54 +320,88 @@
                       Spacing="10"
                       HorizontalAlignment="Center"
                       VerticalAlignment="Center">
-            <Image Source="avares://LedgrFlow/Assets/logo.png"
+            <Image Source="{Binding HeaderLogo}"
                    Height="26"
                    Stretch="Uniform"/>
-            <TextBlock Classes="h1" Text="LedgrFlow" VerticalAlignment="Center"/>
+            <TextBlock Classes="h1" Text="{Binding HeaderTitle}" VerticalAlignment="Center"/>
           </StackPanel>
-	          <Button Grid.Row="0" Grid.Column="1"
-	                  HorizontalAlignment="Right"
-	                  VerticalAlignment="Center"
-	                  IsVisible="{Binding IsSignedIn}">
-	            <StackPanel Orientation="Horizontal" Spacing="6">
-	              <TextBlock Text="⚙" FontSize="14" VerticalAlignment="Center"/>
-	              <TextBlock Text="Settings"/>
-	            </StackPanel>
-	            <Button.Flyout>
-	              <Flyout Placement="BottomEdgeAlignedRight">
-	                <StackPanel Spacing="6" MinWidth="220" HorizontalAlignment="Center">
-                  <Button Command="{Binding GoConfigCommand}"
-                          ToolTip.Tip="Departments (Config)"
-                          Width="40"
-                          Height="40"
-                          HorizontalContentAlignment="Center"
-                          VerticalContentAlignment="Center"
-                          HorizontalAlignment="Center">
-                    <TextBlock Text="⌂" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                  </Button>
-                  <Button Command="{Binding GoSetupCommand}"
-                          ToolTip.Tip="Passwords (Setup)"
-                          Width="40"
-                          Height="40"
-                          HorizontalContentAlignment="Center"
-                          VerticalContentAlignment="Center"
-                          HorizontalAlignment="Center">
-                    <TextBlock Text="🔒" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                  </Button>
-                </StackPanel>
-              </Flyout>
-	            </Button.Flyout>
-          </Button>
       </Grid>
     </Border>
 
     <Border Grid.Row="1" Margin="0,12,0,0" CornerRadius="12" Background="#0F1722" BorderBrush="#243044" BorderThickness="1" Padding="12">
-      <Grid ColumnDefinitions="*">
-        <Border IsVisible="{Binding IsOnDashboardTab}"
-                Height="44"
-                VerticalAlignment="Top"
-                Background="#0F1722"
-                ZIndex="10"/>
+      <Grid ColumnDefinitions="Auto,*">
+        <!-- Left hover sidebar -->
+        <Border Grid.Column="0"
+                Width="155"
+                IsVisible="{Binding ShowHome, Converter={StaticResource BoolNot}}"
+                Background="#0B1220"
+                BorderBrush="#243044"
+                BorderThickness="0,0,1,0">
+          <Grid ColumnDefinitions="Auto,*">
+            <!-- Hot zone / edge -->
+            <Border Width="10" Background="Transparent"/>
+
+            <StackPanel Grid.Column="1"
+                        Spacing="10"
+                        Margin="10,10,10,10">
+              <TextBlock Text="Menu" Classes="muted"/>
+
+              <Button Command="{Binding NavigateDataEntryCommand}"
+                      Classes="primary"
+                      Classes.sidebar-selected="{Binding IsDataEntrySidebarActive}"
+                      Content="Data Entry"/>
+
+              <Button Command="{Binding NavigateReportTabCommand}"
+                      CommandParameter="0"
+                      Content="Reports"
+                      Classes="primary"
+                      Classes.sidebar-selected="{Binding IsReportsSidebarActive}"/>
+
+              <StackPanel Spacing="6"
+                          IsVisible="{Binding SelectedSidebarSection, Converter={StaticResource EnumEquals}, ConverterParameter=Reports}">
+                <Button Command="{Binding NavigateReportTabCommand}" CommandParameter="0" Content="Daily"/>
+                <Button Command="{Binding NavigateReportTabCommand}" CommandParameter="1" Content="Weekly"/>
+                <Button Command="{Binding NavigateReportTabCommand}" CommandParameter="2" Content="Monthly"/>
+                <Button Command="{Binding NavigateReportTabCommand}" CommandParameter="3" Content="Year"/>
+                <Button Command="{Binding NavigateReportTabCommand}" CommandParameter="4" Content="Income &amp; Expenses"/>
+              </StackPanel>
+
+              <Button Command="{Binding NavigateUserDataCommand}"
+                      Content="User Data"
+                      Classes="primary"
+                      Classes.sidebar-selected="{Binding IsUserDataSidebarActive}"/>
+
+              <StackPanel Spacing="6"
+                          IsVisible="{Binding SelectedSidebarSection, Converter={StaticResource EnumEquals}, ConverterParameter=UserData}">
+                <Button Command="{Binding NavigateUserDataTabCommand}" CommandParameter="5" Content="Suppliers"/>
+                <Button Command="{Binding NavigateUserDataTabCommand}" CommandParameter="6" Content="Banks"/>
+                <Button Command="{Binding NavigateUserDataTabCommand}" CommandParameter="7" Content="Partners"/>
+                <Button Command="{Binding NavigateUserDataTabCommand}" CommandParameter="8" Content="Inhouse"/>
+                <Button Command="{Binding SelectExtraCommand}" Content="Extra"/>
+              </StackPanel>
+
+              <Button Command="{Binding NavigateExportCommand}"
+                      Content="Export"
+                      Classes="primary"
+                      Classes.sidebar-selected="{Binding IsExportSidebarActive}"/>
+
+              <Button Command="{Binding NavigateSettingsCommand}"
+                      CommandParameter="1"
+                      Content="Settings"
+                      Classes="primary"
+                      Classes.sidebar-selected="{Binding IsSettingsSidebarActive}"/>
+
+              <StackPanel Spacing="6"
+                          IsVisible="{Binding SelectedSidebarSection, Converter={StaticResource EnumEquals}, ConverterParameter=Settings}">
+                <Button Command="{Binding NavigateSettingsCommand}" CommandParameter="0" Content="Passwords (Setup)"/>
+                <Button Command="{Binding NavigateSettingsCommand}" CommandParameter="1" Content="Departments (Config)"/>
+                <Button Command="{Binding NavigateSettingsCommand}" CommandParameter="2" Content="Backup / Restore"/>
+              </StackPanel>
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <Grid Grid.Column="1" ColumnDefinitions="*">
 	        <TabControl x:Name="MainTabs" SelectedIndex="{Binding SelectedMainTabIndex}">
 	      <TabItem Header="Login">
 	        <Grid ColumnDefinitions="2*,3*" RowDefinitions="*">
@@ -181,27 +427,50 @@
 	      </TabItem>
 
 	      <TabItem Header="Setup" IsVisible="{Binding IsSignedIn}">
+	        <ScrollViewer>
 	        <StackPanel Spacing="10" MaxWidth="520">
 	          <TextBlock Classes="muted" Text="Company Name"/>
-	          <TextBox Text="{Binding Setup.CompanyName}"/>
+	          <TextBox Text="{Binding Setup.CompanyName}" IsReadOnly="{Binding Setup.IsLocked}"/>
+	          <TextBlock Classes="muted" Margin="0,8,0,0" Text="Company Logo"/>
+	          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBox Width="360" Watermark="Logo file path…" Text="{Binding Setup.CompanyLogoPath}" IsReadOnly="{Binding Setup.IsLocked}"/>
+            <Button Command="{Binding Setup.ChooseLogoCommand}" IsEnabled="{Binding Setup.IsLocked, Converter={StaticResource BoolNot}}">Browse</Button>
+	          </StackPanel>
+	          <TextBlock Classes="muted" Margin="0,8,0,0" Text="Business Category"/>
+	          <ComboBox ItemsSource="{Binding Setup.Categories}"
+	                    SelectedItem="{Binding Setup.SelectedCategory}"
+	                    DisplayMemberBinding="{Binding DisplayName}"
+	                    IsEnabled="{Binding Setup.IsLocked, Converter={StaticResource BoolNot}}"/>
 
 	          <TextBlock Classes="muted" Margin="0,8,0,0" Text="Create Department (first time)"/>
 	          <StackPanel Orientation="Horizontal" Spacing="10">
-	            <TextBox Width="260" Watermark="Department name…" Text="{Binding Setup.NewDepartmentName}"/>
-	            <Button Classes="primary" Command="{Binding Setup.CreateDepartmentCommand}">Create</Button>
+            <TextBox Width="260" Watermark="Department name…" Text="{Binding Setup.NewDepartmentName}" IsReadOnly="{Binding Setup.IsLocked}"/>
+            <Button Classes="primary" Command="{Binding Setup.CreateDepartmentCommand}" IsEnabled="{Binding Setup.IsLocked, Converter={StaticResource BoolNot}}">Create</Button>
 	          </StackPanel>
 
-	          <TextBlock Classes="muted" Text="Set/Change Head Accountant Password (user: head)"/>
-	          <TextBox PasswordChar="●" Text="{Binding Setup.HeadPassword}"/>
+          <TextBlock Classes="muted" Text="Change Head Accountant Username (current: head)"/>
+          <TextBox Watermark="New username for head account" Text="{Binding Setup.HeadUsername}" IsReadOnly="{Binding Setup.IsLocked}"/>
 
-          <TextBlock Classes="muted" Text="Set/Change Manager Password (user: manager)"/>
-          <TextBox PasswordChar="●" Text="{Binding Setup.CeoPassword}"/>
+	          <TextBlock Classes="muted" Text="Set/Change Head Accountant Password"/>
+	          <TextBox PasswordChar="●" Text="{Binding Setup.HeadPassword}" IsReadOnly="{Binding Setup.IsLocked}"/>
 
-          <Button Classes="primary" HorizontalAlignment="Left" Command="{Binding Setup.SaveCommand}" ToolTip.Tip="Save">
-            <TextBlock Text="💾" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-          </Button>
+          <TextBlock Classes="muted" Text="Change Manager Username (current: manager)"/>
+          <TextBox Watermark="New username for manager account" Text="{Binding Setup.ManagerUsername}" IsReadOnly="{Binding Setup.IsLocked}"/>
+
+          <TextBlock Classes="muted" Text="Set/Change Manager Password"/>
+          <TextBox PasswordChar="●" Text="{Binding Setup.CeoPassword}" IsReadOnly="{Binding Setup.IsLocked}"/>
+
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Classes="primary" HorizontalAlignment="Left" Command="{Binding Setup.SaveCommand}" ToolTip.Tip="Save" IsEnabled="{Binding Setup.IsLocked, Converter={StaticResource BoolNot}}">
+              <TextBlock Text="💾" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+            </Button>
+            <Button HorizontalAlignment="Left" Command="{Binding Setup.UnlockCommand}" ToolTip.Tip="Unlock for editing" IsVisible="{Binding Setup.IsLocked}">
+              <TextBlock Text="🔓" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+            </Button>
+          </StackPanel>
           <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding Setup.Message}"/>
         </StackPanel>
+        </ScrollViewer>
       </TabItem>
 
 	      <TabItem Header="Config" IsVisible="{Binding IsSignedIn}">
@@ -209,7 +478,57 @@
 	          <StackPanel Spacing="14" HorizontalAlignment="Stretch">
             <TextBlock Classes="muted" Text="{Binding Config.Message}"/>
 
-            <Grid ColumnDefinitions="*" RowDefinitions="Auto">
+            <StackPanel Spacing="14">
+              <Border CornerRadius="10" Background="#0B1220" BorderBrush="#243044" BorderThickness="1" Padding="12" Margin="0,0,0,14">
+                <StackPanel Spacing="10">
+                  <TextBlock FontWeight="SemiBold" Text="Companies"/>
+                  <TextBlock Classes="muted" Text="{Binding Companies.CurrentCompanyText}"/>
+                  <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBox Width="220" Watermark="Company name…" Text="{Binding Companies.NewCompanyName}" IsReadOnly="{Binding Companies.IsLocked}"/>
+                    <ComboBox Width="220"
+                              ItemsSource="{Binding Companies.Categories}"
+                              SelectedItem="{Binding Companies.SelectedCategory}"
+                              DisplayMemberBinding="{Binding DisplayName}"
+                              IsEnabled="{Binding Companies.IsLocked, Converter={StaticResource BoolNot}}"/>
+                    <TextBox Width="160" Watermark="Head password" PasswordChar="●" Text="{Binding Companies.HeadPassword}" IsReadOnly="{Binding Companies.IsLocked}"/>
+                    <TextBox Width="160" Watermark="Manager password" PasswordChar="●" Text="{Binding Companies.ManagerPassword}" IsReadOnly="{Binding Companies.IsLocked}"/>
+                    <Button Classes="primary" Content="Create" Command="{Binding Companies.CreateCompanyCommand}" IsEnabled="{Binding Companies.IsLocked, Converter={StaticResource BoolNot}}"/>
+                    <Button Content="Unlock" Command="{Binding Companies.UnlockCommand}" IsVisible="{Binding Companies.IsLocked}"/>
+                    <Button Classes="primary" Content="Switch Company" Command="{Binding Companies.SwitchCompanyCommand}"/>
+                    <Button Content="Save Changes" Command="{Binding Companies.SaveChangesCommand}" IsEnabled="{Binding Companies.IsLocked, Converter={StaticResource BoolNot}}"/>
+                    <Button Content="Refresh" Command="{Binding Companies.RefreshCommand}"/>
+                  </StackPanel>
+                  <DataGrid ItemsSource="{Binding Companies.Companies}"
+                            SelectedItem="{Binding Companies.SelectedCompany}"
+                            AutoGenerateColumns="False"
+                            Height="200"
+                            HeadersVisibility="All"
+                            IsReadOnly="{Binding Companies.IsLocked}"
+                            GridLinesVisibility="All"
+                            Foreground="#E7EDF6">
+                    <DataGrid.Columns>
+                      <DataGridTextColumn Header="Name" Binding="{Binding Name, Mode=TwoWay}" Width="*"/>
+                      <DataGridTemplateColumn Header="Category" Width="220">
+                        <DataGridTemplateColumn.CellTemplate>
+                          <DataTemplate>
+                            <TextBlock Text="{Binding Category, Converter={StaticResource BusinessCategoryOptionConverter}}"/>
+                          </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                        <DataGridTemplateColumn.CellEditingTemplate>
+                          <DataTemplate>
+                            <ComboBox ItemsSource="{Binding DataContext.Companies.Categories, RelativeSource={RelativeSource AncestorType=Window}}"
+                                      SelectedItem="{Binding Category, Mode=TwoWay, Converter={StaticResource BusinessCategoryOptionConverter}}"
+                                      DisplayMemberBinding="{Binding DisplayName}"/>
+                          </DataTemplate>
+                        </DataGridTemplateColumn.CellEditingTemplate>
+                      </DataGridTemplateColumn>
+                      <DataGridTextColumn Header="Database" Binding="{Binding DbPath}" IsReadOnly="True" Width="2*"/>
+                    </DataGrid.Columns>
+                  </DataGrid>
+                  <TextBlock Classes="muted" Text="{Binding Companies.Message}"/>
+                </StackPanel>
+              </Border>
+
               <Border CornerRadius="10" Background="#0B1220" BorderBrush="#243044" BorderThickness="1" Padding="12">
                 <StackPanel Spacing="10">
                   <StackPanel Orientation="Horizontal" Spacing="10">
@@ -238,98 +557,83 @@
 	                  <StackPanel Orientation="Horizontal" Spacing="14">
 	                    <StackPanel Spacing="6" VerticalAlignment="Bottom">
 	                      <TextBlock Classes="muted" Text="Shift Mode"/>
+	                      <TextBlock Classes="muted" Text="{Binding Config.BusinessCategoryText}"/>
 	                      <RadioButton GroupName="ShiftMode" Content="Full Day (1 shift)" IsChecked="{Binding Config.IsFullDay, Mode=TwoWay}"/>
-	                      <RadioButton GroupName="ShiftMode" Content="AM + PM (2 shifts)" IsChecked="{Binding Config.IsTwoShifts, Mode=TwoWay}"/>
+	                      <RadioButton GroupName="ShiftMode" Content="AM + PM (2 shifts)" IsChecked="{Binding Config.IsTwoShifts, Mode=TwoWay}" IsEnabled="{Binding Config.AllowTwoShifts}"/>
 	                    </StackPanel>
 	                    <Button Classes="primary" Content="Save Shifts" VerticalAlignment="Bottom" Command="{Binding Config.SaveDepartmentShiftsCommand}"/>
 	                  </StackPanel>
 	                </StackPanel>
 	              </Border>
-			            </Grid>
+			            </StackPanel>
 		          </StackPanel>
 		        </ScrollViewer>
 		      </TabItem>
+
+        <TabItem Header="Backup" IsVisible="{Binding IsSignedIn}">
+          <ScrollViewer>
+            <StackPanel Spacing="14" MaxWidth="720">
+              <TextBlock FontSize="22" FontWeight="SemiBold" Text="Backup / Restore"/>
+
+              <Border Background="#0B1220" CornerRadius="10" Padding="12" BorderBrush="#243044" BorderThickness="1">
+                <StackPanel Spacing="10">
+                  <CheckBox IsChecked="{Binding BackupSync.AutoBackupEnabled}" Content="Auto-backup on Save"/>
+
+                  <StackPanel Spacing="6">
+                    <TextBlock Classes="muted" Text="Backup folder"/>
+                    <TextBlock Text="{Binding BackupSync.BackupFolder}" TextWrapping="Wrap" Opacity="0.9"/>
+                  </StackPanel>
+
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Command="{Binding BackupSync.ChooseBackupFolderCommand}" Content="Choose Folder…"/>
+                    <Button Command="{Binding BackupSync.EnableCloudBackupCommand}" Content="Enable Cloud Backup"/>
+                    <Button Command="{Binding BackupSync.DisableCloudBackupCommand}" Content="Disable"/>
+                  </StackPanel>
+
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="primary" Command="{Binding BackupSync.BackupNowCommand}" Content="Backup Now"/>
+                    <Button Command="{Binding BackupSync.RestoreLatestCommand}" Content="Restore Latest"/>
+                  </StackPanel>
+
+                  <TextBlock Text="{Binding BackupSync.Status}" TextWrapping="Wrap" FontSize="12" Opacity="0.9"/>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
 
       <TabItem Header="Dashboard" IsVisible="{Binding IsSignedIn}" IsEnabled="{Binding CanEnterDashboard}">
           <Grid RowDefinitions="Auto,*">
             <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Top">
               <Button Grid.Column="0" Content="← Back" Command="{Binding BackCommand}" />
 
-              <StackPanel Grid.Column="2"
-                          Orientation="Vertical"
-                          HorizontalAlignment="Right"
-                          VerticalAlignment="Top"
-                          Spacing="6">
-	                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-		                  <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowBakery}">
-		                    <Button Command="{Binding SetBakeryModuleTabCommand}" CommandParameter="0">
-		                      <StackPanel Orientation="Horizontal" Spacing="6">
-		                        <TextBlock Text="✎" FontSize="14" VerticalAlignment="Center"/>
-		                        <TextBlock Text="Data Entry"/>
-		                      </StackPanel>
-		                    </Button>
-		                    <Button Command="{Binding ShowExportMenuCommand}">
-		                      <StackPanel Orientation="Horizontal" Spacing="6">
-		                        <TextBlock Text="📤" FontSize="14" VerticalAlignment="Center"/>
-		                        <TextBlock Text="Export"/>
-		                      </StackPanel>
-		                    </Button>
-		                    <Button Command="{Binding SetBakeryModuleTabCommand}" CommandParameter="1">
-		                      <StackPanel Orientation="Horizontal" Spacing="6">
-		                        <TextBlock Text="📖" FontSize="14" VerticalAlignment="Center"/>
-		                        <TextBlock Text="Reports"/>
-		                      </StackPanel>
-		                    </Button>
-		                  </StackPanel>
-		                  <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowCafe}">
-		                    <Button Command="{Binding SetCafeModuleTabCommand}" CommandParameter="0">
-		                      <StackPanel Orientation="Horizontal" Spacing="6">
-		                        <TextBlock Text="✎" FontSize="14" VerticalAlignment="Center"/>
-		                        <TextBlock Text="Data Entry"/>
-		                      </StackPanel>
-		                    </Button>
-		                    <Button Command="{Binding ShowExportMenuCommand}">
-		                      <StackPanel Orientation="Horizontal" Spacing="6">
-		                        <TextBlock Text="📤" FontSize="14" VerticalAlignment="Center"/>
-		                        <TextBlock Text="Export"/>
-		                      </StackPanel>
-		                    </Button>
-		                    <Button Command="{Binding SetCafeModuleTabCommand}" CommandParameter="1">
-		                      <StackPanel Orientation="Horizontal" Spacing="6">
-		                        <TextBlock Text="📖" FontSize="14" VerticalAlignment="Center"/>
-		                        <TextBlock Text="Reports"/>
-		                      </StackPanel>
-		                    </Button>
-		                  </StackPanel>
-		                </StackPanel>
-
-	                <Border CornerRadius="10"
-	                        Background="#0F1722"
-	                        BorderBrush="#243044"
-	                        BorderThickness="1"
-	                        Padding="10,8"
-	                        HorizontalAlignment="Right"
-	                        IsVisible="{Binding ShowBakeryDataEntryPane}">
-	                  <StackPanel Spacing="2">
-	                    <TextBlock Text="MISSING" HorizontalAlignment="Right" Foreground="#D18C3B" FontWeight="SemiBold"/>
-	                    <TextBlock FontSize="18"
-	                               FontWeight="SemiBold"
-	                               Foreground="#D18C3B"
-	                               Text="{Binding Bakery.MissingFormatted}"
-	                               HorizontalAlignment="Right"/>
-	                  </StackPanel>
-	                </Border>
-              </StackPanel>
+              <Border Grid.Column="2"
+                      CornerRadius="10"
+                      Background="#0F1722"
+                      BorderBrush="#243044"
+                      BorderThickness="1"
+                      Padding="10,8"
+                      HorizontalAlignment="Right"
+                      IsVisible="{Binding ShowBakeryDataEntryPane}">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="MISSING" HorizontalAlignment="Right" Foreground="#D18C3B" FontWeight="SemiBold"/>
+                  <TextBlock FontSize="18"
+                             FontWeight="SemiBold"
+                             Foreground="#D18C3B"
+                             Text="{Binding Bakery.MissingFormatted}"
+                             HorizontalAlignment="Right"/>
+                </StackPanel>
+              </Border>
             </Grid>
 
 	          <!-- Home selector -->
 	          <StackPanel Grid.Row="1" Spacing="12" IsVisible="{Binding ShowHome}">
             <TextBlock Classes="h1" Text="Select Department"/>
-            <WrapPanel>
-              <ItemsControl ItemsSource="{Binding ExtraDepartments}">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <WrapPanel />
+	            <WrapPanel>
+	              <ItemsControl ItemsSource="{Binding ExtraDepartments}">
+	                <ItemsControl.ItemsPanel>
+	                  <ItemsPanelTemplate>
+	                    <WrapPanel />
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -340,10 +644,10 @@
                             Content="{Binding Name}"
                             Command="{Binding $parent[Window].DataContext.SelectDepartmentCommand}"
                             CommandParameter="{Binding}"/>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </WrapPanel>
+	                  </DataTemplate>
+	                </ItemsControl.ItemTemplate>
+	              </ItemsControl>
+				                    </WrapPanel>
             <Border Margin="0,10,0,0" CornerRadius="10" Background="#0B1220" BorderBrush="#243044" BorderThickness="1" Padding="12">
               <StackPanel Spacing="10">
                 <TextBlock FontWeight="SemiBold" Text="Progress"/>
@@ -419,15 +723,34 @@
 	                      <TextBlock Grid.Row="0" Grid.Column="5" FontWeight="SemiBold" Text="TOTAL"/>
 
                       <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Classes="muted" Margin="0,6,0,12" Text="Sales"/>
-		                      <TextBox x:Name="BakerySalesAm" Grid.Row="1" Grid.Column="1" Margin="0,6,0,12" Text="{Binding Bakery.AmSales}" IsReadOnly="{Binding Bakery.IsLocked}"/>
-		                      <TextBox x:Name="BakerySalesPm" Grid.Row="1" Grid.Column="3" Margin="0,6,0,12" Text="{Binding Bakery.PmSales}" IsVisible="{Binding HasSecondShift}" IsReadOnly="{Binding Bakery.IsLocked}"/>
+                      <Grid Grid.Row="1" Grid.Column="1" Margin="0,6,0,12" RowDefinitions="Auto,Auto">
+                        <TextBox x:Name="BakeryStartAmountAm"
+                                 Margin="0,0,0,6"
+                                 Watermark="Start Amount"
+                                 Text="{Binding Bakery.AmStartAmount}"
+                                 IsReadOnly="{Binding Bakery.IsLocked}"/>
+                        <TextBox x:Name="BakerySalesAm"
+                                 Grid.Row="1"
+                                 Watermark="Sales (AM)"
+                                 Text="{Binding Bakery.AmSales}"
+                                 IsReadOnly="{Binding Bakery.IsLocked}"/>
+                      </Grid>
+                      <Grid Grid.Row="1" Grid.Column="3" Margin="0,6,0,12" RowDefinitions="Auto,Auto" IsVisible="{Binding HasSecondShift}">
+                        <TextBox x:Name="BakeryOpeningPm"
+                                 Margin="0,0,0,6"
+                                 Watermark="Opening"
+                                 Text="{Binding Bakery.PmOpeningAmount}"
+                                 IsReadOnly="{Binding Bakery.IsLocked}"/>
+                        <TextBox x:Name="BakerySalesPm"
+                                 Grid.Row="1"
+                                 Watermark="Sales (PM)"
+                                 Text="{Binding Bakery.PmSales}"
+                                 IsReadOnly="{Binding Bakery.IsLocked}"/>
+                      </Grid>
 	                      <Border Grid.Row="1" Grid.Column="5" Margin="0,6,0,12" CornerRadius="8" Background="#0F1722" BorderBrush="#243044" BorderThickness="1" Padding="10,6">
                         <TextBlock VerticalAlignment="Center">
                           <TextBlock.Text>
-                            <MultiBinding Converter="{StaticResource MoneySum}">
-                              <Binding ElementName="BakerySalesAm" Path="Text"/>
-                              <Binding ElementName="BakerySalesPm" Path="Text"/>
-                            </MultiBinding>
+                            <Binding Path="Bakery.TotalSalesComputedFormatted"/>
                           </TextBlock.Text>
                         </TextBlock>
                       </Border>
@@ -536,43 +859,64 @@
                           </Grid>
                         </Border>
                         <Border Grid.Row="7" Grid.Column="5" Margin="0,0,0,12" CornerRadius="8" Background="#0F1722" BorderBrush="#243044" BorderThickness="1" Padding="10,6">
-                          <TextBlock VerticalAlignment="Center" Text="{Binding Bakery.BanksVisaTotal, StringFormat={}{0:n0}}"/>
+                          <TextBlock VerticalAlignment="Center" Text="{Binding Bakery.BanksVisaTotal, StringFormat={}{0:0.##}}"/>
                         </Border>
 
 		                      <!-- Equity and BPR (Bank) removed from data entry -->
 
 	                      <!-- Amafi/Inkoko removed -->
 
-		                      <TextBlock Grid.Row="14" Grid.Column="0" VerticalAlignment="Center" Classes="muted" Margin="0,0,0,12" Text="PARTNERS (Net)"/>
-	                      <TextBox x:Name="BakeryVubaAm" Grid.Row="14" Grid.Column="1" Margin="0,0,0,12" Text="{Binding Bakery.AmVubaVubaNetReceived}" IsReadOnly="{Binding Bakery.IsLocked}"/>
-	                      <TextBox x:Name="BakeryVubaPm" Grid.Row="14" Grid.Column="3" Margin="0,0,0,12" Text="{Binding Bakery.PmVubaVubaNetReceived}" IsVisible="{Binding HasSecondShift}" IsReadOnly="{Binding Bakery.IsLocked}"/>
-		                      <Border Grid.Row="14" Grid.Column="5" Margin="0,0,0,12" CornerRadius="8" Background="#0F1722" BorderBrush="#243044" BorderThickness="1" Padding="10,6">
-	                        <TextBlock VerticalAlignment="Center">
-	                          <TextBlock.Text>
-	                            <MultiBinding Converter="{StaticResource MoneySum}">
-	                              <Binding ElementName="BakeryVubaAm" Path="Text"/>
-	                              <Binding ElementName="BakeryVubaPm" Path="Text"/>
-	                            </MultiBinding>
-	                          </TextBlock.Text>
-	                        </TextBlock>
-	                      </Border>
+			                        <StackPanel Grid.Row="14" Grid.Column="0" Spacing="6" VerticalAlignment="Top" Margin="0,0,0,12">
+			                          <TextBlock Classes="muted" Text="Partners"/>
+			                          <StackPanel Orientation="Horizontal" Spacing="8">
+			                            <ComboBox Width="180"
+			                                      ItemsSource="{Binding Bakery.AvailablePartners}"
+			                                      SelectedItem="{Binding Bakery.SelectedPartnerToAdd}"
+			                                      DisplayMemberBinding="{Binding Name}"
+			                                      IsEnabled="{Binding Bakery.IsLocked, Converter={StaticResource BoolNot}}"/>
+			                            <Button Width="34"
+			                                    ToolTip.Tip="Add selected partner"
+			                                    Command="{Binding Bakery.AddSelectedPartnerCommand}"
+			                                    IsEnabled="{Binding Bakery.IsLocked, Converter={StaticResource BoolNot}}">
+			                              <TextBlock Text="＋" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+			                            </Button>
+			                          </StackPanel>
+			                        </StackPanel>
+			                        <Border Grid.Row="14" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,12" CornerRadius="8" Background="#0F1722" BorderBrush="#243044" BorderThickness="1" Padding="8">
+			                          <Grid RowDefinitions="*" ColumnDefinitions="*,8,140,8,140">
+			                            <ItemsControl Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="5" ItemsSource="{Binding Bakery.PartnerPayments}">
+			                              <ItemsControl.ItemTemplate>
+			                                <DataTemplate>
+			                                  <Border CornerRadius="6" Background="#0F1722" BorderBrush="#243044" BorderThickness="1" Padding="8">
+			                                    <Grid ColumnDefinitions="*,8,140,8,140">
+			                                      <TextBlock Grid.Column="0"
+			                                                 Text="{Binding Partner.Name, TargetNullValue=Select partner above}"
+			                                                 VerticalAlignment="Center"
+			                                                 TextTrimming="CharacterEllipsis"/>
+			                                      <TextBox Grid.Column="2"
+			                                               HorizontalContentAlignment="Center"
+			                                               Watermark="0"
+			                                               Text="{Binding AmAmountText}"
+			                                               IsReadOnly="{Binding $parent[Window].DataContext.Bakery.IsLocked}"/>
+			                                      <TextBox Grid.Column="4"
+			                                               HorizontalContentAlignment="Center"
+			                                               Watermark="0"
+			                                               Text="{Binding PmAmountText}"
+			                                               IsReadOnly="{Binding $parent[Window].DataContext.Bakery.IsLocked}"
+			                                               IsVisible="{Binding $parent[Window].DataContext.HasSecondShift}"/>
+			                                    </Grid>
+			                                  </Border>
+			                                </DataTemplate>
+			                              </ItemsControl.ItemTemplate>
+			                            </ItemsControl>
+			                          </Grid>
+			                        </Border>
+			                        <Border Grid.Row="14" Grid.Column="5" Margin="0,0,0,12" CornerRadius="8" Background="#0F1722" BorderBrush="#243044" BorderThickness="1" Padding="10,6">
+			                          <TextBlock VerticalAlignment="Center" Text="{Binding Bakery.PartnersNetTotal, StringFormat={}{0:0.##}}"/>
+			                        </Border>
 
 		                      <!-- Delivery removed -->
 
-	                        <TextBlock Grid.Row="15" Grid.Column="0" VerticalAlignment="Center" Classes="muted" Margin="0,0,0,12" Text="Extra Income"/>
-	                        <TextBox Grid.Row="15" Grid.Column="1" Margin="0,0,0,12" Text="{Binding Bakery.AmExtraIncome}" IsReadOnly="{Binding Bakery.IsLocked}"/>
-	                        <TextBox Grid.Row="15" Grid.Column="3" Margin="0,0,0,12" Text="{Binding Bakery.PmExtraIncome}" IsVisible="{Binding HasSecondShift}" IsReadOnly="{Binding Bakery.IsLocked}"/>
-	                        <Border Grid.Row="15" Grid.Column="5" Margin="0,0,0,12" CornerRadius="8" Background="#0F1722" BorderBrush="#243044" BorderThickness="1" Padding="10,6">
-	                          <TextBlock VerticalAlignment="Center">
-	                            <TextBlock.Text>
-	                              <MultiBinding Converter="{StaticResource MoneySum}">
-	                                <Binding Path="Bakery.AmExtraIncome"/>
-	                                <Binding Path="Bakery.PmExtraIncome"/>
-	                              </MultiBinding>
-	                            </TextBlock.Text>
-	                          </TextBlock>
-	                        </Border>
-	
 		                        <StackPanel Grid.Row="16" Grid.Column="0" Spacing="6" VerticalAlignment="Top" Margin="0,0,0,12">
 		                          <TextBlock Classes="muted" Text="Inhouse"/>
 		                          <StackPanel Orientation="Horizontal" Spacing="8">
@@ -619,7 +963,7 @@
 		                          </Grid>
 		                        </Border>
 		                        <Border Grid.Row="16" Grid.Column="5" Margin="0,0,0,12" CornerRadius="8" Background="#0F1722" BorderBrush="#243044" BorderThickness="1" Padding="10,6">
-		                          <TextBlock VerticalAlignment="Center" Text="{Binding Bakery.InhouseTotal, StringFormat={}{0:n0}}"/>
+		                          <TextBlock VerticalAlignment="Center" Text="{Binding Bakery.InhouseTotal, StringFormat={}{0:0.##}}"/>
 		                        </Border>
 
                         <!-- Meaning removed from data entry -->
@@ -630,7 +974,25 @@
 	              </Border>
 
 		          <Border Grid.Row="1" IsVisible="{Binding ShowBakeryReportsPane}">
-              <TabControl SelectedIndex="{Binding SelectedBakeryReportsTabIndex}">
+	              <TabControl x:Name="BakeryReportsTabs" SelectedIndex="{Binding SelectedBakeryReportsTabIndex}">
+                <TabControl.Styles>
+                  <Style Selector="TabStrip">
+                    <Setter Property="IsVisible" Value="False"/>
+                    <Setter Property="Height" Value="0"/>
+                    <Setter Property="MaxHeight" Value="0"/>
+                    <Setter Property="Opacity" Value="0"/>
+                    <Setter Property="IsHitTestVisible" Value="False"/>
+                    <Setter Property="Margin" Value="0"/>
+                  </Style>
+                  <Style Selector="TabStripItem">
+                    <Setter Property="IsVisible" Value="False"/>
+                    <Setter Property="Height" Value="0"/>
+                    <Setter Property="MaxHeight" Value="0"/>
+                    <Setter Property="Opacity" Value="0"/>
+                    <Setter Property="IsHitTestVisible" Value="False"/>
+                    <Setter Property="Margin" Value="0"/>
+                  </Style>
+                </TabControl.Styles>
 				                <TabItem Header="Daily">
 				                  <ScrollViewer HorizontalScrollBarVisibility="Auto">
 			                  <StackPanel Spacing="12" HorizontalAlignment="Stretch">
@@ -655,21 +1017,92 @@
 				                        </StackPanel>
 					                      </StackPanel>
 
-					                      <StackPanel Spacing="4" Margin="0,0,12,12">
-					                        <TextBlock Classes="muted" Text="Expenses"/>
-					                        <TextBox Width="140"
-					                                 Watermark="0"
-					                                 Text="{Binding BakeryDailyTable.Expenses, Mode=TwoWay}"
-					                                 IsReadOnly="{Binding BakeryDailyTable.IsLocked}"
-					                                 IsEnabled="{Binding BakeryDailyTable.IsLocked, Converter={StaticResource BoolNot}}"/>
+					                      <StackPanel Spacing="6" Margin="0,0,12,12" MinWidth="360">
+					                        <TextBlock Classes="muted" Text="Expenses (Suppliers)"/>
+					                        <StackPanel Orientation="Horizontal" Spacing="8">
+					                          <ComboBox Width="220"
+					                                    ItemsSource="{Binding BakeryDailyTable.AvailableSuppliers}"
+					                                    SelectedItem="{Binding BakeryDailyTable.SelectedSupplierToAdd}"
+					                                    DisplayMemberBinding="{Binding Name}"
+					                                    IsEnabled="{Binding BakeryDailyTable.IsLocked, Converter={StaticResource BoolNot}}"/>
+					                          <Button Command="{Binding BakeryDailyTable.AddSelectedSupplierExpenseCommand}"
+					                                  ToolTip.Tip="Add supplier"
+					                                  IsEnabled="{Binding BakeryDailyTable.IsLocked, Converter={StaticResource BoolNot}}">
+					                            <TextBlock Text="+" FontSize="18" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+					                          </Button>
+					                      <TextBox Width="120"
+					                                   Watermark="Total"
+					                                   Text="{Binding BakeryDailyTable.ExpensesTotalFormatted}"
+					                                   IsReadOnly="True"/>
+					                        </StackPanel>
+					                        <ItemsControl ItemsSource="{Binding BakeryDailyTable.SupplierExpenses}">
+					                          <ItemsControl.ItemTemplate>
+					                            <DataTemplate>
+					                              <Grid ColumnDefinitions="*,120" Margin="0,2">
+					                                <TextBlock Grid.Column="0" Text="{Binding SupplierName}" Classes="muted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+					                                <TextBox Grid.Column="1"
+					                                         HorizontalContentAlignment="Center"
+					                                         Watermark="0"
+					                                         Text="{Binding AmountText}"
+					                                         IsReadOnly="{Binding $parent[Window].DataContext.BakeryDailyTable.IsLocked}"/>
+					                              </Grid>
+					                            </DataTemplate>
+					                          </ItemsControl.ItemTemplate>
+					                        </ItemsControl>
 					                      </StackPanel>
-					                    </WrapPanel>
+						                      <StackPanel Spacing="6" Margin="0,0,12,12" VerticalAlignment="Top">
+						                        <TextBlock Classes="muted" Text="Charges"/>
+						                        <TextBox Width="120"
+						                                 Watermark="0"
+						                                 Text="{Binding BakeryDailyTable.DepositsMomo}"
+						                                 IsReadOnly="{Binding BakeryDailyTable.IsLocked}"/>
+						                      </StackPanel>
+						                      <StackPanel Spacing="6" Margin="0,0,12,12" MinWidth="440" VerticalAlignment="Top">
+						                        <TextBlock Classes="muted" Text="Extra Income"/>
+						                        <StackPanel Orientation="Horizontal" Spacing="8">
+						                          <ComboBox Width="220"
+						                                    ItemsSource="{Binding BakeryDailyTable.AvailableExtraIncomeSources}"
+						                                    SelectedItem="{Binding BakeryDailyTable.SelectedExtraIncomeSourceToAdd}"
+						                                    DisplayMemberBinding="{Binding Name}"
+						                                    IsEnabled="{Binding BakeryDailyTable.IsLocked, Converter={StaticResource BoolNot}}"/>
+						                          <Button Width="34"
+						                                  ToolTip.Tip="Add selected source"
+						                                  Command="{Binding BakeryDailyTable.AddSelectedExtraIncomeCommand}"
+						                                  IsEnabled="{Binding BakeryDailyTable.IsLocked, Converter={StaticResource BoolNot}}">
+						                            <TextBlock Text="+" FontSize="18" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+						                          </Button>
+						                          <TextBox Width="120"
+						                                   Watermark="Total"
+						                                   Text="{Binding BakeryDailyTable.ExtraIncomeTotalFormatted}"
+						                                   IsReadOnly="True"/>
+						                        </StackPanel>
+						                        <ItemsControl ItemsSource="{Binding BakeryDailyTable.ExtraIncomeItems}">
+						                          <ItemsControl.ItemTemplate>
+						                            <DataTemplate>
+						                              <Border CornerRadius="6" Background="#0F1722" BorderBrush="#243044" BorderThickness="1" Padding="8" Margin="0,0,0,6">
+						                                <Grid ColumnDefinitions="*,8,120">
+						                                  <StackPanel Grid.Column="0" Spacing="2">
+						                                    <TextBlock Text="{Binding SourceLabel}" TextTrimming="CharacterEllipsis"/>
+						                                    <TextBlock Text="{Binding SourceAccountNumber}" Classes="muted" FontSize="10" TextTrimming="CharacterEllipsis"/>
+						                                  </StackPanel>
+						                                  <TextBox Grid.Column="2"
+						                                           Watermark="0"
+						                                           HorizontalContentAlignment="Center"
+						                                           Text="{Binding AmountText}"
+						                                           IsReadOnly="{Binding $parent[Window].DataContext.BakeryDailyTable.IsLocked}"/>
+						                                </Grid>
+						                              </Border>
+						                            </DataTemplate>
+						                          </ItemsControl.ItemTemplate>
+						                        </ItemsControl>
+						                      </StackPanel>
+						                    </WrapPanel>
 
 				                    <Border BorderBrush="#243044" BorderThickness="1" CornerRadius="10" Padding="14" HorizontalAlignment="Stretch">
 			                      <StackPanel Spacing="8">
 				                        <TextBlock Classes="muted" Text="{Binding BakeryDailyTable.Message}"/>
 							                        <Grid HorizontalAlignment="Left"
-								                              ColumnDefinitions="90,110,110,80,80,100,Auto,120,110,120,120"
+							                              ColumnDefinitions="90,110,110,80,80,100,Auto,120,110,120,120,120"
 							                              Background="#C58A4A"
 							                              Margin="0,0,0,6"
 							                              Height="48">
@@ -680,7 +1113,13 @@
 		                          <TextBlock Grid.Column="4" Padding="6,0" Text="SHORT" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="10" TextAlignment="Center" TextWrapping="Wrap"/>
 		                          <TextBlock Grid.Column="5" Padding="6,0" Text="DEPOSITED" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="10" TextAlignment="Center" TextWrapping="Wrap"/>
 			                          <StackPanel Grid.Column="6" Orientation="Vertical" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="3">
-			                            <TextBlock Text="BANK" Foreground="#101010" FontWeight="SemiBold" FontSize="10" HorizontalAlignment="Center"/>
+			                            <TextBlock Text="BANK"
+			                                       Foreground="#101010"
+			                                       FontWeight="SemiBold"
+			                                       FontSize="10"
+			                                       HorizontalAlignment="Center"
+			                                       TextWrapping="NoWrap"
+			                                       TextTrimming="CharacterEllipsis"/>
 			                            <ItemsControl ItemsSource="{Binding BakeryDailyTable.BankColumns}">
 			                              <ItemsControl.ItemsPanel>
 			                                <ItemsPanelTemplate>
@@ -689,8 +1128,10 @@
 			                              </ItemsControl.ItemsPanel>
 			                              <ItemsControl.ItemTemplate>
 			                                <DataTemplate>
-			                                  <Border Width="70" BorderBrush="#A06E3B" BorderThickness="0,0,1,0" Padding="6,0">
+			                                  <Border Width="70" BorderBrush="#A06E3B" BorderThickness="0,0,1,0" Padding="6,0" ClipToBounds="True">
 			                                    <TextBlock Text="{Binding Name}"
+			                                               TextWrapping="NoWrap"
+			                                               TextTrimming="CharacterEllipsis"
 			                                               VerticalAlignment="Center"
 			                                               HorizontalAlignment="Center"
 			                                               Foreground="#101010"
@@ -703,33 +1144,57 @@
 			                          </StackPanel>
 			                          <TextBlock Grid.Column="7" Padding="6,0" Text="PARTNERS&#10;(NET)" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="10" TextAlignment="Center" TextWrapping="Wrap"/>
 							                          <TextBlock Grid.Column="8" Padding="6,0" Text="EXPENSES" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="10" TextAlignment="Center" TextWrapping="Wrap"/>
-							                          <TextBlock Grid.Column="9" Padding="6,0" Text="EXTRA&#10;INCOME" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="10" TextAlignment="Center" TextWrapping="Wrap"/>
+						                          <StackPanel Grid.Column="9" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="3">
+						                            <TextBlock Text="EXTRA&#10;INCOME" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="10" TextAlignment="Center" TextWrapping="Wrap"/>
+						                            <ItemsControl ItemsSource="{Binding BakeryDailyTable.ExtraIncomeSources}">
+						                              <ItemsControl.ItemsPanel>
+						                                <ItemsPanelTemplate>
+						                                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="0"/>
+						                                </ItemsPanelTemplate>
+						                              </ItemsControl.ItemsPanel>
+						                              <ItemsControl.ItemTemplate>
+						                                <DataTemplate>
+						                                  <Border Width="70" BorderBrush="#A06E3B" BorderThickness="0,0,1,0" Padding="6,0" ClipToBounds="True">
+						                                    <TextBlock Text="{Binding Name}"
+						                                               TextWrapping="NoWrap"
+						                                               TextTrimming="CharacterEllipsis"
+						                                               VerticalAlignment="Center"
+						                                               HorizontalAlignment="Center"
+						                                               Foreground="#101010"
+						                                               FontWeight="SemiBold"
+						                                               FontSize="10"/>
+						                                  </Border>
+						                                </DataTemplate>
+						                              </ItemsControl.ItemTemplate>
+						                            </ItemsControl>
+						                          </StackPanel>
 							                          <TextBlock Grid.Column="10" Padding="6,0" Text="INHOUSE" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="10" TextAlignment="Center" TextWrapping="Wrap"/>
+							                          <TextBlock Grid.Column="11" Padding="6,0" Text="CHARGES" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="10" TextAlignment="Center" TextWrapping="Wrap"/>
 							                        </Grid>
 		                        <ItemsControl ItemsSource="{Binding BakeryDailyTable.Rows}">
 		                          <ItemsControl.ItemTemplate>
 		                            <DataTemplate>
 		                              <Border BorderBrush="#243044" BorderThickness="0,0,0,1">
-							                                <Grid HorizontalAlignment="Left"
-								                                      ColumnDefinitions="90,110,110,80,80,100,Auto,120,110,120,120"
-							                                      Height="40">
+		                                <Grid HorizontalAlignment="Left"
+								                                      ColumnDefinitions="90,110,110,80,80,100,Auto,120,110,Auto,120,120"
+							                                      MinHeight="40">
 		                                  <Border Grid.Column="0" BorderBrush="#243044" BorderThickness="0,0,1,0">
 		                                    <TextBlock Text="{Binding DateLabel}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
 		                                  </Border>
 		                                  <Border Grid.Column="1" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#5A3B14">
-		                                    <TextBlock Text="{Binding DailySales, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
+		                                    <TextBlock Text="{Binding DailySales, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
 		                                  </Border>
 		                                  <Border Grid.Column="2" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#5A3B14">
-		                                    <TextBlock Text="{Binding DailyPayouts, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
+		                                    <TextBlock Text="{Binding DailyPayouts, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
 		                                  </Border>
 		                                  <Border Grid.Column="3" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#1F6F4A">
-		                                    <TextBlock Text="{Binding Over, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
+		                                    <TextBlock Text="{Binding Over, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
 		                                  </Border>
 		                                  <Border Grid.Column="4" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#7A1F2B">
-		                                    <TextBlock Text="{Binding Short, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
+		                                    <TextBlock Text="{Binding Short, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
 		                                  </Border>
 		                                  <Border Grid.Column="5" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#B28A00">
-		                                    <TextBlock Text="{Binding Deposited, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="11"/>
+		                                    <TextBlock Text="{Binding Deposited, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="11"/>
 		                                  </Border>
 		                                  <Border Grid.Column="6" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#193A6A">
 		                                    <ItemsControl ItemsSource="{Binding BankCells}">
@@ -752,16 +1217,36 @@
 		                                    </ItemsControl>
 		                                  </Border>
 					                                  <Border Grid.Column="7" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#193A6A">
-					                                    <TextBlock Text="{Binding VubaVubaNetReceived, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
+					                                    <TextBlock Text="{Binding VubaVubaNetReceived, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
 					                                  </Border>
 							                                  <Border Grid.Column="8" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#553333">
 							                                    <TextBox Text="{Binding Expenses}" IsReadOnly="{Binding IsLocked}" IsEnabled="{Binding IsLocked, Converter={StaticResource BoolNot}}" Background="Transparent" BorderThickness="0" Foreground="#E7EDF6" FontSize="11" Padding="6,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
 							                                  </Border>
-								                                  <Border Grid.Column="9" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#4D4A26">
-								                                    <TextBox Text="{Binding ExtraIncome}" IsReadOnly="{Binding IsLocked}" IsEnabled="{Binding IsLocked, Converter={StaticResource BoolNot}}" Background="Transparent" BorderThickness="0" Foreground="#E7EDF6" FontSize="11" Padding="6,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
-								                                  </Border>
+		                                  <Border Grid.Column="9" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#4D4A26" ClipToBounds="True">
+					                                    <ItemsControl ItemsSource="{Binding ExtraIncomeCells}">
+					                                      <ItemsControl.ItemsPanel>
+					                                        <ItemsPanelTemplate>
+					                                          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="0"/>
+					                                        </ItemsPanelTemplate>
+					                                      </ItemsControl.ItemsPanel>
+					                                      <ItemsControl.ItemTemplate>
+					                                        <DataTemplate>
+					                                          <Border Width="70" BorderBrush="#243044" BorderThickness="0,0,1,0" Padding="6,0" ClipToBounds="True">
+					                                            <TextBlock Text="{Binding AmountLabel}"
+					                                                       VerticalAlignment="Center"
+					                                                       HorizontalAlignment="Center"
+					                                                       Foreground="#E7EDF6"
+					                                                       FontSize="11"/>
+					                                          </Border>
+					                                        </DataTemplate>
+					                                      </ItemsControl.ItemTemplate>
+					                                    </ItemsControl>
+					                                  </Border>
 								                                  <Border Grid.Column="10" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#4D4A26">
 								                                    <TextBox Text="{Binding Inhouse}" IsReadOnly="{Binding IsLocked}" IsEnabled="{Binding IsLocked, Converter={StaticResource BoolNot}}" Background="Transparent" BorderThickness="0" Foreground="#E7EDF6" FontSize="11" Padding="6,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+								                                  </Border>
+								                                  <Border Grid.Column="11" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#4D4A26">
+								                                    <TextBox Text="{Binding DepositsMomo}" IsReadOnly="{Binding IsLocked}" IsEnabled="{Binding IsLocked, Converter={StaticResource BoolNot}}" Background="Transparent" BorderThickness="0" Foreground="#E7EDF6" FontSize="11" Padding="6,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
 								                                  </Border>
 				                                </Grid>
 			                              </Border>
@@ -786,7 +1271,7 @@
 	                                    Spacing="6"
 	                                    VerticalAlignment="Center"
 	                                    IsVisible="{Binding BakeryWeekTable.IsTableVisible, FallbackValue=True}">
-	                          <TextBlock Classes="muted" VerticalAlignment="Center" Text="MoMo"/>
+	                          <TextBlock Classes="muted" VerticalAlignment="Center" Text="Advance"/>
 	                          <TextBox Width="90"
 	                                   Watermark="0"
 	                                   Text="{Binding BakeryWeekTable.MomoChargesText, Mode=TwoWay}"
@@ -824,19 +1309,17 @@
 	                              <Grid ColumnDefinitions="*,*">
 	                                <Border Grid.Column="0" Margin="0,0,12,0" CornerRadius="10" BorderBrush="#243044" BorderThickness="1" Background="#0F1722">
 	                                  <StackPanel Spacing="0">
-	                                    <Grid ColumnDefinitions="*,170,130" Background="#C58A4A" Height="34">
+	                                    <Grid ColumnDefinitions="*,170" Background="#C58A4A" Height="34">
 	                                      <TextBlock Grid.Column="0" Text="ITEM" VerticalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" Margin="10,0" FontSize="12"/>
 	                                      <TextBlock Grid.Column="1" Text="VALUE" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="12"/>
-	                                      <TextBlock Grid.Column="2" Text="AVG" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="12"/>
 	                                    </Grid>
 	                                    <ItemsControl ItemsSource="{Binding LeftLines}">
 	                                      <ItemsControl.ItemTemplate>
 	                                        <DataTemplate>
 	                                          <Border Background="{Binding Background}" Padding="10,4" BorderBrush="#243044" BorderThickness="0,0,0,1">
-	                                            <Grid ColumnDefinitions="*,170,130">
+	                                            <Grid ColumnDefinitions="*,170">
 	                                              <TextBlock Grid.Column="0" Foreground="{Binding Foreground}" Text="{Binding Label}" FontWeight="SemiBold" FontSize="12"/>
-	                                              <TextBlock Grid.Column="1" Foreground="{Binding Foreground}" Text="{Binding Value, StringFormat={}{0:n0}}" FontWeight="SemiBold" HorizontalAlignment="Center" FontSize="12"/>
-	                                              <TextBlock Grid.Column="2" Foreground="{Binding Foreground}" Text="{Binding Average, StringFormat={}{0:n0}}" FontWeight="SemiBold" HorizontalAlignment="Center" FontSize="12"/>
+	                                              <TextBlock Grid.Column="1" Foreground="{Binding Foreground}" Text="{Binding Value, StringFormat={}{0:0.##}}" FontWeight="SemiBold" HorizontalAlignment="Center" FontSize="12"/>
 	                                            </Grid>
 	                                          </Border>
 	                                        </DataTemplate>
@@ -846,19 +1329,17 @@
 	                                </Border>
 	                                <Border Grid.Column="1" CornerRadius="10" BorderBrush="#243044" BorderThickness="1" Background="#0F1722">
 	                                  <StackPanel Spacing="0">
-	                                    <Grid ColumnDefinitions="*,170,130" Background="#C58A4A" Height="34">
+	                                    <Grid ColumnDefinitions="*,170" Background="#C58A4A" Height="34">
 	                                      <TextBlock Grid.Column="0" Text="ITEM" VerticalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" Margin="10,0" FontSize="12"/>
 	                                      <TextBlock Grid.Column="1" Text="VALUE" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="12"/>
-	                                      <TextBlock Grid.Column="2" Text="AVG" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="12"/>
 	                                    </Grid>
 	                                    <ItemsControl ItemsSource="{Binding RightLines}">
 	                                      <ItemsControl.ItemTemplate>
 	                                        <DataTemplate>
 	                                          <Border Background="{Binding Background}" Padding="10,4" BorderBrush="#243044" BorderThickness="0,0,0,1">
-	                                            <Grid ColumnDefinitions="*,170,130">
+	                                            <Grid ColumnDefinitions="*,170">
 	                                              <TextBlock Grid.Column="0" Foreground="{Binding Foreground}" Text="{Binding Label}" FontWeight="SemiBold" FontSize="12"/>
-	                                              <TextBlock Grid.Column="1" Foreground="{Binding Foreground}" Text="{Binding Value, StringFormat={}{0:n0}}" FontWeight="SemiBold" HorizontalAlignment="Center" FontSize="12"/>
-	                                              <TextBlock Grid.Column="2" Foreground="{Binding Foreground}" Text="{Binding Average, StringFormat={}{0:n0}}" FontWeight="SemiBold" HorizontalAlignment="Center" FontSize="12"/>
+	                                              <TextBlock Grid.Column="1" Foreground="{Binding Foreground}" Text="{Binding Value, StringFormat={}{0:0.##}}" FontWeight="SemiBold" HorizontalAlignment="Center" FontSize="12"/>
 	                                            </Grid>
 	                                          </Border>
 	                                        </DataTemplate>
@@ -872,13 +1353,12 @@
                         <StackPanel IsVisible="{Binding BakeryWeekTable.IsTableVisible, FallbackValue=True}"
                                     Spacing="8"
                                     HorizontalAlignment="Stretch">
-                          <Grid RowDefinitions="*,Auto">
-		                        <ScrollViewer Grid.Row="0"
-		                                      HorizontalScrollBarVisibility="Auto"
+                          <Grid>
+		                        <ScrollViewer HorizontalScrollBarVisibility="Auto"
 		                                      VerticalScrollBarVisibility="Auto">
 		                          <StackPanel Spacing="8" HorizontalAlignment="Stretch">
 				                            <Grid HorizontalAlignment="Left"
-					                                  ColumnDefinitions="90,110,110,80,80,90,Auto,120,90,100,100"
+					                                  ColumnDefinitions="90,110,110,80,80,90,400,120,90,100,100,100"
 				                                  Background="#C58A4A"
 				                                  Margin="0,0,0,6"
 				                                  Height="42">
@@ -888,9 +1368,15 @@
 		                          <TextBlock Grid.Column="3" Padding="4,0" Text="OVER" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="9" TextAlignment="Center"/>
 		                          <TextBlock Grid.Column="4" Padding="4,0" Text="SHORT" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="9" TextAlignment="Center"/>
 		                          <TextBlock Grid.Column="5" Padding="4,0" Text="DEP" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="9" TextAlignment="Center"/>
-			                          <StackPanel Grid.Column="6" Orientation="Vertical" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="2">
-			                            <TextBlock Text="BANK" Foreground="#101010" FontWeight="SemiBold" FontSize="9" HorizontalAlignment="Center"/>
-			                            <ItemsControl ItemsSource="{Binding BakeryWeekTable.BankColumns}">
+			                          <StackPanel Grid.Column="6" Orientation="Vertical" VerticalAlignment="Center" HorizontalAlignment="Stretch" Spacing="2" ClipToBounds="True">
+			                            <TextBlock Text="BANK"
+			                                       Foreground="#101010"
+			                                       FontWeight="SemiBold"
+			                                       FontSize="9"
+			                                       HorizontalAlignment="Center"
+			                                       TextWrapping="NoWrap"
+			                                       TextTrimming="CharacterEllipsis"/>
+			                            <ItemsControl ItemsSource="{Binding BakeryWeekTable.BankColumns}" HorizontalAlignment="Stretch">
 			                              <ItemsControl.ItemsPanel>
 			                                <ItemsPanelTemplate>
 			                                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="0"/>
@@ -898,8 +1384,10 @@
 			                              </ItemsControl.ItemsPanel>
 			                              <ItemsControl.ItemTemplate>
 			                                <DataTemplate>
-			                                  <Border Width="64" BorderBrush="#A06E3B" BorderThickness="0,0,1,0" Padding="4,0">
+			                                  <Border Width="64" BorderBrush="#A06E3B" BorderThickness="0,0,1,0" Padding="4,0" ClipToBounds="True">
 			                                    <TextBlock Text="{Binding Name}"
+			                                               TextWrapping="NoWrap"
+			                                               TextTrimming="CharacterEllipsis"
 			                                               VerticalAlignment="Center"
 			                                               HorizontalAlignment="Center"
 			                                               Foreground="#101010"
@@ -914,36 +1402,36 @@
 					                          <TextBlock Grid.Column="8" Padding="4,0" Text="EXP" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="9" TextAlignment="Center"/>
 					                          <TextBlock Grid.Column="9" Padding="4,0" Text="EXTRA" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="9" TextAlignment="Center"/>
 					                          <TextBlock Grid.Column="10" Padding="4,0" Text="INHOUSE" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="9" TextAlignment="Center"/>
+					                          <TextBlock Grid.Column="11" Padding="4,0" Text="CHARGES" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="9" TextAlignment="Center"/>
 				                            </Grid>
                             <ItemsControl ItemsSource="{Binding BakeryWeekTable.Rows}"
                                           HorizontalAlignment="Stretch">
                           <ItemsControl.ItemTemplate>
                             <DataTemplate>
-	                              <Border Width="{Binding RelativeSource={RelativeSource AncestorType=ScrollViewer}, Path=Bounds.Width}"
-	                                      BorderBrush="#243044" BorderThickness="0,0,0,1" HorizontalAlignment="Stretch">
-					                                <Grid HorizontalAlignment="Left"
-							                                      ColumnDefinitions="90,110,110,80,80,90,Auto,120,90,100,100"
-					                                      Height="38">
+	                              <Border BorderBrush="#243044" BorderThickness="0,0,0,1" HorizontalAlignment="Stretch">
+					                            <Grid HorizontalAlignment="Left"
+					                                      ColumnDefinitions="90,110,110,80,80,90,400,120,90,100,100,100"
+				                                      Height="42">
 	                                    <Border Grid.Column="0" BorderBrush="#243044" BorderThickness="0,0,1,0">
 	                                      <TextBlock Text="{Binding DateLabel}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
 	                                    </Border>
 	                                    <Border Grid.Column="1" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#5A3B14">
-	                                      <TextBlock Text="{Binding DailySales, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
+	                                      <TextBlock Text="{Binding DailySales, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
 	                                    </Border>
 	                                    <Border Grid.Column="2" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#5A3B14">
-	                                      <TextBlock Text="{Binding DailyPayouts, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
+	                                      <TextBlock Text="{Binding DailyPayouts, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
 	                                    </Border>
 	                                    <Border Grid.Column="3" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#1F6F4A">
-	                                      <TextBlock Text="{Binding Over, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
+	                                      <TextBlock Text="{Binding Over, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
 	                                    </Border>
 	                                    <Border Grid.Column="4" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#7A1F2B">
-	                                      <TextBlock Text="{Binding Short, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
+	                                      <TextBlock Text="{Binding Short, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
 	                                    </Border>
                                     <Border Grid.Column="5" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#B28A00">
-                                      <TextBlock Text="{Binding Deposited, StringFormat={}{0:n0}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontSize="11"/>
+                                      <TextBlock Text="{Binding Deposited, StringFormat={}{0:0.##}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontSize="11"/>
                                     </Border>
-                                    <Border Grid.Column="6" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#193A6A">
-                                      <ItemsControl ItemsSource="{Binding BankCells}">
+                                    <Border Grid.Column="6" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#193A6A" ClipToBounds="True">
+                                      <ItemsControl ItemsSource="{Binding BankCells}" HorizontalAlignment="Stretch">
                                         <ItemsControl.ItemsPanel>
                                           <ItemsPanelTemplate>
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="0"/>
@@ -963,16 +1451,19 @@
                                       </ItemsControl>
                                     </Border>
 			                                    <Border Grid.Column="7" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#193A6A">
-			                                      <TextBlock Text="{Binding VubaVubaNetReceived, StringFormat={}{0:n0}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
+			                                      <TextBlock Text="{Binding VubaVubaNetReceived, StringFormat={}{0:0.##}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
 			                                    </Border>
 				                                    <Border Grid.Column="8" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#553333">
 				                                      <TextBlock Text="{Binding ExpensesText}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" Padding="6,0"/>
 				                                    </Border>
-				                                    <Border Grid.Column="9" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#4D4A26">
+		                                    <Border Grid.Column="9" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#4D4A26" ClipToBounds="True">
 				                                      <TextBlock Text="{Binding ExtraIncomeText}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" Padding="6,0"/>
 				                                    </Border>
 				                                    <Border Grid.Column="10" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#4D4A26">
 				                                      <TextBlock Text="{Binding InhouseText}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" Padding="6,0"/>
+				                                    </Border>
+				                                    <Border Grid.Column="11" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#4D4A26">
+				                                      <TextBlock Text="{Binding DepositsMomoText}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" Padding="6,0"/>
 				                                    </Border>
 	                                </Grid>
                               </Border>
@@ -980,36 +1471,33 @@
                             </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                          </StackPanel>
-                        </ScrollViewer>
-                        <Border Grid.Row="1"
-                                IsVisible="{Binding BakeryWeekTable.ShowTotalRow}"
-                                DataContext="{Binding BakeryWeekTable.TotalRow}"
-                                BorderBrush="#243044"
-                                BorderThickness="1"
-                                CornerRadius="8"
-                                HorizontalAlignment="Stretch">
-	                          <Grid ColumnDefinitions="90,110,110,80,80,90,Auto,120,90,100,100"
-	                                Height="40">
+                          <Border IsVisible="{Binding BakeryWeekTable.ShowTotalRow}"
+                                  DataContext="{Binding BakeryWeekTable.TotalRow}"
+                                  BorderBrush="#243044"
+                                  BorderThickness="1"
+                                  CornerRadius="8"
+                                  HorizontalAlignment="Stretch">
+			                                  <Grid ColumnDefinitions="90,110,110,80,80,90,400,120,90,100,100,100"
+			                                Height="42">
                             <Border Grid.Column="0" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
                               <TextBlock Text="{Binding DateLabel}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
                             <Border Grid.Column="1" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
-                              <TextBlock Text="{Binding DailySales, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
+                              <TextBlock Text="{Binding DailySales, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
                             <Border Grid.Column="2" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
-                              <TextBlock Text="{Binding DailyPayouts, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
+                              <TextBlock Text="{Binding DailyPayouts, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
                             <Border Grid.Column="3" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
-                              <TextBlock Text="{Binding Over, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
+                              <TextBlock Text="{Binding Over, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
                             <Border Grid.Column="4" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
-                              <TextBlock Text="{Binding Short, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
+                              <TextBlock Text="{Binding Short, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
                             <Border Grid.Column="5" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
-                              <TextBlock Text="{Binding Deposited, StringFormat={}{0:n0}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
+                              <TextBlock Text="{Binding Deposited, StringFormat={}{0:0.##}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
-                            <Border Grid.Column="6" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
+                            <Border Grid.Column="6" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38" ClipToBounds="True">
                               <ItemsControl ItemsSource="{Binding BankCells}">
                                 <ItemsControl.ItemsPanel>
                                   <ItemsPanelTemplate>
@@ -1031,19 +1519,24 @@
                               </ItemsControl>
                             </Border>
 	                            <Border Grid.Column="7" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
-	                              <TextBlock Text="{Binding VubaVubaNetReceived, StringFormat={}{0:n0}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
+	                              <TextBlock Text="{Binding VubaVubaNetReceived, StringFormat={}{0:0.##}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
 	                            </Border>
 	                            <Border Grid.Column="8" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
 	                              <TextBlock Text="{Binding ExpensesText}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" Padding="6,0" FontWeight="SemiBold"/>
 	                            </Border>
-	                            <Border Grid.Column="9" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
+		                                  <Border Grid.Column="9" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38" ClipToBounds="True">
 	                              <TextBlock Text="{Binding ExtraIncomeText}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" Padding="6,0" FontWeight="SemiBold"/>
 	                            </Border>
 	                            <Border Grid.Column="10" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
 	                              <TextBlock Text="{Binding InhouseText}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" Padding="6,0" FontWeight="SemiBold"/>
 	                            </Border>
+	                            <Border Grid.Column="11" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
+	                              <TextBlock Text="{Binding DepositsMomoText}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" Padding="6,0" FontWeight="SemiBold"/>
+	                            </Border>
                           </Grid>
                         </Border>
+                          </StackPanel>
+                        </ScrollViewer>
                         </Grid>
                       </StackPanel>
                       </StackPanel>
@@ -1085,136 +1578,58 @@
 					                      </Button>
 			                    </StackPanel>
 	                      <TextBlock Grid.Row="1" Margin="0,6,0,0" Classes="muted" Text="{Binding BakeryMonthReport.LastExportPath}" HorizontalAlignment="Left"/>
-	                    <Viewbox Grid.Row="2" Margin="0,10,0,0" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-	                      <Border BorderBrush="#243044" BorderThickness="1" CornerRadius="10" Padding="10" HorizontalAlignment="Stretch">
-	                        <StackPanel Spacing="0" Width="1500">
-                        <Grid ColumnDefinitions="*,260,260" Background="#C58A4A" Height="36">
-                          <TextBlock Grid.Column="0" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" Text="{Binding BakeryMonthReport.ReportTitle}"/>
-                          <TextBlock Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" Text="VALUE"/>
-                          <TextBlock Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" Text="AVERAGE"/>
-                        </Grid>
-
-                        <StackPanel>
-                          <!-- TOTAL SALES -->
-                          <Border Grid.Row="0" Grid.ColumnSpan="3" BorderBrush="#243044" BorderThickness="0,0,0,1" Background="#0F1722" Padding="12,6">
-                            <Grid ColumnDefinitions="*,260,260">
-                              <TextBlock Grid.Column="0" Foreground="#E7EDF6" FontWeight="SemiBold" Text="TOTAL SALES"/>
-                              <TextBlock Grid.Column="1" Foreground="#8EF0A5" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding BakeryMonthReport.TotalSales, StringFormat={}{0:n0}}"/>
-                              <TextBlock Grid.Column="2" Foreground="#E7EDF6" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding BakeryMonthReport.AvgSalesPerDay, StringFormat={}{0:n0}}"/>
-                            </Grid>
-                          </Border>
-
-                          <!-- TOTAL PAYOUTS / DAILY -->
-                          <Border Grid.Row="1" Grid.ColumnSpan="3" BorderBrush="#243044" BorderThickness="0,0,0,1" Background="#0B1220" Padding="12,6">
-                            <Grid ColumnDefinitions="*,260,260">
-                              <TextBlock Grid.Column="0" Foreground="#E7EDF6" FontWeight="SemiBold" Text="TOTAL PAYOUTS/DAILY"/>
-                              <TextBlock Grid.Column="1" Foreground="#E7EDF6" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding BakeryMonthReport.TotalPayouts, StringFormat={}{0:n0}}"/>
-                              <TextBlock Grid.Column="2" Foreground="#E7EDF6" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding BakeryMonthReport.AvgPayoutsPerDay, StringFormat={}{0:n0}}"/>
-                            </Grid>
-                          </Border>
-
-                          <!-- GROSS PROFITS -->
-                          <Border Grid.Row="2" Grid.ColumnSpan="3" BorderBrush="#243044" BorderThickness="0,0,0,1" Background="#0F1722" Padding="12,6">
-                            <Grid ColumnDefinitions="*,260,260">
-                              <TextBlock Grid.Column="0" Foreground="#E7EDF6" FontWeight="SemiBold" Text="GROSS PROFITS"/>
-                              <TextBlock Grid.Column="1" Foreground="#E7EDF6" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding BakeryMonthReport.GrossProfits, StringFormat={}{0:n0}}"/>
-                              <TextBlock Grid.Column="2" Foreground="#E7EDF6" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding BakeryMonthReport.AvgGrossPerDay, StringFormat={}{0:n0}}"/>
-                            </Grid>
-                          </Border>
-
-                          <!-- SHORTS -->
-                          <Border Grid.Row="3" Grid.ColumnSpan="3" BorderBrush="#243044" BorderThickness="0,0,0,1" Background="#7A1F2B" Padding="12,6">
-                            <Grid ColumnDefinitions="*,260,260">
-                              <TextBlock Grid.Column="0" Foreground="#FFFFFF" FontWeight="SemiBold" Text="SHORTS"/>
-                              <TextBlock Grid.Column="1" Foreground="#FFFFFF" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding BakeryMonthReport.Shorts, StringFormat={}{0:n0}}"/>
-                              <TextBlock Grid.Column="2"/>
-                            </Grid>
-                          </Border>
-
-                          <!-- MOMO CHARGES -->
-                          <Border Grid.Row="4" Grid.ColumnSpan="3" BorderBrush="#243044" BorderThickness="0,0,0,1" Background="#7A1F2B" Padding="12,6">
-                            <Grid ColumnDefinitions="*,260,260">
-                              <TextBlock Grid.Column="0" Foreground="#FFFFFF" FontWeight="SemiBold" Text="MOMO CHARGES"/>
-                              <TextBlock Grid.Column="1" Foreground="#FFFFFF" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding BakeryMonthReport.MomoCharges, StringFormat={}{0:n0}}"/>
-                              <TextBlock Grid.Column="2"/>
-                            </Grid>
-                          </Border>
-
-                          <!-- TOTAL (SHORT+MOMO) -->
-                          <Border Grid.Row="5" Grid.ColumnSpan="3" BorderBrush="#243044" BorderThickness="0,0,0,1" Background="#7A1F2B" Padding="12,6">
-                            <Grid ColumnDefinitions="*,260,260">
-                              <TextBlock Grid.Column="0" Foreground="#FFFFFF" FontWeight="SemiBold" Text="TOTAL (SHORT+MOMO)"/>
-                              <TextBlock Grid.Column="1" Foreground="#FFFFFF" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding BakeryMonthReport.ShortsAndMomo, StringFormat={}{0:n0}}"/>
-                              <TextBlock Grid.Column="2"/>
-                            </Grid>
-                          </Border>
-
-                          <!-- MONEY DEPOSITED PHONE -->
-                          <Border Grid.Row="6" Grid.ColumnSpan="3" BorderBrush="#243044" BorderThickness="0,0,0,1" Background="#1F6F4A" Padding="12,6">
-                            <Grid ColumnDefinitions="*,260,260">
-                              <TextBlock Grid.Column="0" Foreground="#101010" FontWeight="SemiBold" Text="MONEY DEPOSITED PHONE"/>
-                              <TextBlock Grid.Column="1" Foreground="#101010" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding BakeryMonthReport.MoneyDepositedPhone, StringFormat={}{0:n0}}"/>
-                              <TextBlock Grid.Column="2"/>
-                            </Grid>
-                          </Border>
-
-                          <!-- EXPENSES / WEEKLY -->
-                          <Border Grid.Row="7" Grid.ColumnSpan="3" BorderBrush="#243044" BorderThickness="0,0,0,1" Background="#1F6F4A" Padding="12,6">
-                            <Grid ColumnDefinitions="*,260,260">
-                              <TextBlock Grid.Column="0" Foreground="#101010" FontWeight="SemiBold" Text="EXPENSES / WEEKLY"/>
-                              <TextBlock Grid.Column="1" Foreground="#101010" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding BakeryMonthReport.ExpensesWeekly, StringFormat={}{0:n0}}"/>
-                              <TextBlock Grid.Column="2"/>
-                            </Grid>
-                          </Border>
-
-                          <!-- SAVINGS -->
-                          <Border Grid.Row="8" Grid.ColumnSpan="3" BorderBrush="#243044" BorderThickness="0,0,0,1" Background="#1F6F4A" Padding="12,6">
-                            <Grid ColumnDefinitions="*,260,260">
-                              <TextBlock Grid.Column="0" Foreground="#101010" FontWeight="SemiBold" Text="SAVINGS"/>
-                              <TextBlock Grid.Column="1" Foreground="#101010" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding BakeryMonthReport.Savings, StringFormat={}{0:n0}}"/>
-                              <TextBlock Grid.Column="2"/>
-                            </Grid>
-                          </Border>
-
-                          <!-- RENT -->
-                          <Border Grid.Row="9" Grid.ColumnSpan="3" BorderBrush="#243044" BorderThickness="0,0,0,1" Background="#4D4A26" Padding="12,6">
-                            <Grid ColumnDefinitions="*,260,260">
-                              <TextBlock Grid.Column="0" Foreground="#E7EDF6" FontWeight="SemiBold" Text="RENT"/>
-                              <TextBlock Grid.Column="1" Foreground="#E7EDF6" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding BakeryMonthReport.Rent, StringFormat={}{0:n0}}"/>
-                              <TextBlock Grid.Column="2"/>
-                            </Grid>
-                          </Border>
-
-                          <!-- PAYROLL -->
-                          <Border Grid.Row="10" Grid.ColumnSpan="3" BorderBrush="#243044" BorderThickness="0,0,0,1" Background="#4D4A26" Padding="12,6">
-                            <Grid ColumnDefinitions="*,260,260">
-                              <TextBlock Grid.Column="0" Foreground="#E7EDF6" FontWeight="SemiBold" Text="PAYROLL"/>
-                              <TextBlock Grid.Column="1" Foreground="#E7EDF6" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding BakeryMonthReport.Payroll, StringFormat={}{0:n0}}"/>
-                              <TextBlock Grid.Column="2"/>
-                            </Grid>
-                          </Border>
-
-                          <!-- NET PROFITS -->
-                          <Border Grid.Row="11" Grid.ColumnSpan="3" BorderBrush="#243044" BorderThickness="0,0,0,1" Background="#0F1722" Padding="12,6">
-                            <Grid ColumnDefinitions="*,260,260">
-                              <TextBlock Grid.Column="0" Foreground="#E7EDF6" FontWeight="SemiBold" Text="NET PROFITS"/>
-                              <TextBlock Grid.Column="1" Foreground="#E7EDF6" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding BakeryMonthReport.NetProfits, StringFormat={}{0:n0}}"/>
-                              <TextBlock Grid.Column="2"/>
-                            </Grid>
-                          </Border>
-
-                          <!-- MISSING -->
-                          <Border Grid.Row="12" Grid.ColumnSpan="3" BorderBrush="#243044" BorderThickness="0,0,0,1" Background="#0B1220" Padding="12,6">
-                            <Grid ColumnDefinitions="*,260,260">
-                              <TextBlock Grid.Column="0" Foreground="#E7EDF6" FontWeight="SemiBold" Text="MISSING"/>
-                              <TextBlock Grid.Column="1" Foreground="#E7EDF6" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{Binding BakeryMonthReport.Missing, StringFormat={}{0:n0}}"/>
-                              <TextBlock Grid.Column="2"/>
-                            </Grid>
-                          </Border>
-                        </StackPanel>
+		                    <Border Grid.Row="2" Margin="0,10,0,0" BorderBrush="#243044" BorderThickness="1" CornerRadius="10" Padding="10" HorizontalAlignment="Stretch">
+		                        <StackPanel Spacing="10"
+		                                    DataContext="{Binding BakeryMonthReport.Summary}">
+		                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="#E7EDF6"/>
+		                          <Grid ColumnDefinitions="*,*">
+		                            <Border Grid.Column="0" Margin="0,0,12,0" CornerRadius="10" BorderBrush="#243044" BorderThickness="1" Background="#0F1722">
+		                              <StackPanel Spacing="0">
+		                                <Grid ColumnDefinitions="*,200,160" Background="#C58A4A" Height="36">
+		                                  <TextBlock Grid.Column="0" Text="ITEM" VerticalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" Margin="10,0"/>
+		                                  <TextBlock Grid.Column="1" Text="VALUE" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold"/>
+		                                  <TextBlock Grid.Column="2" Text="AVERAGE" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold"/>
+		                                </Grid>
+		                                <ItemsControl ItemsSource="{Binding LeftLines}">
+		                                  <ItemsControl.ItemTemplate>
+		                                    <DataTemplate>
+		                                      <Border Background="{Binding Background}" Padding="10,7" BorderBrush="#243044" BorderThickness="0,0,0,1">
+		                                        <Grid ColumnDefinitions="*,200,160">
+		                                          <TextBlock Grid.Column="0" Foreground="{Binding Foreground}" Text="{Binding Label}" FontWeight="SemiBold"/>
+		                                          <TextBlock Grid.Column="1" Foreground="{Binding Foreground}" Text="{Binding Value, StringFormat={}{0:0.##}}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+		                                          <TextBlock Grid.Column="2" Foreground="{Binding Foreground}" Text="{Binding Average, StringFormat={}{0:0.##}}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+		                                        </Grid>
+		                                      </Border>
+		                                    </DataTemplate>
+		                                  </ItemsControl.ItemTemplate>
+		                                </ItemsControl>
+		                              </StackPanel>
+		                            </Border>
+		                            <Border Grid.Column="1" CornerRadius="10" BorderBrush="#243044" BorderThickness="1" Background="#0F1722">
+		                              <StackPanel Spacing="0">
+		                                <Grid ColumnDefinitions="*,200,160" Background="#C58A4A" Height="36">
+		                                  <TextBlock Grid.Column="0" Text="ITEM" VerticalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" Margin="10,0"/>
+		                                  <TextBlock Grid.Column="1" Text="VALUE" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold"/>
+		                                  <TextBlock Grid.Column="2" Text="AVERAGE" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold"/>
+		                                </Grid>
+		                                <ItemsControl ItemsSource="{Binding RightLines}">
+		                                  <ItemsControl.ItemTemplate>
+		                                    <DataTemplate>
+		                                      <Border Background="{Binding Background}" Padding="10,7" BorderBrush="#243044" BorderThickness="0,0,0,1">
+		                                        <Grid ColumnDefinitions="*,200,160">
+		                                          <TextBlock Grid.Column="0" Foreground="{Binding Foreground}" Text="{Binding Label}" FontWeight="SemiBold"/>
+		                                          <TextBlock Grid.Column="1" Foreground="{Binding Foreground}" Text="{Binding Value, StringFormat={}{0:0.##}}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+		                                          <TextBlock Grid.Column="2" Foreground="{Binding Foreground}" Text="{Binding Average, StringFormat={}{0:0.##}}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+		                                        </Grid>
+		                                      </Border>
+		                                    </DataTemplate>
+		                                  </ItemsControl.ItemTemplate>
+		                                </ItemsControl>
+		                              </StackPanel>
+		                            </Border>
+	                          </Grid>
 	                        </StackPanel>
-	                      </Border>
-	                    </Viewbox>
+	                    </Border>
 	                  </Grid>
 	                </TabItem>
                 <TabItem Header="Year">
@@ -1237,7 +1652,7 @@
                     <DataGrid ItemsSource="{Binding BakeryYearReport.Rows}" IsReadOnly="True" AutoGenerateColumns="False" Height="520" HorizontalAlignment="Stretch">
                       <DataGrid.Columns>
                         <DataGridTextColumn Header="Item" Binding="{Binding Label}" Width="*"/>
-                        <DataGridTextColumn Header="Value" Binding="{Binding Value, StringFormat={}{0:n0}}" Width="220"/>
+                        <DataGridTextColumn Header="Value" Binding="{Binding Value, StringFormat={}{0:0.##}}" Width="220"/>
                       </DataGrid.Columns>
                     </DataGrid>
                   </StackPanel>
@@ -1265,25 +1680,25 @@
                         <Border Margin="0,0,10,0" Background="#111A27" BorderBrush="#243044" BorderThickness="1" CornerRadius="12" Padding="14">
                           <StackPanel Spacing="6">
                             <TextBlock Text="INCOME" Foreground="#C58A4A" FontWeight="SemiBold"/>
-                            <TextBlock Text="{Binding BakeryIncomeExpensesSheet.TotalIncome, StringFormat={}{0:n0}}" FontSize="22" Foreground="#E7EDF6" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding BakeryIncomeExpensesSheet.TotalIncome, StringFormat={}{0:0.##}}" FontSize="22" Foreground="#E7EDF6" FontWeight="SemiBold"/>
                           </StackPanel>
                         </Border>
                         <Border Margin="0,0,10,0" Background="#111A27" BorderBrush="#243044" BorderThickness="1" CornerRadius="12" Padding="14">
                           <StackPanel Spacing="6">
                             <TextBlock Text="EXPENSES" Foreground="#C58A4A" FontWeight="SemiBold"/>
-                            <TextBlock Text="{Binding BakeryIncomeExpensesSheet.TotalExpenses, StringFormat={}{0:n0}}" FontSize="22" Foreground="#E7EDF6" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding BakeryIncomeExpensesSheet.TotalExpenses, StringFormat={}{0:0.##}}" FontSize="22" Foreground="#E7EDF6" FontWeight="SemiBold"/>
                           </StackPanel>
                         </Border>
                         <Border Margin="0,0,10,0" Background="#111A27" BorderBrush="#243044" BorderThickness="1" CornerRadius="12" Padding="14">
                           <StackPanel Spacing="6">
                             <TextBlock Text="PROFITS" Foreground="#C58A4A" FontWeight="SemiBold"/>
-                            <TextBlock Text="{Binding BakeryIncomeExpensesSheet.TotalProfit, StringFormat={}{0:n0}}" FontSize="22" Foreground="#E7EDF6" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding BakeryIncomeExpensesSheet.TotalProfit, StringFormat={}{0:0.##}}" FontSize="22" Foreground="#E7EDF6" FontWeight="SemiBold"/>
                           </StackPanel>
                         </Border>
                         <Border Background="#111A27" BorderBrush="#243044" BorderThickness="1" CornerRadius="12" Padding="14">
                           <StackPanel Spacing="6">
                             <TextBlock Text="TOTAL MONEY" Foreground="#C58A4A" FontWeight="SemiBold"/>
-                            <TextBlock Text="{Binding BakeryIncomeExpensesSheet.TotalMoney, StringFormat={}{0:n0}}" FontSize="22" Foreground="#E7EDF6" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding BakeryIncomeExpensesSheet.TotalMoney, StringFormat={}{0:0.##}}" FontSize="22" Foreground="#E7EDF6" FontWeight="SemiBold"/>
                           </StackPanel>
                         </Border>
                       </UniformGrid>
@@ -1301,7 +1716,7 @@
                                 <DataTemplate>
                                   <Grid ColumnDefinitions="2*,1*" Height="34">
                                     <TextBlock Grid.Column="0" Text="{Binding PeriodLabel}" VerticalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding Income, StringFormat={}{0:n0}}" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#E7EDF6" FontSize="11"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Income, StringFormat={}{0:0.##}}" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#E7EDF6" FontSize="11"/>
                                   </Grid>
                                 </DataTemplate>
                               </ItemsControl.ItemTemplate>
@@ -1321,7 +1736,7 @@
                                 <DataTemplate>
                                   <Grid ColumnDefinitions="2*,1*" Height="34">
                                     <TextBlock Grid.Column="0" Text="{Binding PeriodLabel}" VerticalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding Expenses, StringFormat={}{0:n0}}" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#E7EDF6" FontSize="11"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Expenses, StringFormat={}{0:0.##}}" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#E7EDF6" FontSize="11"/>
                                   </Grid>
                                 </DataTemplate>
                               </ItemsControl.ItemTemplate>
@@ -1332,6 +1747,23 @@
                         <Border Grid.Column="2" Background="#0F1722" BorderBrush="#243044" BorderThickness="1" CornerRadius="12" Padding="12">
                           <StackPanel Spacing="10">
                             <TextBlock Text="WEEKLY FINANCIAL CHART" Foreground="#C58A4A" FontWeight="SemiBold"/>
+
+                            <!-- Line chart (income/expenses/profit) -->
+                            <Border Background="#0B1220" BorderBrush="#243044" BorderThickness="1" CornerRadius="10" Padding="10">
+                              <Canvas Width="{Binding BakeryIncomeExpensesSheet.ChartWidth}"
+                                      Height="{Binding BakeryIncomeExpensesSheet.ChartHeight}">
+	                                <Polyline Stroke="#1F6F4A"
+	                                          StrokeThickness="2"
+	                                          Points="{Binding BakeryIncomeExpensesSheet.IncomeSeries, Converter={StaticResource LineChartPoints}, ConverterParameter='420,96'}"/>
+	                                <Polyline Stroke="#8A2433"
+	                                          StrokeThickness="2"
+	                                          Points="{Binding BakeryIncomeExpensesSheet.ExpensesSeries, Converter={StaticResource LineChartPoints}, ConverterParameter='420,96'}"/>
+	                                <Polyline Stroke="#2F6BFF"
+	                                          StrokeThickness="2"
+	                                          Points="{Binding BakeryIncomeExpensesSheet.ProfitSeries, Converter={StaticResource LineChartPoints}, ConverterParameter='420,96'}"/>
+                              </Canvas>
+                            </Border>
+
                             <Grid ColumnDefinitions="1.2*,1*,1*,1*" Background="#C58A4A" Height="34">
                               <TextBlock Grid.Column="0" Text="PERIOD" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="11"/>
                               <TextBlock Grid.Column="1" Text="INCOME" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="11"/>
@@ -1343,9 +1775,9 @@
                                 <DataTemplate>
                                   <Grid ColumnDefinitions="1.2*,1*,1*,1*" Height="34">
                                     <TextBlock Grid.Column="0" Text="{Binding PeriodLabel}" VerticalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding Income, StringFormat={}{0:n0}}" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#E7EDF6" FontSize="11"/>
-                                    <TextBlock Grid.Column="2" Text="{Binding Expenses, StringFormat={}{0:n0}}" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#E7EDF6" FontSize="11"/>
-                                    <TextBlock Grid.Column="3" Text="{Binding Profit, StringFormat={}{0:n0}}" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#E7EDF6" FontSize="11"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Income, StringFormat={}{0:0.##}}" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#E7EDF6" FontSize="11"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding Expenses, StringFormat={}{0:0.##}}" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#E7EDF6" FontSize="11"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding Profit, StringFormat={}{0:0.##}}" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#E7EDF6" FontSize="11"/>
                                   </Grid>
                                 </DataTemplate>
                               </ItemsControl.ItemTemplate>
@@ -1407,14 +1839,15 @@
 	                        <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*"/>
 	                        <DataGridTextColumn Header="Phone" Binding="{Binding Phone}" Width="180"/>
 	                        <DataGridTemplateColumn Header="Bank" Width="220">
-                          <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                              <ComboBox ItemsSource="{Binding $parent[DataGrid].DataContext.BankOptions}"
-                                        SelectedItem="{Binding BankName, Mode=TwoWay}"
-                                        IsEnabled="{Binding $parent[DataGrid].DataContext.IsLocked, Converter={StaticResource BoolNot}}"/>
-                            </DataTemplate>
-                          </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
+	                          <DataGridTemplateColumn.CellTemplate>
+	                            <DataTemplate>
+	                              <ComboBox ItemsSource="{Binding $parent[DataGrid].DataContext.BankOptions}"
+	                                        SelectedItem="{Binding BankName, Mode=TwoWay}"
+	                                        IsHitTestVisible="{Binding $parent[DataGrid].DataContext.IsLocked, Converter={StaticResource BoolNot}}"
+	                                        Focusable="{Binding $parent[DataGrid].DataContext.IsLocked, Converter={StaticResource BoolNot}}"/>
+	                            </DataTemplate>
+	                          </DataGridTemplateColumn.CellTemplate>
+	                        </DataGridTemplateColumn>
                         <DataGridTextColumn Header="Account #" Binding="{Binding AccountNumber}" Width="220"/>
                         <DataGridCheckBoxColumn Header="Active" Binding="{Binding Active}" Width="120"/>
                       </DataGrid.Columns>
@@ -1467,6 +1900,59 @@
                         <DataGridTextColumn Header="#" Binding="{Binding DisplayId}" Width="80" IsReadOnly="True"/>
                         <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*"/>
                         <DataGridTextColumn Header="Account No." Binding="{Binding AccountNumber}" Width="260"/>
+                        <DataGridCheckBoxColumn Header="Active" Binding="{Binding Active}" Width="120"/>
+                      </DataGrid.Columns>
+                    </DataGrid>
+                  </StackPanel>
+                </TabItem>
+
+                <TabItem Header="Partners">
+                  <StackPanel DataContext="{Binding Partners}" Spacing="10">
+                    <Border ZIndex="10" Background="#0F1722" BorderBrush="#243044" BorderThickness="1" CornerRadius="10" Padding="10">
+                      <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                          <TextBlock VerticalAlignment="Center" Text="Partner"/>
+                          <TextBox Width="260" Text="{Binding NewPartnerName}" IsReadOnly="{Binding IsLocked}"/>
+                          <TextBox Width="200" Text="{Binding NewPartnerPhone}" IsReadOnly="{Binding IsLocked}"/>
+                          <TextBox Width="160" Text="{Binding NewDiscountPercent}" IsReadOnly="{Binding IsLocked}" Watermark="Discount %"/>
+                          <Button Content="Add" Command="{Binding AddCommand}"/>
+                          <Button Command="{Binding UnlockCommand}" IsVisible="{Binding IsLocked}" ToolTip.Tip="Unlock">
+                            <TextBlock Text="🔓" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                          </Button>
+                          <Button ToolTip.Tip="Add row (Excel-style)" Command="{Binding AddRowCommand}">
+                            <TextBlock Text="＋" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                          </Button>
+                          <Button Command="{Binding SaveAllCommand}" ToolTip.Tip="Save all rows">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                              <TextBlock Text="💾" FontSize="14" VerticalAlignment="Center"/>
+                              <TextBlock Text="Save"/>
+                            </StackPanel>
+                          </Button>
+                          <Button Content="Delete" Command="{Binding DeleteSelectedCommand}"/>
+                          <Button Command="{Binding RefreshCommand}" ToolTip.Tip="Refresh">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                              <TextBlock Text="⟳" FontSize="14" VerticalAlignment="Center"/>
+                              <TextBlock Text="Refresh"/>
+                            </StackPanel>
+                          </Button>
+                          <TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding Message}"/>
+                        </StackPanel>
+                      </ScrollViewer>
+                    </Border>
+
+                    <DataGrid ItemsSource="{Binding Partners}"
+                              SelectedItem="{Binding SelectedPartner, Mode=TwoWay}"
+                              AutoGenerateColumns="False"
+                              IsReadOnly="{Binding IsLocked}"
+                              CanUserSortColumns="False"
+                              MinHeight="520"
+                              HorizontalAlignment="Stretch"
+                              VerticalAlignment="Stretch">
+                      <DataGrid.Columns>
+                        <DataGridTextColumn Header="#" Binding="{Binding DisplayId}" Width="80" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*"/>
+                        <DataGridTextColumn Header="Phone" Binding="{Binding Phone}" Width="200"/>
+                        <DataGridTextColumn Header="Discount %" Binding="{Binding DiscountPercent}" Width="160"/>
                         <DataGridCheckBoxColumn Header="Active" Binding="{Binding Active}" Width="120"/>
                       </DataGrid.Columns>
                     </DataGrid>
@@ -1618,7 +2104,25 @@
             </TabItem>
 
             <TabItem Header="Reports">
-              <TabControl SelectedIndex="{Binding SelectedCafeReportsTabIndex}">
+                  <TabControl x:Name="CafeReportsTabs" SelectedIndex="{Binding SelectedCafeReportsTabIndex}">
+                    <TabControl.Styles>
+                      <Style Selector="TabStrip">
+                        <Setter Property="IsVisible" Value="False"/>
+                        <Setter Property="Height" Value="0"/>
+                        <Setter Property="MaxHeight" Value="0"/>
+                        <Setter Property="Opacity" Value="0"/>
+                        <Setter Property="IsHitTestVisible" Value="False"/>
+                        <Setter Property="Margin" Value="0"/>
+                      </Style>
+                      <Style Selector="TabStripItem">
+                        <Setter Property="IsVisible" Value="False"/>
+                        <Setter Property="Height" Value="0"/>
+                        <Setter Property="MaxHeight" Value="0"/>
+                        <Setter Property="Opacity" Value="0"/>
+                        <Setter Property="IsHitTestVisible" Value="False"/>
+                        <Setter Property="Margin" Value="0"/>
+                      </Style>
+                    </TabControl.Styles>
 	                <TabItem Header="Daily">
 	                  <StackPanel Spacing="12" HorizontalAlignment="Stretch">
 	                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="8,0,0,0">
@@ -1646,7 +2150,7 @@
 	                      <StackPanel Spacing="8">
 	                        <TextBlock Classes="muted" Text="{Binding CafeDailyTable.Message}"/>
 						                            <Grid Width="{Binding RelativeSource={RelativeSource AncestorType=ScrollViewer}, Path=Bounds.Width}"
-						                                  ColumnDefinitions="1.3*,1.4*,1.4*,1.0*,1.0*,1.2*,1.0*,1.4*,1.2*,1.2*,1.0*"
+						                                  ColumnDefinitions="1.3*,1.4*,1.4*,1.0*,1.0*,1.2*,1.0*,1.4*,1.2*,Auto,1.0*,1.0*"
 						                                  Background="#C58A4A"
 						                                  Margin="0,0,0,6"
 						                                  Height="48">
@@ -1658,9 +2162,33 @@
 			                          <TextBlock Grid.Column="5" Padding="6,0" Text="DEPOSITED" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="10" TextAlignment="Center" TextWrapping="Wrap"/>
 			                          <TextBlock Grid.Column="6" Padding="6,0" Text="VISA&#10;(BK)" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="10" TextAlignment="Center" TextWrapping="Wrap"/>
 				                          <TextBlock Grid.Column="7" Padding="6,0" Text="PARTNERS&#10;(NET)" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="10" TextAlignment="Center" TextWrapping="Wrap"/>
-						                          <TextBlock Grid.Column="8" Padding="6,0" Text="EXPENSES" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="10" TextAlignment="Center" TextWrapping="Wrap"/>
-					                          <TextBlock Grid.Column="9" Padding="6,0" Text="EXTRA&#10;INCOME" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="10" TextAlignment="Center" TextWrapping="Wrap"/>
+					                          <TextBlock Grid.Column="8" Padding="6,0" Text="EXPENSES" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="10" TextAlignment="Center" TextWrapping="Wrap"/>
+						                          <StackPanel Grid.Column="9" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="3">
+						                            <TextBlock Text="EXTRA&#10;INCOME" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="10" TextAlignment="Center" TextWrapping="Wrap"/>
+						                            <ItemsControl ItemsSource="{Binding CafeDailyTable.ExtraIncomeSources}">
+						                              <ItemsControl.ItemsPanel>
+						                                <ItemsPanelTemplate>
+						                                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="0"/>
+						                                </ItemsPanelTemplate>
+						                              </ItemsControl.ItemsPanel>
+						                              <ItemsControl.ItemTemplate>
+						                                <DataTemplate>
+						                                  <Border Width="70" BorderBrush="#A06E3B" BorderThickness="0,0,1,0" Padding="6,0" ClipToBounds="True">
+						                                    <TextBlock Text="{Binding Name}"
+						                                               TextWrapping="NoWrap"
+						                                               TextTrimming="CharacterEllipsis"
+						                                               VerticalAlignment="Center"
+						                                               HorizontalAlignment="Center"
+						                                               Foreground="#101010"
+						                                               FontWeight="SemiBold"
+						                                               FontSize="10"/>
+						                                  </Border>
+						                                </DataTemplate>
+						                              </ItemsControl.ItemTemplate>
+						                            </ItemsControl>
+						                          </StackPanel>
 					                          <TextBlock Grid.Column="10" Padding="6,0" Text="INHOUSE" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="10" TextAlignment="Center" TextWrapping="Wrap"/>
+					                          <TextBlock Grid.Column="11" Padding="6,0" Text="MOMO&#10;CHARGES" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="10" TextAlignment="Center" TextWrapping="Wrap"/>
 					                        </Grid>
 		                        <ScrollViewer Height="140"
 		                                      HorizontalScrollBarVisibility="Disabled"
@@ -1669,43 +2197,55 @@
 	                            <ItemsControl.ItemTemplate>
 	                              <DataTemplate>
 	                                <Border BorderBrush="#243044" BorderThickness="0,0,0,1">
-						                                  <Grid Width="{Binding RelativeSource={RelativeSource AncestorType=ScrollViewer}, Path=Bounds.Width}"
-						                                        HorizontalAlignment="Stretch"
-						                                        ColumnDefinitions="1.3*,1.4*,1.4*,1.0*,1.0*,1.2*,1.0*,1.4*,1.2*,1.2*,1.0*"
-						                                        Height="40">
+						                                        <Grid Width="{Binding RelativeSource={RelativeSource AncestorType=ScrollViewer}, Path=Bounds.Width}"
+				                                        HorizontalAlignment="Stretch"
+				                                        ColumnDefinitions="1.3*,1.4*,1.4*,1.0*,1.0*,1.2*,1.0*,1.4*,1.2*,Auto,1.0*,1.0*"
+						                                        MinHeight="40">
 		                                    <Border Grid.Column="0" BorderBrush="#243044" BorderThickness="0,0,1,0">
 		                                      <TextBlock Text="{Binding DateLabel}" Padding="4,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="10"/>
 		                                    </Border>
 		                                    <Border Grid.Column="1" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#5A3B14">
-		                                      <TextBlock Text="{Binding DailySales, StringFormat={}{0:n0}}" Padding="4,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="10"/>
+		                                      <TextBlock Text="{Binding DailySales, StringFormat={}{0:0.##}}" Padding="4,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="10"/>
 		                                    </Border>
 		                                    <Border Grid.Column="2" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#5A3B14">
-		                                      <TextBlock Text="{Binding DailyPayouts, StringFormat={}{0:n0}}" Padding="4,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="10"/>
+		                                      <TextBlock Text="{Binding DailyPayouts, StringFormat={}{0:0.##}}" Padding="4,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="10"/>
 		                                    </Border>
 		                                    <Border Grid.Column="3" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#1F6F4A">
-		                                      <TextBlock Text="{Binding Over, StringFormat={}{0:n0}}" Padding="4,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="10"/>
+		                                      <TextBlock Text="{Binding Over, StringFormat={}{0:0.##}}" Padding="4,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="10"/>
 		                                    </Border>
 		                                    <Border Grid.Column="4" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#7A1F2B">
-		                                      <TextBlock Text="{Binding Short, StringFormat={}{0:n0}}" Padding="4,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="10"/>
+		                                      <TextBlock Text="{Binding Short, StringFormat={}{0:0.##}}" Padding="4,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="10"/>
 		                                    </Border>
 		                                    <Border Grid.Column="5" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#B28A00">
-		                                      <TextBlock Text="{Binding Deposited, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="11"/>
+		                                      <TextBlock Text="{Binding Deposited, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="11"/>
 		                                    </Border>
 			                                    <Border Grid.Column="6" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#193A6A">
-			                                      <TextBlock Text="{Binding VisaBk, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
+			                                      <TextBlock Text="{Binding VisaBk, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
 			                                    </Border>
 					                                    <Border Grid.Column="7" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#193A6A">
-					                                      <TextBlock Text="{Binding VubaVubaNet, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
+					                                      <TextBlock Text="{Binding VubaVubaNet, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
 					                                    </Border>
-							                                    <Border Grid.Column="8" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#553333">
-							                                      <TextBox Text="{Binding Expenses}" IsReadOnly="{Binding IsLocked}" IsEnabled="{Binding IsLocked, Converter={StaticResource BoolNot}}" Background="Transparent" BorderThickness="0" Foreground="#E7EDF6" FontSize="11" Padding="6,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
-							                                    </Border>
-					                                    <Border Grid.Column="9" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#4D4A26">
-					                                      <TextBox Text="{Binding ExtraIncome}" IsReadOnly="{Binding IsLocked}" IsEnabled="{Binding IsLocked, Converter={StaticResource BoolNot}}" Background="Transparent" BorderThickness="0" Foreground="#E7EDF6" FontSize="11" Padding="6,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+					                                    <Border Grid.Column="8" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#553333">
+					                                      <TextBox Text="{Binding Expenses}" IsReadOnly="{Binding IsLocked}" IsEnabled="{Binding IsLocked, Converter={StaticResource BoolNot}}" Background="Transparent" BorderThickness="0" Foreground="#E7EDF6" FontSize="11" Padding="6,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
 					                                    </Border>
-					                                    <Border Grid.Column="10" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#4D4A26">
-					                                      <TextBox Text="{Binding Inhouse}" IsReadOnly="{Binding IsLocked}" IsEnabled="{Binding IsLocked, Converter={StaticResource BoolNot}}" Background="Transparent" BorderThickness="0" Foreground="#E7EDF6" FontSize="11" Padding="6,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+					                                    <Border Grid.Column="9" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#4D4A26" Padding="6,2" ClipToBounds="True">
+					                                      <ItemsControl ItemsSource="{Binding $parent[Window].DataContext.BakeryDailyTable.ExtraIncomeItems}">
+					                                        <ItemsControl.ItemTemplate>
+					                                          <DataTemplate>
+					                                            <StackPanel Margin="0,0,0,6" Spacing="1">
+					                                              <TextBlock Text="{Binding SourceLabel}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="10" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+					                                              <TextBlock Text="{Binding Amount, StringFormat={}{0:0.##}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
+					                                            </StackPanel>
+					                                          </DataTemplate>
+					                                        </ItemsControl.ItemTemplate>
+					                                      </ItemsControl>
 					                                    </Border>
+	                                    <Border Grid.Column="10" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#4D4A26">
+	                                      <TextBox Text="{Binding Inhouse}" IsReadOnly="{Binding IsLocked}" IsEnabled="{Binding IsLocked, Converter={StaticResource BoolNot}}" Background="Transparent" BorderThickness="0" Foreground="#E7EDF6" FontSize="11" Padding="6,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+	                                    </Border>
+	                                    <Border Grid.Column="11" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#4D4A26">
+	                                      <TextBox Text="{Binding DepositsMomo}" IsReadOnly="{Binding IsLocked}" IsEnabled="{Binding IsLocked, Converter={StaticResource BoolNot}}" Background="Transparent" BorderThickness="0" Foreground="#E7EDF6" FontSize="11" Padding="6,0" VerticalContentAlignment="Center" HorizontalContentAlignment="Center"/>
+	                                    </Border>
 				                                  </Grid>
 	                                </Border>
 	                              </DataTemplate>
@@ -1729,7 +2269,7 @@
                                     Spacing="6"
                                     VerticalAlignment="Center"
                                     IsVisible="{Binding CafeWeekTable.IsTableVisible, FallbackValue=True}">
-                          <TextBlock Classes="muted" VerticalAlignment="Center" Text="MoMo"/>
+                          <TextBlock Classes="muted" VerticalAlignment="Center" Text="Advance"/>
                           <TextBox Width="90"
                                    Watermark="0"
                                    Text="{Binding CafeWeekTable.MomoChargesText, Mode=TwoWay}"
@@ -1763,65 +2303,73 @@
 		                                BorderBrush="#243044"
 		                                BorderThickness="1"
 		                                Padding="12">
-		                          <StackPanel Spacing="10"
-		                                      DataContext="{Binding CafeWeekTable.Summary}">
-		                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="#E7EDF6"/>
-		                            <Grid ColumnDefinitions="*,*">
-		                              <Border Grid.Column="0" Margin="0,0,12,0" CornerRadius="10" BorderBrush="#243044" BorderThickness="1" Background="#0F1722">
-		                                <StackPanel Spacing="0">
-		                                  <Grid ColumnDefinitions="*,170,130" Background="#C58A4A" Height="34">
-		                                    <TextBlock Grid.Column="0" Text="ITEM" VerticalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" Margin="10,0" FontSize="12"/>
-		                                    <TextBlock Grid.Column="1" Text="VALUE" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="12"/>
-		                                    <TextBlock Grid.Column="2" Text="AVG" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="12"/>
+		                          <ContentControl Content="{Binding CafeWeekTable.Summary}">
+		                            <ContentControl.ContentTemplate>
+		                              <DataTemplate>
+		                                <StackPanel Spacing="10">
+		                                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="#E7EDF6"/>
+		                                  <TextBlock Text="{Binding RefreshVersion, StringFormat=Rebuild #{0}}"
+		                                             Foreground="#8FB7FF"
+		                                             FontSize="11"/>
+		                                  <TextBlock Text="{Binding RebuiltAt, StringFormat=Last rebuilt {0}}"
+		                                             Foreground="#8FB7FF"
+		                                             FontSize="11"/>
+		                                  <Grid ColumnDefinitions="*,*">
+		                                    <Border Grid.Column="0" Margin="0,0,12,0" CornerRadius="10" BorderBrush="#243044" BorderThickness="1" Background="#0F1722">
+		                                      <StackPanel Spacing="0">
+		                                        <Grid ColumnDefinitions="*,170" Background="#C58A4A" Height="34">
+		                                          <TextBlock Grid.Column="0" Text="ITEM" VerticalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" Margin="10,0" FontSize="12"/>
+		                                          <TextBlock Grid.Column="1" Text="VALUE" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="12"/>
+		                                        </Grid>
+		                                        <ItemsControl ItemsSource="{Binding LeftLines}">
+		                                          <ItemsControl.ItemTemplate>
+		                                            <DataTemplate>
+		                                              <Border Background="{Binding Background}" Padding="10,4" BorderBrush="#243044" BorderThickness="0,0,0,1">
+		                                                <Grid ColumnDefinitions="*,170">
+		                                                  <TextBlock Grid.Column="0" Foreground="{Binding Foreground}" Text="{Binding Label}" FontWeight="SemiBold" FontSize="12"/>
+		                                                  <TextBlock Grid.Column="1" Foreground="{Binding Foreground}" Text="{Binding Value, StringFormat={}{0:0.##}}" FontWeight="SemiBold" HorizontalAlignment="Center" FontSize="12"/>
+		                                                </Grid>
+		                                              </Border>
+		                                            </DataTemplate>
+		                                          </ItemsControl.ItemTemplate>
+		                                        </ItemsControl>
+		                                      </StackPanel>
+		                                    </Border>
+		                                    <Border Grid.Column="1" CornerRadius="10" BorderBrush="#243044" BorderThickness="1" Background="#0F1722">
+		                                      <StackPanel Spacing="0">
+		                                        <Grid ColumnDefinitions="*,170" Background="#C58A4A" Height="34">
+		                                          <TextBlock Grid.Column="0" Text="ITEM" VerticalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" Margin="10,0" FontSize="12"/>
+		                                          <TextBlock Grid.Column="1" Text="VALUE" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="12"/>
+		                                        </Grid>
+		                                        <ItemsControl ItemsSource="{Binding RightLines}">
+		                                          <ItemsControl.ItemTemplate>
+		                                            <DataTemplate>
+		                                              <Border Background="{Binding Background}" Padding="10,4" BorderBrush="#243044" BorderThickness="0,0,0,1">
+		                                                <Grid ColumnDefinitions="*,170">
+		                                                  <TextBlock Grid.Column="0" Foreground="{Binding Foreground}" Text="{Binding Label}" FontWeight="SemiBold" FontSize="12"/>
+		                                                  <TextBlock Grid.Column="1" Foreground="{Binding Foreground}" Text="{Binding Value, StringFormat={}{0:0.##}}" FontWeight="SemiBold" HorizontalAlignment="Center" FontSize="12"/>
+		                                                </Grid>
+		                                              </Border>
+		                                            </DataTemplate>
+		                                          </ItemsControl.ItemTemplate>
+		                                        </ItemsControl>
+		                                      </StackPanel>
+		                                    </Border>
 		                                  </Grid>
-		                                  <ItemsControl ItemsSource="{Binding LeftLines}">
-		                                    <ItemsControl.ItemTemplate>
-		                                      <DataTemplate>
-		                                        <Border Background="{Binding Background}" Padding="10,4" BorderBrush="#243044" BorderThickness="0,0,0,1">
-		                                          <Grid ColumnDefinitions="*,170,130">
-		                                            <TextBlock Grid.Column="0" Foreground="{Binding Foreground}" Text="{Binding Label}" FontWeight="SemiBold" FontSize="12"/>
-		                                            <TextBlock Grid.Column="1" Foreground="{Binding Foreground}" Text="{Binding Value, StringFormat={}{0:n0}}" FontWeight="SemiBold" HorizontalAlignment="Center" FontSize="12"/>
-		                                            <TextBlock Grid.Column="2" Foreground="{Binding Foreground}" Text="{Binding Average, StringFormat={}{0:n0}}" FontWeight="SemiBold" HorizontalAlignment="Center" FontSize="12"/>
-		                                          </Grid>
-		                                        </Border>
-		                                      </DataTemplate>
-		                                    </ItemsControl.ItemTemplate>
-		                                  </ItemsControl>
 		                                </StackPanel>
-		                              </Border>
-		                              <Border Grid.Column="1" CornerRadius="10" BorderBrush="#243044" BorderThickness="1" Background="#0F1722">
-		                                <StackPanel Spacing="0">
-		                                  <Grid ColumnDefinitions="*,170,130" Background="#C58A4A" Height="34">
-		                                    <TextBlock Grid.Column="0" Text="ITEM" VerticalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" Margin="10,0" FontSize="12"/>
-		                                    <TextBlock Grid.Column="1" Text="VALUE" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="12"/>
-		                                    <TextBlock Grid.Column="2" Text="AVG" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="12"/>
-		                                  </Grid>
-		                                  <ItemsControl ItemsSource="{Binding RightLines}">
-		                                    <ItemsControl.ItemTemplate>
-		                                      <DataTemplate>
-		                                        <Border Background="{Binding Background}" Padding="10,4" BorderBrush="#243044" BorderThickness="0,0,0,1">
-		                                          <Grid ColumnDefinitions="*,170,130">
-		                                            <TextBlock Grid.Column="0" Foreground="{Binding Foreground}" Text="{Binding Label}" FontWeight="SemiBold" FontSize="12"/>
-		                                            <TextBlock Grid.Column="1" Foreground="{Binding Foreground}" Text="{Binding Value, StringFormat={}{0:n0}}" FontWeight="SemiBold" HorizontalAlignment="Center" FontSize="12"/>
-		                                            <TextBlock Grid.Column="2" Foreground="{Binding Foreground}" Text="{Binding Average, StringFormat={}{0:n0}}" FontWeight="SemiBold" HorizontalAlignment="Center" FontSize="12"/>
-		                                          </Grid>
-		                                        </Border>
-		                                      </DataTemplate>
-		                                    </ItemsControl.ItemTemplate>
-		                                  </ItemsControl>
-		                                </StackPanel>
-		                              </Border>
-		                            </Grid>
-	                          </StackPanel>
+		                              </DataTemplate>
+		                            </ContentControl.ContentTemplate>
+		                          </ContentControl>
 	                        </Border>
                         <Grid RowDefinitions="*,Auto"
                               IsVisible="{Binding CafeWeekTable.IsTableVisible, FallbackValue=True}">
- 	                        <ScrollViewer Grid.Row="0"
-	                                      HorizontalScrollBarVisibility="Disabled"
+	                        <ScrollViewer Grid.Row="0"
+	                                      HorizontalScrollBarVisibility="Auto"
 	                                      VerticalScrollBarVisibility="Auto">
 	                          <StackPanel Spacing="8" HorizontalAlignment="Stretch">
-			                            <Grid Width="{Binding RelativeSource={RelativeSource AncestorType=ScrollViewer}, Path=Bounds.Width}"
-			                                  ColumnDefinitions="1.3*,1.4*,1.4*,1.0*,1.0*,1.2*,1.0*,1.4*,1.2*,1.2*,1.0*"
+			                            <Grid Width="1100"
+			                                  HorizontalAlignment="Left"
+			                                  ColumnDefinitions="90,110,110,80,80,90,60,80,80,80,80,80"
 			                                  Background="#C58A4A"
 			                                  Margin="0,0,0,6"
 			                                  Height="42">
@@ -1833,51 +2381,72 @@
 		                          <TextBlock Grid.Column="5" Padding="4,0" Text="DEP" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="9" TextAlignment="Center"/>
 		                          <TextBlock Grid.Column="6" Padding="4,0" Text="VISA BK" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="9" TextAlignment="Center"/>
 				                          <TextBlock Grid.Column="7" Padding="4,0" Text="PARTNERS&#10;NET" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="9" TextAlignment="Center"/>
-				                          <TextBlock Grid.Column="8" Padding="4,0" Text="EXP" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="9" TextAlignment="Center"/>
-				                          <TextBlock Grid.Column="9" Padding="4,0" Text="EXTRA" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="9" TextAlignment="Center"/>
-				                          <TextBlock Grid.Column="10" Padding="4,0" Text="INHOUSE" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="9" TextAlignment="Center"/>
+		                          <TextBlock Grid.Column="8" Padding="4,0" Text="EXP" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="9" TextAlignment="Center"/>
+		                          <TextBlock Grid.Column="9" Padding="4,0" Text="EXTRA" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="9" TextAlignment="Center"/>
+		                          <TextBlock Grid.Column="10" Padding="4,0" Text="INHOUSE" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="9" TextAlignment="Center"/>
+		                          <TextBlock Grid.Column="11" Padding="4,0" Text="CHARGES" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontWeight="SemiBold" FontSize="9" TextAlignment="Center"/>
 		                            </Grid>
                             <ItemsControl ItemsSource="{Binding CafeWeekTable.Rows}"
                                           HorizontalAlignment="Stretch">
                           <ItemsControl.ItemTemplate>
                             <DataTemplate>
-	                              <Border Width="{Binding RelativeSource={RelativeSource AncestorType=ScrollViewer}, Path=Bounds.Width}"
-	                                      BorderBrush="#243044" BorderThickness="0,0,0,1" HorizontalAlignment="Stretch">
-			                                <Grid Width="{Binding RelativeSource={RelativeSource AncestorType=ScrollViewer}, Path=Bounds.Width}"
-				                                      ColumnDefinitions="1.3*,1.4*,1.4*,1.0*,1.0*,1.2*,1.0*,1.4*,1.2*,1.2*,1.0*"
+	                              <Border BorderBrush="#243044" BorderThickness="0,0,0,1" HorizontalAlignment="Left">
+			                                <Grid Width="1100"
+			                                      HorizontalAlignment="Left"
+			                                      ColumnDefinitions="90,110,110,80,80,90,60,80,80,80,80,80"
 			                                      Height="38">
                                     <Border Grid.Column="0" BorderBrush="#243044" BorderThickness="0,0,1,0">
                                       <TextBlock Text="{Binding DateLabel}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
                                     </Border>
                                     <Border Grid.Column="1" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#5A3B14">
-                                      <TextBlock Text="{Binding DailySales, StringFormat={}{0:n0}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
+                                      <TextBlock Text="{Binding DailySales, StringFormat={}{0:0.##}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
                                     </Border>
                                     <Border Grid.Column="2" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#5A3B14">
-                                      <TextBlock Text="{Binding DailyPayouts, StringFormat={}{0:n0}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
+                                      <TextBlock Text="{Binding DailyPayouts, StringFormat={}{0:0.##}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
                                     </Border>
                                     <Border Grid.Column="3" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#1F6F4A">
-                                      <TextBlock Text="{Binding Over, StringFormat={}{0:n0}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
+                                      <TextBlock Text="{Binding Over, StringFormat={}{0:0.##}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
                                     </Border>
                                     <Border Grid.Column="4" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#7A1F2B">
-                                      <TextBlock Text="{Binding Short, StringFormat={}{0:n0}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
+                                      <TextBlock Text="{Binding Short, StringFormat={}{0:0.##}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
                                     </Border>
                                     <Border Grid.Column="5" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#B28A00">
-                                      <TextBlock Text="{Binding Deposited, StringFormat={}{0:n0}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontSize="11"/>
+                                      <TextBlock Text="{Binding Deposited, StringFormat={}{0:0.##}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#101010" FontSize="11"/>
                                     </Border>
-                                    <Border Grid.Column="6" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#193A6A">
-                                      <TextBlock Text="{Binding VisaBk, StringFormat={}{0:n0}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
+                                    <Border Grid.Column="6" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#193A6A" ClipToBounds="True">
+                                      <TextBlock Text="{Binding VisaBk, StringFormat={}{0:0.##}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
                                     </Border>
 	                                    <Border Grid.Column="7" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#193A6A">
-	                                      <TextBlock Text="{Binding VubaVubaNet, StringFormat={}{0:n0}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
+	                                      <TextBlock Text="{Binding VubaVubaNet, StringFormat={}{0:0.##}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11"/>
 	                                    </Border>
 	                                    <Border Grid.Column="8" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#553333">
 	                                      <TextBlock Text="{Binding ExpensesText}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" Padding="6,0"/>
 	                                    </Border>
-	                                    <Border Grid.Column="9" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#4D4A26">
-	                                      <TextBlock Text="{Binding ExtraIncomeText}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" Padding="6,0"/>
+	                                    <Border Grid.Column="9" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#4D4A26" ClipToBounds="True">
+	                                      <ItemsControl ItemsSource="{Binding ExtraIncomeCells}">
+	                                        <ItemsControl.ItemsPanel>
+	                                          <ItemsPanelTemplate>
+	                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="0"/>
+	                                          </ItemsPanelTemplate>
+	                                        </ItemsControl.ItemsPanel>
+	                                        <ItemsControl.ItemTemplate>
+	                                          <DataTemplate>
+	                                            <Border Width="70" BorderBrush="#243044" BorderThickness="0,0,1,0" Padding="6,0" ClipToBounds="True">
+	                                              <TextBlock Text="{Binding AmountLabel}"
+	                                                         VerticalAlignment="Center"
+	                                                         HorizontalAlignment="Center"
+	                                                         Foreground="#E7EDF6"
+	                                                         FontSize="11"/>
+	                                            </Border>
+	                                          </DataTemplate>
+	                                        </ItemsControl.ItemTemplate>
+	                                      </ItemsControl>
 	                                    </Border>
 	                                    <Border Grid.Column="10" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#4D4A26">
 	                                      <TextBlock Text="{Binding InhouseText}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" Padding="6,0"/>
+	                                    </Border>
+	                                    <Border Grid.Column="11" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#4D4A26" ClipToBounds="True">
+	                                      <TextBlock Text="{Binding DepositsMomoText}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" Padding="6,0"/>
 	                                    </Border>
 	                                </Grid>
                               </Border>
@@ -1894,31 +2463,33 @@
                                 BorderThickness="1"
                                 CornerRadius="8"
                                 HorizontalAlignment="Stretch">
-                          <Grid ColumnDefinitions="1.3*,1.4*,1.4*,1.0*,1.0*,1.2*,1.0*,1.4*,1.2*,1.2*,1.0*"
-                                Height="40">
+ 	                          <Grid Width="1100"
+ 	                                HorizontalAlignment="Left"
+ 	                                ColumnDefinitions="90,110,110,80,80,90,60,80,80,80,80,80"
+                                 Height="40">
                             <Border Grid.Column="0" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
                               <TextBlock Text="{Binding DateLabel}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
                             <Border Grid.Column="1" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
-                              <TextBlock Text="{Binding DailySales, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
+                              <TextBlock Text="{Binding DailySales, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
                             <Border Grid.Column="2" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
-                              <TextBlock Text="{Binding DailyPayouts, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
+                              <TextBlock Text="{Binding DailyPayouts, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
                             <Border Grid.Column="3" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
-                              <TextBlock Text="{Binding Over, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
+                              <TextBlock Text="{Binding Over, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
                             <Border Grid.Column="4" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
-                              <TextBlock Text="{Binding Short, StringFormat={}{0:n0}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
+                              <TextBlock Text="{Binding Short, StringFormat={}{0:0.##}}" Padding="6,0" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
                             <Border Grid.Column="5" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
-                              <TextBlock Text="{Binding Deposited, StringFormat={}{0:n0}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
+                              <TextBlock Text="{Binding Deposited, StringFormat={}{0:0.##}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
                             <Border Grid.Column="6" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
-                              <TextBlock Text="{Binding VisaBk, StringFormat={}{0:n0}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
+                              <TextBlock Text="{Binding VisaBk, StringFormat={}{0:0.##}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
                             <Border Grid.Column="7" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
-                              <TextBlock Text="{Binding VubaVubaNet, StringFormat={}{0:n0}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
+                              <TextBlock Text="{Binding VubaVubaNet, StringFormat={}{0:0.##}}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" FontWeight="SemiBold"/>
                             </Border>
                             <Border Grid.Column="8" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
                               <TextBlock Text="{Binding ExpensesText}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" Padding="6,0" FontWeight="SemiBold"/>
@@ -1928,6 +2499,9 @@
                             </Border>
                             <Border Grid.Column="10" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
                               <TextBlock Text="{Binding InhouseText}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" Padding="6,0" FontWeight="SemiBold"/>
+                            </Border>
+                            <Border Grid.Column="11" BorderBrush="#243044" BorderThickness="0,0,1,0" Background="#2A2F38">
+                              <TextBlock Text="{Binding DepositsMomoText}" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#E7EDF6" FontSize="11" Padding="6,0" FontWeight="SemiBold"/>
                             </Border>
                           </Grid>
                         </Border>
@@ -1994,7 +2568,7 @@
                     <DataGrid ItemsSource="{Binding CafeYearReport.Rows}" IsReadOnly="True" AutoGenerateColumns="False" Height="520" HorizontalAlignment="Stretch">
                       <DataGrid.Columns>
                         <DataGridTextColumn Header="Item" Binding="{Binding Label}" Width="*"/>
-                        <DataGridTextColumn Header="Value" Binding="{Binding Value, StringFormat={}{0:n0}}" Width="220"/>
+                        <DataGridTextColumn Header="Value" Binding="{Binding Value, StringFormat={}{0:0.##}}" Width="220"/>
                       </DataGrid.Columns>
                     </DataGrid>
                   </StackPanel>
@@ -2024,7 +2598,7 @@
                   <StackPanel Orientation="Horizontal" Spacing="10">
                     <TextBlock FontWeight="SemiBold" Text="INHOUSES CAFE"/>
                     <Button Content="Add Row" Command="{Binding Inhouses.AddCafeRowCommand}"/>
-                    <TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding Inhouses.CafeTotal, StringFormat=Total: {0:n0}}" Margin="10,0,0,0"/>
+                    <TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding Inhouses.CafeTotal, StringFormat=Total: {0:0.##}}" Margin="10,0,0,0"/>
                   </StackPanel>
                   <DataGrid ItemsSource="{Binding Inhouses.CafeRows}" SelectedItem="{Binding Inhouses.SelectedCafeRow}" IsReadOnly="False" AutoGenerateColumns="False" Height="420">
                     <DataGrid.Columns>
@@ -2039,7 +2613,7 @@
                   <StackPanel Orientation="Horizontal" Spacing="10">
                     <TextBlock FontWeight="SemiBold" Text="INHOUSES BAKERY"/>
                     <Button Content="Add Row" Command="{Binding Inhouses.AddBakeryRowCommand}"/>
-                    <TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding Inhouses.BakeryTotal, StringFormat=Total: {0:n0}}" Margin="10,0,0,0"/>
+                    <TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding Inhouses.BakeryTotal, StringFormat=Total: {0:0.##}}" Margin="10,0,0,0"/>
                   </StackPanel>
                   <DataGrid ItemsSource="{Binding Inhouses.BakeryRows}" SelectedItem="{Binding Inhouses.SelectedBakeryRow}" IsReadOnly="False" AutoGenerateColumns="False" Height="420">
                     <DataGrid.Columns>
@@ -2055,21 +2629,53 @@
 
           <!-- Extra module -->
           <Border Grid.Row="1" IsVisible="{Binding ShowExtra}" CornerRadius="10" Background="#0B1220" BorderBrush="#243044" BorderThickness="1" Padding="12">
-            <StackPanel Spacing="10" HorizontalAlignment="Stretch">
-              <StackPanel Orientation="Horizontal" Spacing="12">
-                <TextBlock VerticalAlignment="Center" Text="Month"/>
-                <DatePicker SelectedDate="{Binding Extra.Month}"/>
-                <Button Command="{Binding Extra.SetThisMonthCommand}" ToolTip.Tip="This Month">
-                  <TextBlock Text="⟳30" FontSize="14" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                </Button>
-                <Button Command="{Binding Extra.RefreshCommand}" ToolTip.Tip="Refresh">
-                  <TextBlock Text="⟳" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                </Button>
-              </StackPanel>
+            <StackPanel DataContext="{Binding Extra}" Spacing="10">
+              <Border ZIndex="10" Background="#0F1722" BorderBrush="#243044" BorderThickness="1" CornerRadius="10" Padding="10">
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                  <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <TextBlock VerticalAlignment="Center" Text="Extra"/>
+                    <TextBox Width="320" Text="{Binding NewSourceName}" IsReadOnly="{Binding IsLocked}"/>
+                    <TextBox Width="220" Text="{Binding NewAccountNumber}" IsReadOnly="{Binding IsLocked}"/>
+                    <Button Content="Add" Command="{Binding AddCommand}"/>
+                    <Button Command="{Binding UnlockCommand}" IsVisible="{Binding IsLocked}" ToolTip.Tip="Unlock">
+                      <TextBlock Text="🔓" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    </Button>
+                    <Button ToolTip.Tip="Add row (Excel-style)" Command="{Binding AddRowCommand}">
+                      <TextBlock Text="＋" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    </Button>
+                    <Button Command="{Binding SaveAllCommand}" ToolTip.Tip="Save all rows">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="💾" FontSize="14" VerticalAlignment="Center"/>
+                        <TextBlock Text="Save"/>
+                      </StackPanel>
+                    </Button>
+                    <Button Content="Delete" Command="{Binding DeleteSelectedCommand}"/>
+                    <Button Command="{Binding RefreshCommand}" ToolTip.Tip="Refresh">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="⟳" FontSize="14" VerticalAlignment="Center"/>
+                        <TextBlock Text="Refresh"/>
+                      </StackPanel>
+                    </Button>
+                    <TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding Message}"/>
+                  </StackPanel>
+                </ScrollViewer>
+              </Border>
 
-	              <!-- Coffee cup tracking removed -->
-
-	              <!-- Delivery removed -->
+              <DataGrid ItemsSource="{Binding Sources}"
+                        SelectedItem="{Binding SelectedSource, Mode=TwoWay}"
+                        AutoGenerateColumns="False"
+                        IsReadOnly="{Binding IsLocked}"
+                        CanUserSortColumns="False"
+                        MinHeight="520"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch">
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="#" Binding="{Binding DisplayId}" Width="80" IsReadOnly="True"/>
+                  <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*"/>
+                  <DataGridTextColumn Header="Account Number" Binding="{Binding AccountNumber}" Width="240"/>
+                  <DataGridCheckBoxColumn Header="Active" Binding="{Binding Active}" Width="120"/>
+                </DataGrid.Columns>
+              </DataGrid>
             </StackPanel>
           </Border>
 
@@ -2227,11 +2833,8 @@
                       <TextBlock Grid.Row="10" Grid.Column="0" Classes="muted" Margin="0,12,0,12" Text="Expenses"/>
                       <TextBox x:Name="CustomExpenses" Grid.Row="10" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,12,0,12" Text="{Binding Custom.Expenses}"/>
 
-                      <TextBlock Grid.Row="11" Grid.Column="0" Classes="muted" Margin="0,0,0,12" Text="Extra Income"/>
-                      <TextBox x:Name="CustomExtraIncome" Grid.Row="11" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,12" Text="{Binding Custom.ExtraIncome}"/>
-
-	                      <TextBlock Grid.Row="12" Grid.Column="0" Classes="muted" Text="Meaning"/>
-	                      <TextBox x:Name="CustomMeaning" Grid.Row="12" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding Custom.Meaning}"/>
+		                      <TextBlock Grid.Row="11" Grid.Column="0" Classes="muted" Text="Meaning"/>
+		                      <TextBox x:Name="CustomMeaning" Grid.Row="11" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding Custom.Meaning}"/>
 	                    </Grid>
 	                  </Border>
 
@@ -2241,7 +2844,25 @@
               </TabItem>
 
 	              <TabItem Header="Reports">
-	                <TabControl>
+	                <TabControl x:Name="CustomReportsTabs">
+                    <TabControl.Styles>
+                      <Style Selector="TabStrip">
+                        <Setter Property="IsVisible" Value="False"/>
+                        <Setter Property="Height" Value="0"/>
+                        <Setter Property="MaxHeight" Value="0"/>
+                        <Setter Property="Opacity" Value="0"/>
+                        <Setter Property="IsHitTestVisible" Value="False"/>
+                        <Setter Property="Margin" Value="0"/>
+                      </Style>
+                      <Style Selector="TabStripItem">
+                        <Setter Property="IsVisible" Value="False"/>
+                        <Setter Property="Height" Value="0"/>
+                        <Setter Property="MaxHeight" Value="0"/>
+                        <Setter Property="Opacity" Value="0"/>
+                        <Setter Property="IsHitTestVisible" Value="False"/>
+                        <Setter Property="Margin" Value="0"/>
+                      </Style>
+                    </TabControl.Styles>
 	                  <TabItem Header="Daily">
 	                <StackPanel Spacing="10" HorizontalAlignment="Stretch">
 	                      <StackPanel Orientation="Horizontal" Spacing="12">
@@ -2252,21 +2873,22 @@
 	                        </Button>
 	                      </StackPanel>
 	                      <DataGrid ItemsSource="{Binding CustomDaily.Rows}" IsReadOnly="True" AutoGenerateColumns="False" Height="360"
-	                                ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+	                                ScrollViewer.HorizontalScrollBarVisibility="Auto"
+	                                ScrollViewer.VerticalScrollBarVisibility="Disabled">
 	                        <DataGrid.Columns>
 	                          <DataGridTextColumn Header="Date" Binding="{Binding Date}" Width="90"/>
-	                          <DataGridTextColumn Header="Sales" Binding="{Binding Sales, StringFormat={}{0:n0}}" Width="90" CellStyleClasses="col-sales"/>
-	                          <DataGridTextColumn Header="Payouts" Binding="{Binding Payouts, StringFormat={}{0:n0}}" Width="90" CellStyleClasses="col-payouts"/>
-	                          <DataGridTextColumn Header="Over" Binding="{Binding Over, StringFormat={}{0:n0}}" Width="70" CellStyleClasses="col-over"/>
-	                          <DataGridTextColumn Header="Short" Binding="{Binding Short, StringFormat={}{0:n0}}" Width="70" CellStyleClasses="col-short"/>
-	                          <DataGridTextColumn Header="Deposited" Binding="{Binding Deposits, StringFormat={}{0:n0}}" Width="90" CellStyleClasses="col-deposited"/>
-	                          <DataGridTextColumn Header="VISA" Binding="{Binding Visa, StringFormat={}{0:n0}}" Width="70" CellStyleClasses="col-visa"/>
-	                          <DataGridTextColumn Header="IM" Binding="{Binding ImBank, StringFormat={}{0:n0}}" Width="70" CellStyleClasses="col-visa"/>
+	                          <DataGridTextColumn Header="Sales" Binding="{Binding Sales, StringFormat={}{0:0.##}}" Width="90" CellStyleClasses="col-sales"/>
+	                          <DataGridTextColumn Header="Payouts" Binding="{Binding Payouts, StringFormat={}{0:0.##}}" Width="90" CellStyleClasses="col-payouts"/>
+	                          <DataGridTextColumn Header="Over" Binding="{Binding Over, StringFormat={}{0:0.##}}" Width="70" CellStyleClasses="col-over"/>
+	                          <DataGridTextColumn Header="Short" Binding="{Binding Short, StringFormat={}{0:0.##}}" Width="70" CellStyleClasses="col-short"/>
+	                          <DataGridTextColumn Header="Deposited" Binding="{Binding Deposits, StringFormat={}{0:0.##}}" Width="90" CellStyleClasses="col-deposited"/>
+	                          <DataGridTextColumn Header="VISA" Binding="{Binding Visa, StringFormat={}{0:0.##}}" Width="70" CellStyleClasses="col-visa"/>
+	                          <DataGridTextColumn Header="IM" Binding="{Binding ImBank, StringFormat={}{0:0.##}}" Width="70" CellStyleClasses="col-visa"/>
 		                          <!-- Equity/BPR removed -->
 	                          <!-- Coffee removed -->
-	                          <DataGridTextColumn Header="Expenses" Binding="{Binding Expenses, StringFormat={}{0:n0}}" Width="90" CellStyleClasses="col-expenses"/>
-	                          <DataGridTextColumn Header="Extra Income" Binding="{Binding ExtraIncome, StringFormat={}{0:n0}}" Width="100" CellStyleClasses="col-expenses"/>
-		                          <DataGridTextColumn Header="Inhouse" Binding="{Binding Inhouse, StringFormat={}{0:n0}}" Width="80" CellStyleClasses="col-expenses"/>
+	                          <DataGridTextColumn Header="Expenses" Binding="{Binding Expenses, StringFormat={}{0:0.##}}" Width="90" CellStyleClasses="col-expenses"/>
+	                          <DataGridTextColumn Header="Extra Income" Binding="{Binding ExtraIncome, StringFormat={}{0:0.##}}" Width="100" CellStyleClasses="col-expenses"/>
+		                          <DataGridTextColumn Header="Inhouse" Binding="{Binding Inhouse, StringFormat={}{0:0.##}}" Width="80" CellStyleClasses="col-expenses"/>
 	                          <DataGridTextColumn Header="Meaning" Binding="{Binding Meaning}" Width="120"/>
 	                        </DataGrid.Columns>
 	                      </DataGrid>
@@ -2289,21 +2911,22 @@
 	                    </StackPanel>
 	                    <TextBlock Classes="muted" Text="{Binding CustomPeriod.ExportMessage}"/>
 	                      <DataGrid ItemsSource="{Binding CustomPeriod.Rows}" IsReadOnly="True" AutoGenerateColumns="False" Height="520"
-	                                ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+	                                ScrollViewer.HorizontalScrollBarVisibility="Auto"
+	                                ScrollViewer.VerticalScrollBarVisibility="Disabled">
 	                        <DataGrid.Columns>
 	                          <DataGridTextColumn Header="Date" Binding="{Binding Date}" Width="100"/>
-	                          <DataGridTextColumn Header="Sales" Binding="{Binding Sales, StringFormat={}{0:n0}}" Width="100" CellStyleClasses="col-sales"/>
-	                          <DataGridTextColumn Header="Payouts" Binding="{Binding Payouts, StringFormat={}{0:n0}}" Width="100" CellStyleClasses="col-payouts"/>
-	                          <DataGridTextColumn Header="Over" Binding="{Binding Over, StringFormat={}{0:n0}}" Width="80" CellStyleClasses="col-over"/>
-	                          <DataGridTextColumn Header="Short" Binding="{Binding Short, StringFormat={}{0:n0}}" Width="80" CellStyleClasses="col-short"/>
-	                          <DataGridTextColumn Header="Deposited" Binding="{Binding Deposits, StringFormat={}{0:n0}}" Width="100" CellStyleClasses="col-deposited"/>
-	                          <DataGridTextColumn Header="VISA" Binding="{Binding Visa, StringFormat={}{0:n0}}" Width="80" CellStyleClasses="col-visa"/>
-	                          <DataGridTextColumn Header="IM" Binding="{Binding ImBank, StringFormat={}{0:n0}}" Width="80" CellStyleClasses="col-visa"/>
+	                          <DataGridTextColumn Header="Sales" Binding="{Binding Sales, StringFormat={}{0:0.##}}" Width="100" CellStyleClasses="col-sales"/>
+	                          <DataGridTextColumn Header="Payouts" Binding="{Binding Payouts, StringFormat={}{0:0.##}}" Width="100" CellStyleClasses="col-payouts"/>
+	                          <DataGridTextColumn Header="Over" Binding="{Binding Over, StringFormat={}{0:0.##}}" Width="80" CellStyleClasses="col-over"/>
+	                          <DataGridTextColumn Header="Short" Binding="{Binding Short, StringFormat={}{0:0.##}}" Width="80" CellStyleClasses="col-short"/>
+	                          <DataGridTextColumn Header="Deposited" Binding="{Binding Deposits, StringFormat={}{0:0.##}}" Width="100" CellStyleClasses="col-deposited"/>
+	                          <DataGridTextColumn Header="VISA" Binding="{Binding Visa, StringFormat={}{0:0.##}}" Width="80" CellStyleClasses="col-visa"/>
+	                          <DataGridTextColumn Header="IM" Binding="{Binding ImBank, StringFormat={}{0:0.##}}" Width="80" CellStyleClasses="col-visa"/>
 		                          <!-- Equity/BPR removed -->
 	                          <!-- Coffee removed -->
-	                          <DataGridTextColumn Header="Expenses" Binding="{Binding Expenses, StringFormat={}{0:n0}}" Width="100" CellStyleClasses="col-expenses"/>
-	                          <DataGridTextColumn Header="Extra" Binding="{Binding ExtraIncome, StringFormat={}{0:n0}}" Width="80" CellStyleClasses="col-expenses"/>
-		                          <DataGridTextColumn Header="Inhouse" Binding="{Binding Inhouse, StringFormat={}{0:n0}}" Width="90" CellStyleClasses="col-expenses"/>
+	                          <DataGridTextColumn Header="Expenses" Binding="{Binding Expenses, StringFormat={}{0:0.##}}" Width="100" CellStyleClasses="col-expenses"/>
+	                          <DataGridTextColumn Header="Extra" Binding="{Binding ExtraIncome, StringFormat={}{0:0.##}}" Width="80" CellStyleClasses="col-expenses"/>
+		                          <DataGridTextColumn Header="Inhouse" Binding="{Binding Inhouse, StringFormat={}{0:0.##}}" Width="90" CellStyleClasses="col-expenses"/>
 	                          <DataGridTextColumn Header="Meaning" Binding="{Binding Meaning}" Width="140"/>
 	                        </DataGrid.Columns>
 	                      </DataGrid>
@@ -2330,8 +2953,9 @@
           </Border>
         </Grid>
       </TabItem>
-      </TabControl>
-      </Grid>
-    </Border>
-  </Grid>
-</Window>
+	      </TabControl>
+	        </Grid>
+	      </Grid>
+	    </Border>
+	  </Grid>
+	</Window>

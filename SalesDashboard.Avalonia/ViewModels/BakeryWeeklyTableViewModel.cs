@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
-using SalesDashboard.Core.Domain;
-using SalesDashboard.Storage;
-using System;
 using System.Globalization;
+using SalesDashboard.Core.Domain;
+using SalesDashboard.Core.Services;
+using SalesDashboard.Storage;
 
 namespace SalesDashboard.Avalonia;
 
@@ -21,6 +21,7 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
     private bool _isMomoLocked;
     private string _summaryMessage = "";
     private string _exportMessage = "";
+    private BakeryWeekSnapshot? _snapshot;
 
     public BakeryWeeklyTableViewModel(SqliteAppDb db, ReportAdjustmentsDb adjustments)
     {
@@ -33,7 +34,8 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
         SetThisWeekCommand = new SimpleCommand(SetThisWeek);
         ShowSummaryCommand = new SimpleCommand(() =>
         {
-            Summary ??= CreateSummary();
+            EnsureSnapshot();
+            Summary = BuildSummary(loadMomoChargesText: true);
             IsSummaryVisible = true;
         }, () => true);
         HideSummaryCommand = new SimpleCommand(() => IsSummaryVisible = false);
@@ -99,6 +101,7 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
 
     public ObservableCollection<BakeryMonthlyRow> Rows { get; }
     public ObservableCollection<BankColumn> BankColumns { get; }
+
     public BakeryMonthlyRow? TotalRow
     {
         get => _totalRow;
@@ -127,17 +130,18 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
             SaveMomoChargesCommand.RaiseCanExecuteChanged();
         }
     }
+
     public WeeklySummaryViewModel? Summary
     {
         get => _summary;
         private set
         {
-            if (ReferenceEquals(_summary, value)) return;
             _summary = value;
             RaisePropertyChanged();
             RaisePropertyChanged(nameof(HasSummary));
             RaisePropertyChanged(nameof(SummaryTitle));
             ShowSummaryCommand.RaiseCanExecuteChanged();
+            SaveMomoChargesCommand.RaiseCanExecuteChanged();
         }
     }
 
@@ -254,35 +258,64 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
 
         var (start, end) = GetWeekRange();
         RaisePropertyChanged(nameof(RangeLabel));
-
-        var entries = _db.ListDepartmentShiftEntries(DepartmentId, start, end);
+        _snapshot = LoadSnapshot(start, end);
 
         Rows.Clear();
-        TotalRow = null;
-        Summary = null;
-        SummaryMessage = "";
-        var dayRows = new List<BakeryMonthlyRow>();
-        var banks = _db.ListBanks(DepartmentId).Where(b => b.Id != 0).ToList();
         BankColumns.Clear();
-        foreach (var b in banks)
+        foreach (var bank in _snapshot.Banks)
         {
-            BankColumns.Add(new BankColumn { Id = b.Id, Name = b.Name });
-        }
-        var weekBankTotals = new Dictionary<DateOnly, Dictionary<long, decimal>>();
-        for (var bd = start; bd <= end; bd = bd.AddDays(1))
-        {
-            var dict = new Dictionary<long, decimal>();
-            foreach (var p in _db.ListShiftBankPayments(DepartmentId, bd, 0))
-            {
-                dict[p.BankId] = dict.GetValueOrDefault(p.BankId) + p.Amount;
-            }
-            foreach (var p in _db.ListShiftBankPayments(DepartmentId, bd, 1))
-            {
-                dict[p.BankId] = dict.GetValueOrDefault(p.BankId) + p.Amount;
-            }
-            weekBankTotals[bd] = dict;
+            BankColumns.Add(bank);
         }
 
+        foreach (var row in _snapshot.DayRows)
+        {
+            Rows.Add(row);
+        }
+        TotalRow = _snapshot.TotalRow;
+        SummaryMessage = "";
+        SaveAllAdjustmentsCommand.RaiseCanExecuteChanged();
+        ExportPdfCommand.RaiseCanExecuteChanged();
+
+        Summary = BuildSummary(loadMomoChargesText: true);
+        if (IsSummaryVisible)
+        {
+            Summary = BuildSummary(loadMomoChargesText: false);
+        }
+    }
+
+    private BakeryWeekSnapshot EnsureSnapshot()
+    {
+        var (start, end) = GetWeekRange();
+        if (_snapshot is not null && _snapshot.Start == start && _snapshot.End == end)
+        {
+            return _snapshot;
+        }
+
+        _snapshot = LoadSnapshot(start, end);
+        return _snapshot;
+    }
+
+    private BakeryWeekSnapshot LoadSnapshot(DateOnly start, DateOnly end)
+    {
+        var entries = _db.ListDepartmentShiftEntries(DepartmentId, start, end).ToList();
+        var banks = _db.ListBanks(DepartmentId).Where(b => b.Id != 0).ToList();
+        var bankColumns = banks.Select(b => new BankColumn { Id = b.Id, Name = b.Name }).ToList();
+        var weekBankTotals = new Dictionary<DateOnly, Dictionary<long, decimal>>();
+        for (var d = start; d <= end; d = d.AddDays(1))
+        {
+            var dict = new Dictionary<long, decimal>();
+            foreach (var p in _db.ListShiftBankPayments(DepartmentId, d, 0))
+            {
+                dict[p.BankId] = dict.GetValueOrDefault(p.BankId) + p.Amount;
+            }
+            foreach (var p in _db.ListShiftBankPayments(DepartmentId, d, 1))
+            {
+                dict[p.BankId] = dict.GetValueOrDefault(p.BankId) + p.Amount;
+            }
+            weekBankTotals[d] = dict;
+        }
+
+        var dayRows = new List<BakeryMonthlyRow>();
         for (var d = start; d <= end; d = d.AddDays(1))
         {
             var dayEntries = entries.Where(e => e.Date == d).ToList();
@@ -291,11 +324,15 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
 
             var row = new BakeryMonthlyRow(_db, DepartmentId, d)
             {
-                DailySales = Sum(x => x.Sales),
+                // AM sales = Sales + Opening (start amount), PM sales = Sales - Opening
+                DailySales = dayEntries.Sum(x => x.ShiftIndex == 0 ? x.Sales + x.Opening : x.Sales - x.Opening),
                 DailyPayouts = Sum(x => x.Payouts),
                 Over = Sum(x => x.Over),
                 Short = Sum(x => x.Short),
+                PercentagesOut = Sum(x => x.PercentagesOut),
                 Deposited = Sum(x => x.Deposits),
+                Expenses = Sum(x => x.Expenses),
+                Inhouse = Sum(x => x.Inhouse),
                 VisaBk = Sum(x => x.Visa),
                 VisaEquity = SumN(x => x.VisaEquity),
                 VisaBpr = SumN(x => x.VisaBpr),
@@ -306,7 +343,7 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
                 AmafiInkoko = SumN(x => x.AmafiInkoko),
                 VubaVubaNetReceived = SumN(x => x.VubaVubaNetReceived),
             };
-            row.SetBankCells(banks.Where(b => b.Id != 0).Select(b => new BakeryMonthlyRow.BankCell
+            row.SetBankCells(banks.Select(b => new BakeryMonthlyRow.BankCell
             {
                 BankId = b.Id,
                 BankName = b.Name,
@@ -314,12 +351,12 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
             }));
             row.LoadAdjustments();
             dayRows.Add(row);
-            Rows.Add(row);
         }
 
+        BakeryMonthlyRow? total = null;
         if (dayRows.Count > 0)
         {
-            var total = new BakeryMonthlyRow(_db, DepartmentId, end)
+            total = new BakeryMonthlyRow(_db, DepartmentId, end)
             {
                 IsTotalRow = true,
                 LabelOverride = "TOTAL",
@@ -327,6 +364,7 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
                 DailyPayouts = dayRows.Sum(r => r.DailyPayouts),
                 Over = dayRows.Sum(r => r.Over),
                 Short = dayRows.Sum(r => r.Short),
+                PercentagesOut = dayRows.Sum(r => r.PercentagesOut),
                 Deposited = dayRows.Sum(r => r.Deposited),
                 VisaBk = dayRows.Sum(r => r.VisaBk),
                 VisaEquity = dayRows.Sum(r => r.VisaEquity),
@@ -342,64 +380,61 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
             total.ExtraIncomeText = dayRows.Sum(r => r.ExtraIncome).ToString("0");
             total.StuffText = dayRows.Sum(r => r.Stuff).ToString("0");
             total.InhouseText = dayRows.Sum(r => r.Inhouse).ToString("0");
+            total.AdvanceText = dayRows.Sum(r => r.Advance).ToString("0");
             total.Meaning = "";
-            total.SetBankCells(banks.Where(b => b.Id != 0).Select(b => new BakeryMonthlyRow.BankCell
+            total.SetBankCells(banks.Select(b => new BakeryMonthlyRow.BankCell
             {
                 BankId = b.Id,
                 BankName = b.Name,
                 Amount = dayRows.Sum(r => r.BankCells.FirstOrDefault(c => c.BankId == b.Id)?.Amount ?? 0m),
             }));
-            TotalRow = total;
         }
 
-        Summary = CreateSummary(loadMomoChargesText: true);
-        SaveAllAdjustmentsCommand.RaiseCanExecuteChanged();
-        SaveMomoChargesCommand.RaiseCanExecuteChanged();
-        ExportPdfCommand.RaiseCanExecuteChanged();
+        return new BakeryWeekSnapshot(start, end, dayRows, total, bankColumns, entries);
     }
 
-    public sealed class BankColumn
+    private WeeklySummaryViewModel BuildSummary(bool loadMomoChargesText)
     {
-        public long Id { get; init; }
-        public string Name { get; init; } = "";
-    }
-
-    private WeeklySummaryViewModel? CreateSummary(bool loadMomoChargesText)
-    {
-        var rows = Rows.ToList();
-        var (weekStart, _) = GetWeekRange();
-        var (momoCharges, _) = _adjustments.GetWeekAdjustments(DepartmentId, weekStart);
-        IsMomoLocked = _adjustments.HasWeekAdjustments(DepartmentId, weekStart);
+        var snapshot = EnsureSnapshot();
+        var (momoCharges, weekExpensesAdjust) = _adjustments.GetWeekAdjustments(DepartmentId, snapshot.Start);
+        IsMomoLocked = _adjustments.HasWeekAdjustments(DepartmentId, snapshot.Start);
         if (loadMomoChargesText)
         {
             MomoChargesText = FormatMoney(momoCharges);
         }
+
+        var rows = snapshot.DayRows;
         var dailySales = rows.Sum(r => r.DailySales);
         var payouts = rows.Sum(r => r.DailyPayouts);
         var over = rows.Sum(r => r.Over);
         var shorts = rows.Sum(r => r.Short);
+        var percentagesOut = rows.Sum(r => r.PercentagesOut);
         var moneyDepositedPhone = rows.Sum(r => r.Deposited);
-        var expensesWeekly = rows.Sum(r => r.Expenses);
+        var expensesWeekly = rows.Sum(r => r.Expenses) + weekExpensesAdjust;
         var extraIncome = rows.Sum(r => r.ExtraIncome);
         var inhouse = rows.Sum(r => r.Inhouse);
-        var coffee = 0m;
-        var bankLines = BuildBankSummaryLines(rows);
+        var bankLines = BuildBankSummaryLines(snapshot.DayRows, snapshot.Banks);
         var totalVisa = bankLines.Sum(x => x.Value);
         var vuba = rows.Sum(r => r.VubaVubaNetReceived);
 
-        // Match Excel (BAKERY sheet, Week formulas):
-        // total_sales = daily_sales + over + inhouse + extra_income - coffee
-        // total_payouts/daily = payouts + shorts + momo
-        // gross_profits = total_sales - total_payouts
-        // savings = deposited + extra_income - expenses - momo
-        // net_profits = savings
-        // missing = gross_profits - net_profits - equity_bank - visa - expenses
-        var totalSales = dailySales + over + inhouse + extraIncome - coffee;
-        var totalPayouts = payouts + shorts + momoCharges;
+        // Formulas:
+        // ① Total Sales   = Daily Sales + Over + Extra Income (inhouse/partners excluded from sales)
+        // ② Total Payouts = Payouts + Shorts + PercentagesOut (cut taken)
+        // ③ Gross Profits = Total Sales - Total Payouts
+        // ④ Partners Net  = VubaVubaNetReceived (already saved as gross - percentagesOut, i.e. the left amount)
+        //    PERCENTAGES OUT row = cut taken; PARTNERS row = left after cut
+        // ⑤ Savings       = Deposited + PartnersNet - WeeklyExpenses (including Advance)
+        // ⑥ Net Profits   = TotalVisa + Inhouse + Savings
+        // ⑦ Missing       = Gross Profits - WeeklyExpenses - Net Profits  (= 0 when data correct)
+        var totalSales = dailySales + over + extraIncome;
+        var totalPayouts = payouts + shorts + percentagesOut;
         var grossProfits = totalSales - totalPayouts;
-        var savings = moneyDepositedPhone + extraIncome - expensesWeekly - momoCharges;
-        var netProfits = savings;
-        var missing = grossProfits - netProfits - totalVisa - expensesWeekly;
+        var vubaNet = vuba; // vuba is already the net left (gross - percentagesOut was applied on save)
+        var totalExpensesWeekly = expensesWeekly + momoCharges;
+        var savings = moneyDepositedPhone + vubaNet - totalExpensesWeekly;
+        var netProfits = totalVisa + inhouse + savings;
+        // missing = gross - expenses - net (should = 0 when all cash is accounted for)
+        var missing = grossProfits - totalExpensesWeekly - netProfits;
 
         static int CountNonZeroDays(IEnumerable<BakeryMonthlyRow> weekRows, Func<BakeryMonthlyRow, decimal> selector)
             => Math.Max(1, weekRows.Count(r => selector(r) != 0m));
@@ -407,9 +442,9 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
         var salesDays = CountNonZeroDays(rows, r => r.DailySales);
         var payoutDays = CountNonZeroDays(rows, r => r.DailyPayouts);
         var grossDays = payoutDays;
-
-        var weekIndex = ((weekStart.Day - 1) / 7) + 1;
+        var weekIndex = ((snapshot.Start.Day - 1) / 7) + 1;
         var titleName = string.IsNullOrWhiteSpace(DepartmentName) ? "DEPARTMENT" : DepartmentName.Trim();
+
         return new WeeklySummaryViewModel
         {
             Title = $"{titleName} WEEK {weekIndex}".ToUpperInvariant(),
@@ -420,25 +455,23 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
             GrossProfits = grossProfits,
             AvgGrossPerDay = grossProfits / grossDays,
             Shorts = shorts,
-            PercentagesOut = 0m,
+            PercentagesOut = percentagesOut,
             MomoCharges = momoCharges,
-            TotalShortsAndMomo = shorts + momoCharges,
+            TotalShortsAndMomo = shorts + percentagesOut + momoCharges,
             MoneyDepositedPhone = moneyDepositedPhone,
             BankLines = bankLines,
             VubaVuba = vuba,
             Inhouse = inhouse,
             ExtraIncome = extraIncome,
-            ExpensesWeekly = expensesWeekly,
+            ExpensesWeekly = totalExpensesWeekly,
             Savings = savings,
             NetProfits = netProfits,
             Missing = missing,
         };
     }
 
-    private IReadOnlyList<WeeklySummaryLine> BuildBankSummaryLines(IReadOnlyList<BakeryMonthlyRow> rows)
+    private IReadOnlyList<WeeklySummaryLine> BuildBankSummaryLines(IReadOnlyList<BakeryMonthlyRow> rows, IReadOnlyList<BankColumn> banks)
     {
-        // Preserve the bank order from the Banks master list.
-        var banks = _db.ListBanks(DepartmentId).Where(b => b.Id != 0).ToList();
         var totalsById = new Dictionary<long, decimal>();
         foreach (var row in rows)
         {
@@ -462,8 +495,6 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
         return lines;
     }
 
-    private WeeklySummaryViewModel? CreateSummary() => CreateSummary(loadMomoChargesText: true);
-
     private void SaveMomoCharges()
     {
         if (IsMomoLocked)
@@ -472,25 +503,25 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
             return;
         }
 
-        var (weekStart, _) = GetWeekRange();
+        var snapshot = EnsureSnapshot();
         if (!TryParseMoney(MomoChargesText, out var momo))
         {
-            SummaryMessage = "Invalid MoMo Charges value.";
+            SummaryMessage = "Invalid Advance value.";
             return;
         }
 
-        var (_, existingExpensesWeekly) = _adjustments.GetWeekAdjustments(DepartmentId, weekStart);
-        _adjustments.UpsertWeekAdjustments(DepartmentId, weekStart, momo, existingExpensesWeekly);
+        var (_, existingExpensesWeekly) = _adjustments.GetWeekAdjustments(DepartmentId, snapshot.Start);
+        _adjustments.UpsertWeekAdjustments(DepartmentId, snapshot.Start, momo, existingExpensesWeekly);
         SummaryMessage = "Saved.";
         IsMomoLocked = true;
         MomoChargesText = FormatMoney(momo);
-        Summary = CreateSummary(loadMomoChargesText: false);
+        Refresh();
     }
 
     private void UnlockMomoCharges()
     {
-        var (weekStart, _) = GetWeekRange();
-        if (!_adjustments.HasWeekAdjustments(DepartmentId, weekStart))
+        var snapshot = EnsureSnapshot();
+        if (!_adjustments.HasWeekAdjustments(DepartmentId, snapshot.Start))
         {
             IsMomoLocked = false;
             return;
@@ -503,7 +534,7 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
         });
     }
 
-    private static string FormatMoney(decimal value) => value.ToString("0", CultureInfo.InvariantCulture);
+    private static string FormatMoney(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
     private static bool TryParseMoney(string? text, out decimal value)
     {
@@ -534,15 +565,14 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
     {
         try
         {
-            var start = DateOnly.FromDateTime(WeekStart.DateTime);
-            var end = DateOnly.FromDateTime(WeekEnd.DateTime);
-            if (end < start) (start, end) = (end, start);
-            if (end.DayNumber - start.DayNumber != 6) end = start.AddDays(6);
-
+            var snapshot = EnsureSnapshot();
+            var start = snapshot.Start;
+            var end = snapshot.End;
             var deptName = string.IsNullOrWhiteSpace(ActiveDepartmentNameForExport) ? "Bakery" : ActiveDepartmentNameForExport;
             var companyName = _db.GetSetting("company.name") ?? "LedgrFlow";
+            var companyLogoPath = _db.GetSetting("company.logo.path") ?? "";
             var output = WeeklyPdfExporter.GetDefaultWeeklyOutputPath(companyName, deptName, start, end);
-            WeeklyPdfExporter.ExportBakery(output, deptName, start, end, Rows.ToList(), Summary ?? CreateSummary()!);
+            WeeklyPdfExporter.ExportBakery(output, companyName, companyLogoPath, deptName, start, end, snapshot.DayRows, Summary ?? BuildSummary(loadMomoChargesText: true));
             ExportMessage = $"Saved PDF: {output}";
             ConfirmDialogService.ShowInfo("Export complete", output);
         }
@@ -553,6 +583,19 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
         }
     }
 
-    // Set by MainWindowViewModel when switching departments.
     public string ActiveDepartmentNameForExport { get; set; } = "Bakery";
+
+    public sealed class BankColumn
+    {
+        public long Id { get; init; }
+        public string Name { get; init; } = "";
+    }
+
+    private sealed record BakeryWeekSnapshot(
+        DateOnly Start,
+        DateOnly End,
+        IReadOnlyList<BakeryMonthlyRow> DayRows,
+        BakeryMonthlyRow? TotalRow,
+        IReadOnlyList<BankColumn> Banks,
+        IReadOnlyList<DepartmentShiftEntry> Entries);
 }

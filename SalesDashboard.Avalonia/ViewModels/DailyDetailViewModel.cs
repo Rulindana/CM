@@ -77,24 +77,24 @@ public sealed class DailyDetailViewModel : NotifyBase
         var totals = DailyTotalsCalculator.Sum(Department, date, shifts);
         // Keep exactly 5 lines per column (matches the desired UI layout).
         TotalsLeftText =
-            $"Sales: {totals.Sales:n0}\n" +
-            $"Payout: {totals.Payouts:n0}\n" +
-            $"Short: {totals.Short:n0}\n" +
-            $"Over: {totals.Over:n0}\n" +
-            $"VISA: {totals.Visa:n0}";
+            $"Sales: {totals.Sales:0.##}\n" +
+            $"Payout: {totals.Payouts:0.##}\n" +
+            $"Short: {totals.Short:0.##}\n" +
+            $"Over: {totals.Over:0.##}\n" +
+            $"VISA: {totals.Visa:0.##}";
 
         TotalsMiddleText =
             "" +
-            $"Deposits: {totals.Deposits:n0}\n" +
-            $"VubaVuba(Net): {totals.VubaVubaNetReceived:n0}\n" +
-            $"Equity: {totals.Equity:n0}\n" +
-            $"BPR: {totals.Bpr:n0}";
+            $"Deposits: {totals.Deposits:0.##}\n" +
+            $"VubaVuba(Net): {totals.VubaVubaNetReceived:0.##}\n" +
+            $"Equity: {totals.Equity:0.##}\n" +
+            $"BPR: {totals.Bpr:0.##}";
 
         TotalsRightText =
-            $"Expenses: {adjustment.Expenses:n0}\n" +
-            $"Extra Income: {adjustment.ExtraIncome:n0}\n" +
-            $"Stuff: {adjustment.Stuff:n0}\n" +
-            $"Inhouse: {adjustment.Inhouse:n0}\n" +
+            $"Expenses: {adjustment.Expenses:0.##}\n" +
+            $"Extra Income: {adjustment.ExtraIncome:0.##}\n" +
+            $"Stuff: {adjustment.Stuff:0.##}\n" +
+            $"Inhouse: {adjustment.Inhouse:0.##}\n" +
             $"Meaning: {adjustment.Meaning}";
 
         TotalsText = TotalsLeftText + "\n" + TotalsMiddleText + "\n" + TotalsRightText;

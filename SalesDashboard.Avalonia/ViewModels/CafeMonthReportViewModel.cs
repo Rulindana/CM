@@ -122,6 +122,9 @@ public sealed class CafeMonthReportViewModel : NotifyBase
         private set { _lastExportPath = value; RaisePropertyChanged(); }
     }
 
+    // Set by MainWindowViewModel when switching departments (so exports go to the right folder name).
+    public string ActiveDepartmentNameForExport { get; set; } = "Cafe";
+
     public string ReportTitle
     {
         get
@@ -212,7 +215,7 @@ public sealed class CafeMonthReportViewModel : NotifyBase
             PayrollText = FormatMoney(payroll);
         }
 
-        // Include all saved weekly MoMo charges within the month (user can pick any week start date).
+        // Include all saved weekly account payable amounts within the month (user can pick any week start date).
         var momoTotal = _adjustments.ListCafeWeekAdjustments(start, end).Sum(x => x.momoCharges);
         var report = CafeReportCalculator.Month(start.Year, start.Month, weeks, Rent, Payroll);
 
@@ -220,9 +223,7 @@ public sealed class CafeMonthReportViewModel : NotifyBase
         var visaEquity = entries.Sum(x => x.Equity ?? 0m);
         var visaBpr = entries.Sum(x => x.Bpr ?? 0m);
         var vubaVubaNet = entries.Sum(x => x.VubaVubaNetReceived ?? 0m);
-        var inhouse = dayAdjustments.Sum(x => x.Inhouse);
         var extraIncome = dayAdjustments.Sum(x => x.ExtraIncome);
-        var percentagesOut = vubaVubaNet == 0m ? 0m : (vubaVubaNet * 18m / 82m);
 
         var daysInMonth = DateTime.DaysInMonth(start.Year, start.Month);
         var avgDivisor = daysInMonth <= 0 ? 1 : daysInMonth;
@@ -233,15 +234,15 @@ public sealed class CafeMonthReportViewModel : NotifyBase
         Rows.Add(Row("GROSS PROFITS", report.GrossProfits, report.GrossProfits / avgDivisor, "#1D4B8F", "#E7EDF6"));
 
         Rows.Add(Row("SHORT", report.Shorts, null, "#8B1C2A", "#E7EDF6"));
-        Rows.Add(Row("PERCENTAGES OUT", percentagesOut, null, "#8B1C2A", "#E7EDF6"));
-        Rows.Add(Row("MOMO CHARGES", momoTotal, null, "#8B1C2A", "#E7EDF6"));
-        Rows.Add(Row("TOTAL", report.Shorts + percentagesOut + momoTotal, null, "#8B1C2A", "#E7EDF6"));
+        Rows.Add(Row("PERCENTAGES OUT", report.PercentagesOut, null, "#8B1C2A", "#E7EDF6"));
+        Rows.Add(Row("ADVANCE", momoTotal, null, "#8B1C2A", "#E7EDF6"));
+        Rows.Add(Row("TOTAL", report.Shorts + report.PercentagesOut + momoTotal, null, "#8B1C2A", "#E7EDF6"));
 
         Rows.Add(Row("VISA BK", visaBk, null, "#2E6B3E", "#101010"));
         Rows.Add(Row("VISA BPR", visaBpr, null, "#2E6B3E", "#101010"));
         Rows.Add(Row("VISA EQUITY", visaEquity, null, "#2E6B3E", "#101010"));
-        Rows.Add(Row("INHOUSE", inhouse, null, "#2E6B3E", "#101010"));
-        Rows.Add(Row("VUBA VUBA", vubaVubaNet, null, "#2E6B3E", "#101010"));
+        Rows.Add(Row("INHOUSE", report.Inhouse, null, "#2E6B3E", "#101010"));
+        Rows.Add(Row("VUBA VUBA", report.VubaVubaNet, null, "#2E6B3E", "#101010"));
         Rows.Add(Row("MONEY RECEIVED TO CODE", report.MoneyDepositedPhone, null, "#2E6B3E", "#101010"));
         Rows.Add(Row("EXPENSES/ WEEKLY", report.ExpensesWeekly, null, "#8B1C2A", "#E7EDF6"));
         Rows.Add(Row("SAVINGS", report.Savings, null, "#E0B84E", "#101010"));
@@ -306,16 +307,17 @@ public sealed class CafeMonthReportViewModel : NotifyBase
     private void ExportPdf()
     {
         var monthDate = DateOnly.FromDateTime(Month.DateTime);
-        var title = $"LedgrFlow • Cafe • {monthDate:yyyy-MM}";
-        var lines = Rows.Select(r => $"{r.Label}: {r.Value:n0}").ToList();
-
+        var deptName = string.IsNullOrWhiteSpace(ActiveDepartmentNameForExport) ? "Cafe" : ActiveDepartmentNameForExport;
         var companyName = _db.GetSetting("company.name") ?? "LedgrFlow";
-        var path = WeeklyPdfExporter.GetDefaultMonthlyOutputPath(companyName, "Cafe", monthDate.Year, monthDate.Month);
-        SimplePdf.WriteReport(path, title, lines);
+        var companyLogoPath = _db.GetSetting("company.logo.path") ?? "";
+        var title = $"{companyName} • {deptName} • {monthDate:yyyy-MM}";
+        var path = WeeklyPdfExporter.GetDefaultMonthlyOutputPath(companyName, deptName, monthDate.Year, monthDate.Month);
+        WeeklyPdfExporter.ExportSummaryBlocks(path, companyLogoPath, title, Rows.ToList());
         LastExportPath = path;
+        ConfirmDialogService.ShowInfo("Export complete", path);
     }
 
-    private static string FormatMoney(decimal value) => value.ToString("0", CultureInfo.InvariantCulture);
+    private static string FormatMoney(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
     private static bool TryParseMoney(string? text, out decimal value)
     {

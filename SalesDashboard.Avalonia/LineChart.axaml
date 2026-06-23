@@ -6,7 +6,9 @@
           BorderBrush="#243044"
           BorderThickness="1"
           Padding="10">
-    <Canvas x:Name="PART_Canvas" Height="220"/>
+    <Canvas x:Name="PART_Canvas"
+            Height="220"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"/>
   </Border>
 </UserControl>
-

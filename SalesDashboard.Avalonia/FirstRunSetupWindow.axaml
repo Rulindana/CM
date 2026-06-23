@@ -3,7 +3,7 @@
         x:Class="SalesDashboard.Avalonia.FirstRunSetupWindow"
         Title=""
         Width="420"
-        Height="240"
+        Height="280"
         WindowStartupLocation="CenterScreen"
         CanResize="False"
         Background="#0B1220"
@@ -17,6 +17,11 @@
           <StackPanel IsVisible="{Binding IsCompanyStep}" Spacing="6">
             <TextBlock Foreground="#97A6BA" FontSize="11" Text="Company name"/>
             <TextBox Height="28" FontSize="12" Text="{Binding CompanyName}"/>
+            <TextBlock Foreground="#97A6BA" FontSize="11" Margin="0,6,0,0" Text="Business category"/>
+            <ComboBox Height="28"
+                      ItemsSource="{Binding Categories}"
+                      SelectedItem="{Binding SelectedCategory}"
+                      DisplayMemberBinding="{Binding DisplayName}"/>
           </StackPanel>
 
           <StackPanel IsVisible="{Binding IsHeadStep}" Spacing="6">

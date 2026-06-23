@@ -40,6 +40,7 @@ public sealed class BakeryMonthlyRow : NotifyBase
         Date = date;
         SaveAdjustmentsCommand = new SimpleCommand(SaveAdjustments);
         BankCells = new ObservableCollection<BankCell>();
+        ExtraIncomeCells = new ObservableCollection<ExtraIncomeCell>();
     }
 
     public DateOnly Date { get; }
@@ -51,6 +52,7 @@ public sealed class BakeryMonthlyRow : NotifyBase
     public decimal DailyPayouts { get; init; }
     public decimal Over { get; init; }
     public decimal Short { get; init; }
+    public decimal PercentagesOut { get; init; }
     public decimal Deposited { get; init; }
     public decimal VisaBk { get; init; }
     public decimal VisaEquity { get; init; }
@@ -63,6 +65,7 @@ public sealed class BakeryMonthlyRow : NotifyBase
     public decimal VubaVubaNetReceived { get; init; }
 
     public ObservableCollection<BankCell> BankCells { get; }
+    public ObservableCollection<ExtraIncomeCell> ExtraIncomeCells { get; }
 
     public bool IsLocked
     {
@@ -218,12 +221,30 @@ public sealed class BakeryMonthlyRow : NotifyBase
         RaisePropertyChanged(nameof(BankCells));
     }
 
+    public void SetExtraIncomeCells(IEnumerable<ExtraIncomeCell> cells)
+    {
+        ExtraIncomeCells.Clear();
+        foreach (var c in cells)
+        {
+            ExtraIncomeCells.Add(c);
+        }
+        RaisePropertyChanged(nameof(ExtraIncomeCells));
+    }
+
     public sealed class BankCell : NotifyBase
     {
         public long BankId { get; init; }
         public string BankName { get; init; } = "";
         public decimal Amount { get; init; }
-        public string AmountLabel => Amount == 0m ? "" : Amount.ToString("n0", CultureInfo.InvariantCulture);
+        public string AmountLabel => Amount == 0m ? "" : Amount.ToString("0.##", CultureInfo.InvariantCulture);
+    }
+
+    public sealed class ExtraIncomeCell : NotifyBase
+    {
+        public long SourceId { get; init; }
+        public string SourceName { get; init; } = "";
+        public decimal Amount { get; init; }
+        public string AmountLabel => Amount == 0m ? "" : Amount.ToString("0.##", CultureInfo.InvariantCulture);
     }
 
     public void LoadAdjustments()
@@ -312,7 +333,7 @@ public sealed class BakeryMonthlyRow : NotifyBase
         IsLocked = true;
     }
 
-    private static string FormatMoney(decimal value) => value.ToString("0", CultureInfo.InvariantCulture);
+    private static string FormatMoney(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
     private static decimal ParseMoneyOrZero(string? text)
     {

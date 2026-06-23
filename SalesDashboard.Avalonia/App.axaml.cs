@@ -6,6 +6,7 @@ using Avalonia.Threading;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using SalesDashboard.Core.Domain;
 using SalesDashboard.Storage;
@@ -24,7 +25,23 @@ public partial class App : Application
         RequestedThemeVariant = ThemeVariant.Dark;
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var dbPath = AppDbPath.GetDefaultDbPath();
+            var registryDbPath = AppDbPath.GetRegistryDbPath();
+            var registry = new CompanyRegistryDb(registryDbPath);
+            registry.Initialize();
+
+            var defaultDbPath = AppDbPath.GetDefaultDbPath();
+            var defaultDb = new SqliteAppDb(defaultDbPath);
+            defaultDb.Initialize();
+
+            if (!registry.ListCompanies().Any())
+            {
+                var companyName = defaultDb.GetSetting("company.name") ?? "Company";
+                var category = defaultDb.GetSetting("business.category") ?? BusinessCategory.RestaurantCoffee.ToString();
+                registry.InsertCompany(companyName, category, defaultDbPath, active: true);
+            }
+
+            var activeCompany = registry.GetActiveCompany() ?? registry.ListCompanies().FirstOrDefault();
+            var dbPath = activeCompany?.DbPath ?? defaultDbPath;
             var db = new SqliteAppDb(dbPath);
             db.Initialize();
 
@@ -48,7 +65,7 @@ public partial class App : Application
                     }
 
                     // Proceed to login after successful setup.
-                    StartLogin(desktop, db);
+                    StartLogin(desktop, dbPath, registryDbPath);
                     setupWindow.Closed -= OnSetupClosed;
                     setupWindow.Close();
                 };
@@ -58,14 +75,15 @@ public partial class App : Application
                 return;
             }
 
-            StartLogin(desktop, db);
+            StartLogin(desktop, dbPath, registryDbPath);
         }
 
         base.OnFrameworkInitializationCompleted();
     }
 
-    private static void StartLogin(IClassicDesktopStyleApplicationLifetime desktop, SqliteAppDb db)
+    private static void StartLogin(IClassicDesktopStyleApplicationLifetime desktop, string dbPath, string registryDbPath)
     {
+        var db = new SqliteAppDb(dbPath);
         UserRole? signedInRole = null;
         var loginVm = new LoginViewModel(db, role => signedInRole = role);
 
@@ -88,7 +106,7 @@ public partial class App : Application
             desktop.MainWindow = splash;
             splash.Show();
 
-            _ = Task.Run(() => new MainWindowViewModel())
+            _ = Task.Run(() => new MainWindowViewModel(dbPath, registryDbPath))
                 .ContinueWith(t =>
                 {
                     if (t.IsFaulted)
@@ -111,6 +129,17 @@ public partial class App : Application
                     {
                         var main = new MainWindow { DataContext = t.Result };
                         desktop.MainWindow = main;
+                        t.Result.CompanySwitchRequested += newDbPath =>
+                        {
+                            Dispatcher.UIThread.Post(() =>
+                            {
+                                if (desktop.MainWindow is Window current)
+                                {
+                                    current.Close();
+                                }
+                                StartLogin(desktop, newDbPath, registryDbPath);
+                            });
+                        };
                         main.Show();
                         splash.Close();
                         login.Close();

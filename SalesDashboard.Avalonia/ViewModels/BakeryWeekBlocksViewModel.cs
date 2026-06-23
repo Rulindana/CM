@@ -18,20 +18,17 @@ public sealed class BakeryWeekBlockViewModel : NotifyBase
 {
     private readonly SqliteAppDb _db;
     private readonly ReportAdjustmentsDb _adjustments;
-    private readonly IReadOnlyList<BakeryDayTotals> _daily;
     private decimal _momoCharges;
     private decimal _expensesWeekly;
 
     public BakeryWeekBlockViewModel(
         SqliteAppDb db,
         ReportAdjustmentsDb adjustments,
-        IReadOnlyList<BakeryDayTotals> daily,
         DateOnly start,
         DateOnly end)
     {
         _db = db;
         _adjustments = adjustments;
-        _daily = daily;
         Start = start;
         End = end;
         WeekIndex = ((start.Day - 1) / 7) + 1;
@@ -64,11 +61,16 @@ public sealed class BakeryWeekBlockViewModel : NotifyBase
 
     public void Refresh()
     {
+        var monthStart = new DateOnly(Start.Year, Start.Month, 1);
+        var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+        var entries = _db.ListShiftEntries(Department.Bakery, monthStart, monthEnd);
+        var dayAdjustments = _db.ListDayAdjustments(Department.Bakery, monthStart, monthEnd);
+        var daily = BakeryReportCalculator.BuildDailyTotals(monthStart, monthEnd, entries, dayAdjustments);
         var (momo, expenses) = _adjustments.GetWeekAdjustments(Start);
         MomoCharges = momo;
         ExpensesWeekly = expenses;
 
-        var report = BakeryReportCalculator.Week(Start, End, _daily, MomoCharges, ExpensesWeekly);
+        var report = BakeryReportCalculator.Week(Start, End, daily, MomoCharges, ExpensesWeekly);
 
         Rows.Clear();
 
@@ -80,7 +82,7 @@ public sealed class BakeryWeekBlockViewModel : NotifyBase
         Rows.Add(new BakeryWeekBlockRow { Label = "GROSS PROFITS", Value = report.GrossProfits, Average = report.GrossProfits / avgDivisor, Background = "#1D4B8F" });
 
         Rows.Add(new BakeryWeekBlockRow { Label = "SHORT", Value = report.Shorts, Background = "#8B1C2A" });
-        Rows.Add(new BakeryWeekBlockRow { Label = "MOMO CHARGES", Value = report.MomoCharges, Background = "#8B1C2A" });
+        Rows.Add(new BakeryWeekBlockRow { Label = "ADVANCE", Value = report.MomoCharges, Background = "#8B1C2A" });
         Rows.Add(new BakeryWeekBlockRow { Label = "TOTAL", Value = report.ShortsAndMomo, Background = "#8B1C2A" });
 
         Rows.Add(new BakeryWeekBlockRow { Label = "MONEY RECEIVED TO CODE", Value = report.MoneyDepositedPhone, Background = "#2E6B3E" });
@@ -99,24 +101,34 @@ public sealed class BakeryWeekBlockViewModel : NotifyBase
 
 public sealed class BakeryWeekBlocksViewModel : NotifyBase
 {
+    private readonly SqliteAppDb _db;
+    private readonly ReportAdjustmentsDb _adjustments;
+
     public BakeryWeekBlocksViewModel(SqliteAppDb db, ReportAdjustmentsDb adjustments)
+    {
+        _db = db;
+        _adjustments = adjustments;
+        Refresh();
+    }
+
+    public BakeryWeekBlockViewModel Week1 { get; private set; } = null!;
+    public BakeryWeekBlockViewModel Week2 { get; private set; } = null!;
+    public BakeryWeekBlockViewModel Week3 { get; private set; } = null!;
+    public BakeryWeekBlockViewModel Week4 { get; private set; } = null!;
+
+    public void Refresh()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
         var monthStart = new DateOnly(today.Year, today.Month, 1);
         var monthEnd = monthStart.AddMonths(1).AddDays(-1);
 
-        var entries = db.ListShiftEntries(Department.Bakery, monthStart, monthEnd);
-        var dayAdjustments = db.ListDayAdjustments(Department.Bakery, monthStart, monthEnd);
-        var daily = BakeryReportCalculator.BuildDailyTotals(monthStart, monthEnd, entries, dayAdjustments);
-
-        Week1 = new BakeryWeekBlockViewModel(db, adjustments, daily, monthStart, monthStart.AddDays(6));
-        Week2 = new BakeryWeekBlockViewModel(db, adjustments, daily, monthStart.AddDays(7), monthStart.AddDays(13));
-        Week3 = new BakeryWeekBlockViewModel(db, adjustments, daily, monthStart.AddDays(14), monthStart.AddDays(20));
-        Week4 = new BakeryWeekBlockViewModel(db, adjustments, daily, monthStart.AddDays(21), monthEnd);
+        Week1 = new BakeryWeekBlockViewModel(_db, _adjustments, monthStart, monthStart.AddDays(6));
+        Week2 = new BakeryWeekBlockViewModel(_db, _adjustments, monthStart.AddDays(7), monthStart.AddDays(13));
+        Week3 = new BakeryWeekBlockViewModel(_db, _adjustments, monthStart.AddDays(14), monthStart.AddDays(20));
+        Week4 = new BakeryWeekBlockViewModel(_db, _adjustments, monthStart.AddDays(21), monthEnd);
+        RaisePropertyChanged(nameof(Week1));
+        RaisePropertyChanged(nameof(Week2));
+        RaisePropertyChanged(nameof(Week3));
+        RaisePropertyChanged(nameof(Week4));
     }
-
-    public BakeryWeekBlockViewModel Week1 { get; }
-    public BakeryWeekBlockViewModel Week2 { get; }
-    public BakeryWeekBlockViewModel Week3 { get; }
-    public BakeryWeekBlockViewModel Week4 { get; }
 }

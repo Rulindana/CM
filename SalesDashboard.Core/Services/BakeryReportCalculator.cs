@@ -37,12 +37,13 @@ public sealed record BakeryWeekReport
     public decimal ShortsAndMomo => Shorts + MomoCharges;
 
     public decimal MoneyDepositedPhone { get; init; }
+    public decimal Inhouse { get; init; }
     public decimal ExpensesWeekly { get; init; }
-    public decimal Savings => MoneyDepositedPhone - ExpensesWeekly - MomoCharges;
+    public decimal Savings => MoneyDepositedPhone - ExpensesWeekly;
     public decimal NetProfits => Savings;
 
     public decimal VisaTotal { get; init; }
-    public decimal Missing => GrossProfits - NetProfits - VisaTotal - ExpensesWeekly;
+    public decimal Missing => GrossProfits - MoneyDepositedPhone - VisaTotal - Inhouse;
 }
 
 public sealed record BakeryMonthReport
@@ -60,15 +61,16 @@ public sealed record BakeryMonthReport
     public decimal ShortsAndMomo => Shorts + MomoCharges;
 
     public decimal MoneyDepositedPhone { get; init; }
+    public decimal Inhouse { get; init; }
     public decimal ExpensesWeekly { get; init; }
-    public decimal Savings => MoneyDepositedPhone - ExpensesWeekly - MomoCharges;
+    public decimal Savings => MoneyDepositedPhone - ExpensesWeekly;
 
     public decimal Rent { get; init; }
     public decimal Payroll { get; init; }
     public decimal NetProfits => Savings - Rent - Payroll;
 
     public decimal VisaTotal { get; init; }
-    public decimal Missing => GrossProfits - Savings - VisaTotal - ExpensesWeekly;
+    public decimal Missing => GrossProfits - MoneyDepositedPhone - VisaTotal - Inhouse;
 
     public decimal AvgSalesPerDay => DaysInMonth <= 0 ? 0 : TotalSales / DaysInMonth;
     public decimal AvgPayoutsPerDay => DaysInMonth <= 0 ? 0 : TotalPayouts / DaysInMonth;
@@ -90,7 +92,7 @@ public sealed record BakeryYearReport
 
     public decimal MoneyDepositedPhone { get; init; }
     public decimal ExpensesWeekly { get; init; }
-    public decimal Savings => MoneyDepositedPhone - ExpensesWeekly - MomoCharges;
+    public decimal Savings => MoneyDepositedPhone - ExpensesWeekly;
 
     public decimal Rent { get; init; }
     public decimal Payroll { get; init; }
@@ -169,8 +171,9 @@ public static class BakeryReportCalculator
         var days = (end.DayNumber - start.DayNumber) + 1;
 
         var totalSales = relevant.Sum(x => x.DailySales + x.Over + x.Inhouse + x.ExtraIncome);
-        var totalPayouts = relevant.Sum(x => x.DailyPayouts + x.Short) + momoCharges;
+        var totalPayouts = relevant.Sum(x => x.DailyPayouts + x.Short);
         var moneyDepositedPhone = relevant.Sum(x => x.Deposited + x.ExtraIncome);
+        var inhouse = relevant.Sum(x => x.Inhouse);
         var visa = relevant.Sum(x => x.VisaTotal);
 
         return new BakeryWeekReport
@@ -183,7 +186,8 @@ public static class BakeryReportCalculator
             Shorts = relevant.Sum(x => x.Short),
             MomoCharges = momoCharges,
             MoneyDepositedPhone = moneyDepositedPhone,
-            ExpensesWeekly = expensesWeekly,
+            Inhouse = inhouse,
+            ExpensesWeekly = expensesWeekly + momoCharges,
             VisaTotal = visa,
         };
     }
@@ -204,6 +208,7 @@ public static class BakeryReportCalculator
         var shorts = weeks.Sum(w => w.Shorts);
         var momo = weeks.Sum(w => w.MomoCharges);
         var deposited = weeks.Sum(w => w.MoneyDepositedPhone);
+        var inhouse = weeks.Sum(w => w.Inhouse);
         var expensesWeekly = weeks.Sum(w => w.ExpensesWeekly);
         var visa = weeks.Sum(w => w.VisaTotal);
 
@@ -217,6 +222,7 @@ public static class BakeryReportCalculator
             Shorts = shorts,
             MomoCharges = momo,
             MoneyDepositedPhone = deposited,
+            Inhouse = inhouse,
             ExpensesWeekly = expensesWeekly,
             Rent = rent,
             Payroll = payroll,

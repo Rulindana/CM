@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using Avalonia.Platform;
 
 namespace SalesDashboard.Avalonia;
 
@@ -21,10 +22,24 @@ internal static class WeeklyPdfExporter
         return Path.Combine(exportRoot, fileName);
     }
 
+    public static string GetDefaultDailyOutputPath(string companyName, string departmentName, DateOnly date)
+    {
+        var exportRoot = GetDefaultExportRoot(companyName, departmentName, "Days");
+        var fileName = $"Day-{date:yyyy-MM-dd}.pdf";
+        return Path.Combine(exportRoot, fileName);
+    }
+
     public static string GetDefaultMonthlyOutputPath(string companyName, string departmentName, int year, int month)
     {
         var exportRoot = GetDefaultExportRoot(companyName, departmentName, "Months");
         var fileName = $"Month-{year:0000}-{month:00}.pdf";
+        return Path.Combine(exportRoot, fileName);
+    }
+
+    public static string GetDefaultYearlyOutputPath(string companyName, string departmentName, int year)
+    {
+        var exportRoot = GetDefaultExportRoot(companyName, departmentName, "Years");
+        var fileName = $"Year-{year:0000}.pdf";
         return Path.Combine(exportRoot, fileName);
     }
 
@@ -115,7 +130,7 @@ internal static class WeeklyPdfExporter
         return Environment.CurrentDirectory;
     }
 
-    public static void ExportBakery(string outputPath, string departmentName, DateOnly start, DateOnly end, IReadOnlyList<BakeryMonthlyRow> rows, WeeklySummaryViewModel summary)
+    public static void ExportBakery(string outputPath, string companyName, string? companyLogoPath, string departmentName, DateOnly start, DateOnly end, IReadOnlyList<BakeryMonthlyRow> rows, WeeklySummaryViewModel summary)
     {
         var columns = new List<ColumnSpec<BakeryMonthlyRow>>
         {
@@ -125,19 +140,165 @@ internal static class WeeklyPdfExporter
             Col<BakeryMonthlyRow>("OVER", 54, 0xFF1A5D4A, r => F(r.Over)),
             Col<BakeryMonthlyRow>("SHORT", 54, 0xFF7A1F2B, r => F(r.Short)),
             Col<BakeryMonthlyRow>("DEP", 54, 0xFF8A6B00, r => F(r.Deposited)),
-            Col<BakeryMonthlyRow>("VISA BK", 62, 0xFF123B7A, r => F(r.VisaBk)),
-            Col<BakeryMonthlyRow>("VISA EQ", 62, 0xFF123B7A, r => F(r.VisaEquity)),
-            Col<BakeryMonthlyRow>("VISA BPR", 68, 0xFF123B7A, r => F(r.VisaBpr)),
+        };
+
+        // Dynamic bank columns (keep each bank separate)
+        var bankGroups = rows.SelectMany(r => r.BankCells)
+            .GroupBy(c => c.BankId)
+            .Where(g => g.Any(c => c.Amount != 0m)) // Only include banks that have transactions
+            .OrderBy(g => g.First().BankName)
+            .ToList();
+        
+        foreach (var bankGroup in bankGroups)
+        {
+            var bankId = bankGroup.Key;
+            var bankName = bankGroup.First().BankName?.ToUpperInvariant() ?? "BANK";
+            columns.Add(Col<BakeryMonthlyRow>(bankName, 62, 0xFF123B7A, r => F(r.BankCells.FirstOrDefault(x => x.BankId == bankId)?.Amount ?? 0m)));
+        }
+
+        columns.AddRange(new[]
+        {
             Col<BakeryMonthlyRow>("PARTNERS (NET)", 90, 0xFF123B7A, r => F(r.VubaVubaNetReceived)),
             Col<BakeryMonthlyRow>("EXP", 54, 0xFF4A2A2A, r => F(r.Expenses)),
             Col<BakeryMonthlyRow>("EXTRA", 62, 0xFF4A4A1A, r => F(r.ExtraIncome)),
             Col<BakeryMonthlyRow>("INHOUSE", 68, 0xFF4A4A1A, r => F(r.Inhouse)),
-        };
+        });
 
-        Export(outputPath, departmentName, start, end, columns, rows, BuildSummaryRows(summary));
+        Export(outputPath, companyName, companyLogoPath, departmentName, start, end, columns, rows, BuildSummaryRows(summary));
     }
 
-    public static void ExportCafe(string outputPath, string departmentName, DateOnly start, DateOnly end, IReadOnlyList<CafeMonthlyRow> rows, WeeklySummaryViewModel summary)
+    public static void ExportDaily(string outputPath, string companyName, string? companyLogoPath, string departmentName, DateOnly date, BakeryMonthlyRow row)
+    {
+        var columns = new List<ColumnSpec<BakeryMonthlyRow>>
+        {
+            Col<BakeryMonthlyRow>("DATE", 64, 0xFF122033, r => r.DateLabel, TextAlign.Left),
+            Col<BakeryMonthlyRow>("SALES", 72, 0xFF6B4A1A, r => F(r.DailySales)),
+            Col<BakeryMonthlyRow>("PAYOUTS", 72, 0xFF6B4A1A, r => F(r.DailyPayouts)),
+            Col<BakeryMonthlyRow>("OVER", 54, 0xFF1A5D4A, r => F(r.Over)),
+            Col<BakeryMonthlyRow>("SHORT", 54, 0xFF7A1F2B, r => F(r.Short)),
+            Col<BakeryMonthlyRow>("DEP", 54, 0xFF8A6B00, r => F(r.Deposited)),
+        };
+
+        // Dynamic bank columns (same order as in the daily table UI)
+        foreach (var bank in row.BankCells)
+        {
+            var id = bank.BankId;
+            var header = string.IsNullOrWhiteSpace(bank.BankName) ? "BANK" : bank.BankName;
+            columns.Add(Col<BakeryMonthlyRow>(header, 62, 0xFF123B7A, r => F(r.BankCells.FirstOrDefault(x => x.BankId == id)?.Amount ?? 0m)));
+        }
+
+        columns.Add(Col<BakeryMonthlyRow>("PARTNERS (NET)", 90, 0xFF123B7A, r => F(r.VubaVubaNetReceived)));
+        columns.Add(Col<BakeryMonthlyRow>("EXP", 54, 0xFF4A2A2A, r => F(r.Expenses)));
+        columns.Add(Col<BakeryMonthlyRow>("EXTRA", 62, 0xFF4A4A1A, r => F(r.ExtraIncome)));
+        columns.Add(Col<BakeryMonthlyRow>("INHOUSE", 68, 0xFF4A4A1A, r => F(r.Inhouse)));
+
+        Export(outputPath, companyName, companyLogoPath, departmentName, date, date, columns, new[] { row }, Array.Empty<SummaryRow>());
+    }
+
+    public static void ExportSummaryBlocks(string outputPath, string? companyLogoPath, string title, IReadOnlyList<BakeryWeekBlockRow> rows)
+    {
+        if (string.IsNullOrWhiteSpace(outputPath)) throw new ArgumentException("Output path is required.", nameof(outputPath));
+        Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
+
+        // Convert the view-model rows into the same render model used by the weekly summary table.
+        var summaryRows = rows.Select(r => new SummaryRow(
+            r.Label,
+            F(r.Value),
+            r.Average is null ? "" : F(r.Average.Value),
+            ParseHexColor(r.Background ?? "") ?? 0xFF0B1220)).ToList();
+
+        using var stream = File.Open(outputPath, FileMode.Create, FileAccess.Write, FileShare.Read);
+        using var doc = SKDocument.CreatePdf(stream);
+        RenderSummaryPage(doc, title, companyLogoPath, summaryRows);
+        doc.Close();
+    }
+
+    public static void ExportListTable(string outputPath, string? companyLogoPath, string title, IReadOnlyList<string> headers, IReadOnlyList<IReadOnlyList<string>> rows)
+    {
+        if (string.IsNullOrWhiteSpace(outputPath)) throw new ArgumentException("Output path is required.", nameof(outputPath));
+        Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
+
+        using var stream = File.Open(outputPath, FileMode.Create, FileAccess.Write, FileShare.Read);
+        using var doc = SKDocument.CreatePdf(stream);
+        using var canvas = doc.BeginPage(PageWidth, PageHeight);
+        canvas.Clear(SKColors.White);
+
+        using var titlePaint = new SKPaint { Color = SKColors.Black, TextSize = 16, IsAntialias = true, Typeface = SKTypeface.Default };
+        DrawHeader(canvas, title, companyLogoPath, titlePaint);
+
+        var startY = HeaderHeight + 24f;
+        RenderListTable(canvas, startY, headers, rows);
+        DrawFooter(canvas);
+
+        doc.EndPage();
+        doc.Close();
+    }
+
+    public static void ExportSimpleList(string outputPath, string? companyLogoPath, string title, IReadOnlyList<(string Left, string Right)> rows)
+    {
+        var tableRows = rows.Select(r => (IReadOnlyList<string>)new[] { r.Left, r.Right }).ToList();
+        ExportListTable(outputPath, companyLogoPath, title, new[] { "Name", "Details" }, tableRows);
+    }
+
+    private static void RenderListTable(SKCanvas canvas, float startY, IReadOnlyList<string> headers, IReadOnlyList<IReadOnlyList<string>> rows)
+    {
+        var cols = Math.Max(1, headers.Count);
+        var usableW = PageWidth - 48f;
+        var x = 24f;
+        var y = startY;
+        var rowH = 26f;
+        var colW = usableW / cols;
+
+        using var headerPaint = new SKPaint { Color = new SKColor(0xC5, 0x8B, 0x4A), IsAntialias = true };
+        using var headerTextPaint = new SKPaint { Color = SKColors.Black, TextSize = 11, IsAntialias = true, FakeBoldText = true };
+        using var textPaint = new SKPaint { Color = SKColors.White, TextSize = 11, IsAntialias = true };
+        using var gridPaint = new SKPaint { Color = new SKColor(0x33, 0x00, 0x00, 0x00), StrokeWidth = 1, IsAntialias = true, Style = SKPaintStyle.Stroke };
+
+        // Header
+        canvas.DrawRect(x, y, usableW, rowH, headerPaint);
+        canvas.DrawRect(x, y, usableW, rowH, gridPaint);
+        for (var c = 0; c < cols; c++)
+        {
+            var hx = x + (c * colW);
+            if (c > 0) canvas.DrawLine(hx, y, hx, y + rowH, gridPaint);
+            var h = c < headers.Count ? headers[c] : "";
+            DrawCenteredText(canvas, TrimToFit(h, headerTextPaint, colW - 12f), headerTextPaint, hx, y, colW, rowH);
+        }
+        y += rowH;
+
+        // Rows (alternate)
+        for (var r = 0; r < rows.Count; r++)
+        {
+            var bgColor = (r % 2 == 0) ? 0xFF0F1722u : 0xFF0B1220u;
+            using var bg = new SKPaint { Color = new SKColor(bgColor), IsAntialias = true };
+            canvas.DrawRect(x, y, usableW, rowH, bg);
+            canvas.DrawRect(x, y, usableW, rowH, gridPaint);
+            textPaint.Color = PickTextColor(bgColor);
+
+            var row = rows[r];
+            for (var c = 0; c < cols; c++)
+            {
+                var cx = x + (c * colW);
+                if (c > 0) canvas.DrawLine(cx, y, cx, y + rowH, gridPaint);
+                var value = c < row.Count ? (row[c] ?? "") : "";
+                var text = TrimToFit(value, textPaint, colW - 12f);
+                // Left align first column, center others.
+                if (c == 0)
+                {
+                    canvas.DrawText(text, cx + 6f, y + 18f, textPaint);
+                }
+                else
+                {
+                    DrawCenteredText(canvas, text, textPaint, cx, y, colW, rowH);
+                }
+            }
+
+            y += rowH;
+            if (y + rowH > PageHeight - 24f) break;
+        }
+    }
+
+    public static void ExportCafe(string outputPath, string companyName, string? companyLogoPath, string departmentName, DateOnly start, DateOnly end, IReadOnlyList<CafeMonthlyRow> rows, WeeklySummaryViewModel summary)
     {
         var columns = new List<ColumnSpec<CafeMonthlyRow>>
         {
@@ -155,10 +316,10 @@ internal static class WeeklyPdfExporter
             Col<CafeMonthlyRow>("INHOUSE", 68, 0xFF4A4A1A, r => F(r.Inhouse)),
         };
 
-        Export(outputPath, departmentName, start, end, columns, rows, BuildSummaryRows(summary));
+        Export(outputPath, companyName, companyLogoPath, departmentName, start, end, columns, rows, BuildSummaryRows(summary));
     }
 
-    public static void ExportCustom(string outputPath, string departmentName, DateOnly start, DateOnly end, IReadOnlyList<CustomTableRow> rows)
+    public static void ExportCustom(string outputPath, string companyName, string? companyLogoPath, string departmentName, DateOnly start, DateOnly end, IReadOnlyList<CustomTableRow> rows)
     {
         var columns = new List<ColumnSpec<CustomTableRow>>
         {
@@ -176,7 +337,7 @@ internal static class WeeklyPdfExporter
         };
 
         var summary = BuildCustomSummary(rows);
-        Export(outputPath, departmentName, start, end, columns, rows, BuildSummaryRows(summary));
+        Export(outputPath, companyName, companyLogoPath, departmentName, start, end, columns, rows, BuildSummaryRows(summary));
     }
 
     private static WeeklySummaryViewModel BuildCustomSummary(IReadOnlyList<CustomTableRow> rows)
@@ -197,11 +358,12 @@ internal static class WeeklyPdfExporter
 
         var momo = 0m;
         var totalSales = dailySales + over + inhouse + extra - coffee;
-        var totalPayouts = payouts + shorts + momo;
+        var totalPayouts = payouts + shorts;
         var gross = totalSales - totalPayouts;
-        var savings = deposited + extra - expenses - momo;
+        var totalExpenses = expenses + momo;
+        var savings = deposited + extra - totalExpenses;
         var net = savings;
-        var missing = gross - net - equity - visa - expenses;
+        var missing = gross - net - equity - visa - totalExpenses;
 
         static int CountNonZeroDays(IEnumerable<CustomTableRow> weekRows, Func<CustomTableRow, decimal> selector)
             => Math.Max(1, weekRows.Count(r => selector(r) != 0m));
@@ -223,7 +385,7 @@ internal static class WeeklyPdfExporter
             MomoCharges = momo,
             TotalShortsAndMomo = shorts + momo,
             MoneyDepositedPhone = deposited,
-            ExpensesWeekly = expenses,
+            ExpensesWeekly = totalExpenses,
             Savings = savings,
             NetProfits = net,
             Missing = missing,
@@ -232,6 +394,8 @@ internal static class WeeklyPdfExporter
 
     private static void Export<TRow>(
         string outputPath,
+        string companyName,
+        string? companyLogoPath,
         string departmentName,
         DateOnly start,
         DateOnly end,
@@ -244,134 +408,148 @@ internal static class WeeklyPdfExporter
         using var stream = File.Open(outputPath, FileMode.Create, FileAccess.Write, FileShare.Read);
         using var doc = SKDocument.CreatePdf(stream);
 
-        var summaryRendered = RenderTableAndMaybeSummaryPage(
-            doc,
-            $"LedgrFlow • {departmentName} • {start:yyyy-MM-dd} → {end:yyyy-MM-dd}",
-            columns,
-            rows,
-            summaryRows);
-
-        if (!summaryRendered)
+        if (summaryRows.Count > 0)
         {
-            RenderSummaryPage(doc, $"LedgrFlow • {departmentName} • Week Summary", summaryRows);
+            RenderSummaryPage(doc, $"{NormalizeCompanyName(companyName)} • {departmentName} • Week Summary", companyLogoPath, summaryRows);
         }
+
+        RenderTablePages(
+            doc,
+            $"{NormalizeCompanyName(companyName)} • {departmentName} • {start:yyyy-MM-dd} → {end:yyyy-MM-dd}",
+            companyLogoPath,
+            columns,
+            rows);
 
         doc.Close();
     }
 
-    private static bool RenderTableAndMaybeSummaryPage<TRow>(
+    private static void RenderTablePages<TRow>(
         SKDocument doc,
         string title,
+        string? companyLogoPath,
         IReadOnlyList<ColumnSpec<TRow>> columns,
-        IReadOnlyList<TRow> rows,
-        IReadOnlyList<SummaryRow> summaryRows)
+        IReadOnlyList<TRow> rows)
     {
-        using var canvas = doc.BeginPage(PageWidth, PageHeight);
-        // Keep a "paper" background; table colors provide the styling.
-        canvas.Clear(SKColors.White);
-
-        using var titlePaint = new SKPaint { Color = SKColors.Black, TextSize = 16, IsAntialias = true, Typeface = SKTypeface.Default };
-        DrawHeader(canvas, title, titlePaint);
-
         var tableWidth = columns.Sum(c => c.Width);
         var rowHeight = 24f;
-        var tableHeight = rowHeight * (1 + rows.Count);
 
         const float margin = 24f;
         var maxTableWidth = PageWidth - (margin * 2);
         var scale = tableWidth > maxTableWidth ? (maxTableWidth / tableWidth) : 1f;
 
         var scaledTableWidth = tableWidth * scale;
-        var scaledTableHeight = tableHeight * scale;
         var x = Math.Max(margin, (PageWidth - scaledTableWidth) / 2f);
-
-        // Place the table near the top to maximize room for the summary below.
         var y = HeaderHeight + 18f;
+
+        // How many data rows fit on one page (header row is always present).
+        var availableHeight = (PageHeight - margin) - y;
+        var rowsPerPage = Math.Max(1, (int)Math.Floor((availableHeight / scale - rowHeight) / rowHeight));
 
         using var headerPaint = new SKPaint { Color = new SKColor(0xC5, 0x8B, 0x4A), IsAntialias = true };
         using var headerTextPaint = new SKPaint { Color = SKColors.Black, TextSize = 10, IsAntialias = true, Typeface = SKTypeface.Default, FakeBoldText = true };
         using var cellTextPaint = new SKPaint { Color = SKColors.White, TextSize = 10, IsAntialias = true, Typeface = SKTypeface.Default };
         using var gridPaint = new SKPaint { Color = new SKColor(0x33, 0x00, 0x00, 0x00), StrokeWidth = 1, IsAntialias = true, Style = SKPaintStyle.Stroke };
+        using var titlePaint = new SKPaint { Color = SKColors.Black, TextSize = 16, IsAntialias = true, Typeface = SKTypeface.Default };
 
-        canvas.Save();
-        canvas.Translate(x, y);
-        canvas.Scale(scale);
-
-        // header
-        canvas.DrawRect(0, 0, tableWidth, rowHeight, headerPaint);
-        var cx = 0f;
-        foreach (var col in columns)
+        var startIndex = 0;
+        while (startIndex < rows.Count)
         {
-            canvas.DrawRect(cx, 0, col.Width, rowHeight, gridPaint);
-            DrawCenteredText(canvas, col.Header, headerTextPaint, cx, 0, col.Width, rowHeight);
-            cx += col.Width;
-        }
+            using var canvas = doc.BeginPage(PageWidth, PageHeight);
+            canvas.Clear(SKColors.White);
+            DrawHeader(canvas, title, companyLogoPath, titlePaint);
 
-        // rows
-        var yy = rowHeight;
-        foreach (var row in rows)
-        {
-            cx = 0f;
+            canvas.Save();
+            canvas.Translate(x, y);
+            canvas.Scale(scale);
+
+            // header
+            canvas.DrawRect(0, 0, tableWidth, rowHeight, headerPaint);
+            var cx = 0f;
             foreach (var col in columns)
             {
-                using var bg = new SKPaint { Color = new SKColor(col.BgColor), IsAntialias = true };
-                canvas.DrawRect(cx, yy, col.Width, rowHeight, bg);
-                canvas.DrawRect(cx, yy, col.Width, rowHeight, gridPaint);
-
-                var text = col.GetText(row);
-                var trimmed = TrimToFit(text, cellTextPaint, col.Width - 8);
-                if (col.Align == TextAlign.Left)
-                {
-                    canvas.DrawText(trimmed, cx + 4, yy + 16, cellTextPaint);
-                }
-                else
-                {
-                    DrawCenteredText(canvas, trimmed, cellTextPaint, cx, yy, col.Width, rowHeight);
-                }
+                canvas.DrawRect(cx, 0, col.Width, rowHeight, gridPaint);
+                DrawCenteredText(canvas, col.Header, headerTextPaint, cx, 0, col.Width, rowHeight);
                 cx += col.Width;
             }
-            yy += rowHeight;
 
-            // Stop if we overflow the page (taking scaling into account).
-            if (HeaderHeight + ((yy + rowHeight) * scale) > PageHeight - margin)
+            // page rows
+            var endIndex = Math.Min(rows.Count, startIndex + rowsPerPage);
+            var yy = rowHeight;
+            for (var i = startIndex; i < endIndex; i++)
             {
-                canvas.Restore();
-                doc.EndPage();
-                return false; // didn't fit even the table
+                var row = rows[i];
+                cx = 0f;
+                foreach (var col in columns)
+                {
+                    using var bg = new SKPaint { Color = new SKColor(col.BgColor), IsAntialias = true };
+                    canvas.DrawRect(cx, yy, col.Width, rowHeight, bg);
+                    canvas.DrawRect(cx, yy, col.Width, rowHeight, gridPaint);
+
+                    var text = col.GetText(row);
+                    var trimmed = TrimToFit(text, cellTextPaint, col.Width - 8);
+                    if (col.Align == TextAlign.Left)
+                    {
+                        canvas.DrawText(trimmed, cx + 4, yy + 16, cellTextPaint);
+                    }
+                    else
+                    {
+                        DrawCenteredText(canvas, trimmed, cellTextPaint, cx, yy, col.Width, rowHeight);
+                    }
+                    cx += col.Width;
+                }
+                yy += rowHeight;
             }
-        }
 
-        canvas.Restore();
-
-        // If we still have enough space, draw the summary table on this same page.
-        var summaryStartY = y + scaledTableHeight + 26f;
-        if (CanFitSummary(summaryStartY, summaryRows.Count))
-        {
-            RenderSummaryTable(canvas, summaryStartY, summaryRows);
+            canvas.Restore();
+            DrawFooter(canvas);
             doc.EndPage();
-            return true;
-        }
 
-        doc.EndPage();
-        return false;
+            startIndex = endIndex;
+        }
     }
 
-    private static void RenderSummaryPage(SKDocument doc, string title, IReadOnlyList<SummaryRow> rows)
+    private static void RenderSummaryPage(SKDocument doc, string title, string? companyLogoPath, IReadOnlyList<SummaryRow> rows)
     {
-        using var canvas = doc.BeginPage(PageWidth, PageHeight);
-        canvas.Clear(SKColors.White);
+        const float portraitWidth = 595f;   // A4 portrait width
+        const float portraitHeight = 842f;  // A4 portrait height
+        const float rowH = 26f;
+        const float topPad = 22f;
+        var startY = HeaderHeight + topPad;
+        var available = (portraitHeight - 24f) - startY;
+        // Rows that fit *below* the header row.
+        var rowsPerPage = Math.Max(1, (int)Math.Floor((available - rowH) / rowH));
 
-        using var titlePaint = new SKPaint { Color = SKColors.Black, TextSize = 16, IsAntialias = true, Typeface = SKTypeface.Default };
-        DrawHeader(canvas, title, titlePaint);
+        // If everything fits, keep the old centered layout.
+        var totalHeight = rowH * (1 + rows.Count);
+        if (startY + totalHeight <= portraitHeight - 24f)
+        {
+            using var canvasFit = doc.BeginPage(portraitWidth, portraitHeight);
+            canvasFit.Clear(SKColors.White);
+            using var titlePaintFit = new SKPaint { Color = SKColors.Black, TextSize = 16, IsAntialias = true, Typeface = SKTypeface.Default };
+            DrawHeader(canvasFit, title, companyLogoPath, titlePaintFit, portraitWidth);
 
-        // Center summary on page (below header).
-        var rowH = 26f;
-        var summaryHeight = rowH * (1 + rows.Count);
-        var availableHeight = (PageHeight - 24) - HeaderHeight;
-        var y = HeaderHeight + Math.Max(22f, (availableHeight - summaryHeight) / 2f);
-        RenderSummaryTable(canvas, y, rows);
+            var availableHeight = (portraitHeight - 24f) - HeaderHeight;
+            var yCentered = HeaderHeight + Math.Max(topPad, (availableHeight - totalHeight) / 2f);
+            RenderSummaryTable(canvasFit, yCentered, rows, portraitWidth);
+            DrawFooter(canvasFit, portraitWidth, portraitHeight);
+            doc.EndPage();
+            return;
+        }
 
-        doc.EndPage();
+        // Paginate: repeat header + table header on each page.
+        for (var i = 0; i < rows.Count; i += rowsPerPage)
+        {
+            var pageRows = rows.Skip(i).Take(rowsPerPage).ToList();
+
+            using var canvas = doc.BeginPage(portraitWidth, portraitHeight);
+            canvas.Clear(SKColors.White);
+            using var titlePaint = new SKPaint { Color = SKColors.Black, TextSize = 16, IsAntialias = true, Typeface = SKTypeface.Default };
+            DrawHeader(canvas, title, companyLogoPath, titlePaint, portraitWidth);
+
+            RenderSummaryTable(canvas, startY, pageRows, portraitWidth);
+            DrawFooter(canvas, portraitWidth, portraitHeight);
+            doc.EndPage();
+        }
     }
 
     private static bool CanFitSummary(float startY, int rowCount)
@@ -381,14 +559,13 @@ internal static class WeeklyPdfExporter
         return startY + needed <= PageHeight - 24;
     }
 
-    private static void RenderSummaryTable(SKCanvas canvas, float startY, IReadOnlyList<SummaryRow> rows)
+    private static void RenderSummaryTable(SKCanvas canvas, float startY, IReadOnlyList<SummaryRow> rows, float pageWidth = PageWidth)
     {
-        const float labelW = 420f;
-        const float valueW = 160f;
-        const float avgW = 160f;
+        const float labelW = 300f;
+        const float valueW = 140f;
         const float rowH = 26f;
-        var totalW = labelW + valueW + avgW;
-        var x = Math.Max(24f, (PageWidth - totalW) / 2f);
+        var totalW = labelW + valueW;
+        var x = Math.Max(24f, (pageWidth - totalW) / 2f);
         var y = startY;
 
         using var headerPaint = new SKPaint { Color = new SKColor(0xC5, 0x8B, 0x4A), IsAntialias = true };
@@ -400,7 +577,6 @@ internal static class WeeklyPdfExporter
         canvas.DrawRect(x, y, totalW, rowH, gridPaint);
         canvas.DrawText("ITEM", x + 6, y + 18, headerTextPaint);
         DrawCenteredText(canvas, "VALUE", headerTextPaint, x + labelW, y, valueW, rowH);
-        DrawCenteredText(canvas, "AVERAGE", headerTextPaint, x + labelW + valueW, y, avgW, rowH);
         y += rowH;
 
         foreach (var r in rows)
@@ -411,9 +587,7 @@ internal static class WeeklyPdfExporter
             textPaint.Color = PickTextColor(r.BgColor);
             canvas.DrawText(r.Label, x + 6, y + 18, textPaint);
             DrawCenteredText(canvas, r.Value, textPaint, x + labelW, y, valueW, rowH);
-            DrawCenteredText(canvas, r.Average, textPaint, x + labelW + valueW, y, avgW, rowH);
             y += rowH;
-            if (y + rowH > PageHeight - 24) break;
         }
     }
 
@@ -427,10 +601,10 @@ internal static class WeeklyPdfExporter
         return luminance > 155 ? SKColors.Black : SKColors.White;
     }
 
-    private static void DrawHeader(SKCanvas canvas, string title, SKPaint titlePaint)
+    private static void DrawHeader(SKCanvas canvas, string title, string? companyLogoPath, SKPaint titlePaint, float pageWidth = PageWidth)
     {
-        // Centered logo at top (uses installed app.ico if available).
-        using var logo = TryLoadLogoBitmap();
+        // Centered company logo at the top. Fall back to the bundled app logo if the custom one is missing.
+        using var logo = TryLoadCompanyLogoBitmap(companyLogoPath) ?? TryLoadBundledLogoBitmap();
         var titleY = HeaderHeight - 8;
         if (logo is not null)
         {
@@ -438,7 +612,7 @@ internal static class WeeklyPdfExporter
             var scale = Math.Min(1f, maxLogoH / Math.Max(1f, logo.Height));
             var drawW = logo.Width * scale;
             var drawH = logo.Height * scale;
-            var left = (PageWidth - drawW) / 2f;
+            var left = (pageWidth - drawW) / 2f;
             var top = 12f;
             var dest = new SKRect(left, top, left + drawW, top + drawH);
             canvas.DrawBitmap(logo, dest);
@@ -455,14 +629,61 @@ internal static class WeeklyPdfExporter
             FakeBoldText = true,
         };
         var tw = paint.MeasureText(title);
-        canvas.DrawText(title, (PageWidth - tw) / 2f, titleY, paint);
+        canvas.DrawText(title, (pageWidth - tw) / 2f, titleY, paint);
     }
 
-    private static SKBitmap? TryLoadLogoBitmap()
+    private static void DrawFooter(SKCanvas canvas, float pageWidth = PageWidth, float pageHeight = PageHeight)
+    {
+        using var logo = TryLoadBundledLogoBitmap();
+        if (logo is null) return;
+
+        const float maxLogoH = 40f;
+        const float bottom = 10f;
+        var scale = Math.Min(1f, maxLogoH / Math.Max(1f, logo.Height));
+        var drawW = logo.Width * scale;
+        var drawH = logo.Height * scale;
+        var left = 24f;
+        var top = pageHeight - bottom - drawH;
+        var dest = new SKRect(left, top, left + drawW, top + drawH);
+        canvas.DrawBitmap(logo, dest);
+    }
+
+    private static SKBitmap? TryLoadCompanyLogoBitmap(string? companyLogoPath)
     {
         try
         {
-            // Prefer a PNG if present, otherwise use app.ico.
+            var cleaned = companyLogoPath?.Trim();
+            if (!string.IsNullOrWhiteSpace(cleaned) && File.Exists(cleaned))
+            {
+                return SKBitmap.Decode(cleaned);
+            }
+        }
+        catch
+        {
+            // ignored
+        }
+
+        return null;
+    }
+
+    private static SKBitmap? TryLoadBundledLogoBitmap()
+    {
+        try
+        {
+            using var stream = AssetLoader.Open(new Uri("avares://LedgrFlow/Assets/logo.png"));
+            var bitmap = SKBitmap.Decode(stream);
+            if (bitmap is not null)
+            {
+                return bitmap;
+            }
+        }
+        catch
+        {
+            // Fall back to file-based lookups below.
+        }
+
+        try
+        {
             var baseDir = AppContext.BaseDirectory;
             var png = Path.Combine(baseDir, "logo.png");
             if (File.Exists(png))
@@ -508,7 +729,10 @@ internal static class WeeklyPdfExporter
         return s.Length == 0 ? ellipsis : s + ellipsis;
     }
 
-    private static string F(decimal value) => value.ToString("0", CultureInfo.InvariantCulture);
+    private static string F(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static string NormalizeCompanyName(string? value)
+        => string.IsNullOrWhiteSpace(value) ? "LedgrFlow" : value.Trim();
 
     private static string SanitizeFolderName(string name)
     {
@@ -518,7 +742,12 @@ internal static class WeeklyPdfExporter
     }
 
     private static ColumnSpec<TRow> Col<TRow>(string header, float width, uint bgColor, Func<TRow, string> getText, TextAlign align = TextAlign.Center)
-        => new(header, width, bgColor, getText, align);
+    {
+        // Ensure the column is wide enough for the header text (textSize 10, bold, + 16px padding).
+        using var p = new SKPaint { TextSize = 10, IsAntialias = true, FakeBoldText = true };
+        var minWidth = p.MeasureText(header) + 16f;
+        return new(header, Math.Max(width, minWidth), bgColor, getText, align);
+    }
 
     private enum TextAlign
     {

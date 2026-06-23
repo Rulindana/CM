@@ -51,6 +51,13 @@ public sealed class BakeryIncomeExpensesSheetViewModel : NotifyBase
     public decimal TotalExpenses => Weeks.Sum(w => w.Expenses);
     public decimal TotalProfit => Weeks.Sum(w => w.Profit);
     public decimal TotalMoney => Weeks.Sum(w => w.AllMoney);
+    public double ChartMaxValue { get; private set; }
+    public double ChartHeight { get; } = 96;
+    public double ChartWidth { get; } = 420;
+
+    public IReadOnlyList<double> IncomeSeries => Weeks.Select(w => (double)w.Income).ToArray();
+    public IReadOnlyList<double> ExpensesSeries => Weeks.Select(w => (double)w.Expenses).ToArray();
+    public IReadOnlyList<double> ProfitSeries => Weeks.Select(w => (double)w.Profit).ToArray();
 
     public string Note
     {
@@ -71,6 +78,10 @@ public sealed class BakeryIncomeExpensesSheetViewModel : NotifyBase
     {
         Weeks.Clear();
         RaiseTotalsChanged();
+        RaisePropertyChanged(nameof(ChartMaxValue));
+        RaisePropertyChanged(nameof(IncomeSeries));
+        RaisePropertyChanged(nameof(ExpensesSeries));
+        RaisePropertyChanged(nameof(ProfitSeries));
 
         if (DepartmentId == 0) return;
 
@@ -162,9 +173,30 @@ public sealed class BakeryIncomeExpensesSheetViewModel : NotifyBase
             weekIndex++;
         }
 
+        UpdateChartBars();
         Note = "Tip: Weekly ranges are Monday → Sunday (matches the app's weekly report).";
         RaisePropertyChanged(nameof(MonthTitle));
         RaiseTotalsChanged();
+        RaisePropertyChanged(nameof(IncomeSeries));
+        RaisePropertyChanged(nameof(ExpensesSeries));
+        RaisePropertyChanged(nameof(ProfitSeries));
+    }
+
+    private void UpdateChartBars()
+    {
+        ChartMaxValue = Weeks.Count == 0
+            ? 0
+            : (double)Weeks.Max(w => Math.Max(Math.Max(w.Income, w.Expenses), Math.Abs(w.Profit)));
+        RaisePropertyChanged(nameof(ChartMaxValue));
+
+        var max = ChartMaxValue <= 0 ? 1 : ChartMaxValue;
+        foreach (var w in Weeks)
+        {
+            w.IncomeBarHeight = (w.Income <= 0m) ? 0 : (double)w.Income / max * ChartHeight;
+            w.ExpensesBarHeight = (w.Expenses <= 0m) ? 0 : (double)w.Expenses / max * ChartHeight;
+            w.ProfitBarHeight = (w.Profit == 0m) ? 0 : (double)Math.Abs(w.Profit) / max * ChartHeight;
+            w.IsProfitNegative = w.Profit < 0m;
+        }
     }
 
     private void RaiseTotalsChanged()
@@ -181,7 +213,7 @@ public sealed class BakeryIncomeExpensesSheetViewModel : NotifyBase
         return date.AddDays(-diff);
     }
 
-    public static string FormatMoney(decimal value) => value.ToString("0", CultureInfo.InvariantCulture);
+    public static string FormatMoney(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
     private sealed class DayAgg
     {
@@ -201,7 +233,7 @@ public sealed class BakeryIncomeExpensesSheetViewModel : NotifyBase
     }
 }
 
-public sealed record BakeryWeekIncomeExpensesRow
+public sealed class BakeryWeekIncomeExpensesRow : NotifyBase
 {
     public int WeekIndex { get; init; }
     public DateOnly WeekStart { get; init; }
@@ -214,4 +246,16 @@ public sealed record BakeryWeekIncomeExpensesRow
     public decimal TotalPayouts { get; init; }
     public string PeriodLabel => $"WEEK {WeekIndex}";
     public string RangeLabel => $"{WeekStart:dd-MMM} → {WeekEnd:dd-MMM}";
+
+    private double _incomeBarHeight;
+    public double IncomeBarHeight { get => _incomeBarHeight; set { _incomeBarHeight = value; RaisePropertyChanged(); } }
+
+    private double _expensesBarHeight;
+    public double ExpensesBarHeight { get => _expensesBarHeight; set { _expensesBarHeight = value; RaisePropertyChanged(); } }
+
+    private double _profitBarHeight;
+    public double ProfitBarHeight { get => _profitBarHeight; set { _profitBarHeight = value; RaisePropertyChanged(); } }
+
+    private bool _isProfitNegative;
+    public bool IsProfitNegative { get => _isProfitNegative; set { _isProfitNegative = value; RaisePropertyChanged(); } }
 }

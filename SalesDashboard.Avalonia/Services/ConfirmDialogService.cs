@@ -22,6 +22,7 @@ internal static class ConfirmDialogService
                 var dialog = new ConfirmSaveDialog();
                 if (dialog.DataContext is ConfirmSaveDialogViewModel vm)
                 {
+                    vm.HeaderText = "Confirm Save";
                     vm.Message = msg;
                 }
 
@@ -38,6 +39,70 @@ internal static class ConfirmDialogService
         {
             // If dialog fails for any reason, don't block saving.
             onYes();
+        }
+    }
+
+    public static void ConfirmExit(Action onYes, string? message = null)
+    {
+        var msg = string.IsNullOrWhiteSpace(message)
+            ? "Are you sure you want to close LedgrFlow?"
+            : message.Trim();
+
+        try
+        {
+            Dispatcher.UIThread.Post(async () =>
+            {
+                var owner = GetMainWindow();
+                if (owner is null) return;
+
+                var dialog = new ConfirmSaveDialog();
+                if (dialog.DataContext is ConfirmSaveDialogViewModel vm)
+                {
+                    vm.HeaderText = "Exit";
+                    vm.Message = msg;
+                }
+
+                var result = await dialog.ShowDialog<bool>(owner);
+                if (result)
+                {
+                    onYes();
+                }
+            }, DispatcherPriority.Normal);
+        }
+        catch
+        {
+            // If dialog fails for any reason, keep app open.
+        }
+    }
+
+    public static void ConfirmSwitchCompany(string companyName, Action onYes)
+    {
+        var target = string.IsNullOrWhiteSpace(companyName) ? "this company" : companyName.Trim();
+
+        try
+        {
+            Dispatcher.UIThread.Post(async () =>
+            {
+                var owner = GetMainWindow();
+                if (owner is null) return;
+
+                var dialog = new ConfirmSaveDialog();
+                if (dialog.DataContext is ConfirmSaveDialogViewModel vm)
+                {
+                    vm.HeaderText = "Switch Company";
+                    vm.Message = $"Switch to {target}? The app will reopen on that company.";
+                }
+
+                var result = await dialog.ShowDialog<bool>(owner);
+                if (result)
+                {
+                    onYes();
+                }
+            }, DispatcherPriority.Normal);
+        }
+        catch
+        {
+            // If dialog fails for any reason, don't switch.
         }
     }
 

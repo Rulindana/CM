@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System;
+using System.Linq;
 using SalesDashboard.Core.Domain;
 using SalesDashboard.Storage;
 using System.Threading;
@@ -37,6 +38,7 @@ public sealed class DepartmentConfigViewModel : NotifyBase
 {
     private readonly SqliteAppDb _db;
     private DepartmentConfigRow? _selectedDepartment;
+    private BusinessCategory _businessCategory = BusinessCategory.RestaurantCoffee;
     private string _newDepartmentName = "";
     private bool _isFullDay = true;
     private string _message = "";
@@ -46,6 +48,7 @@ public sealed class DepartmentConfigViewModel : NotifyBase
     {
         _db = db;
         Departments = new ObservableCollection<DepartmentConfigRow>();
+        LoadBusinessCategory();
         RefreshCommand = new SimpleCommand(Refresh);
         AddDepartmentCommand = new SimpleCommand(AddDepartment);
         DeleteDepartmentCommand = new SimpleCommand(DeleteDepartment, () => SelectedDepartment is not null);
@@ -89,11 +92,27 @@ public sealed class DepartmentConfigViewModel : NotifyBase
         get => !_isFullDay;
         set
         {
+            if (!AllowTwoShifts && value)
+            {
+                _isFullDay = true;
+                RaisePropertyChanged(nameof(IsFullDay));
+                RaisePropertyChanged();
+                return;
+            }
             _isFullDay = !value;
             RaisePropertyChanged(nameof(IsFullDay));
             RaisePropertyChanged();
         }
     }
+
+    public bool AllowTwoShifts => _businessCategory == BusinessCategory.RestaurantCoffee;
+    public string BusinessCategoryText => _businessCategory switch
+    {
+        BusinessCategory.RestaurantCoffee => "Restaurant & Coffee",
+        BusinessCategory.HotelApartment => "Hotel & Apartment",
+        BusinessCategory.Shop => "Shop",
+        _ => "Restaurant & Coffee",
+    };
 
     public string Message
     {
@@ -109,6 +128,7 @@ public sealed class DepartmentConfigViewModel : NotifyBase
 
     private void Refresh()
     {
+        LoadBusinessCategory();
         Departments.Clear();
         foreach (var d in _db.ListDepartments())
         {
@@ -125,6 +145,7 @@ public sealed class DepartmentConfigViewModel : NotifyBase
         var row = new DepartmentConfigRow { Id = id, Name = name, Active = true };
         Departments.Add(row);
         SelectedDepartment = row;
+        SaveDepartmentShifts();
         NewDepartmentName = "";
         SetTemporaryMessage("Department added.");
         ConfigurationChanged?.Invoke();
@@ -156,6 +177,12 @@ public sealed class DepartmentConfigViewModel : NotifyBase
             return;
         }
 
+        if (!AllowTwoShifts)
+        {
+            IsFullDay = true;
+            return;
+        }
+
         var defs = _db.ListDepartmentShifts(SelectedDepartment.Id).ToList();
         var s0 = defs.FirstOrDefault(d => d.ShiftIndex == 0);
         var s1 = defs.FirstOrDefault(d => d.ShiftIndex == 1);
@@ -166,7 +193,7 @@ public sealed class DepartmentConfigViewModel : NotifyBase
     private void SaveDepartmentShifts()
     {
         if (SelectedDepartment is null) return;
-        if (IsFullDay)
+        if (!AllowTwoShifts || IsFullDay)
         {
             _db.UpsertDepartmentShiftDef(SelectedDepartment.Id, 0, "Full Day", enabled: true);
             _db.UpsertDepartmentShiftDef(SelectedDepartment.Id, 1, "PM", enabled: false);
@@ -179,6 +206,29 @@ public sealed class DepartmentConfigViewModel : NotifyBase
             SetTemporaryMessage("Shifts saved.");
         }
         ConfigurationChanged?.Invoke();
+    }
+
+    private void LoadBusinessCategory()
+    {
+        var stored = _db.GetSetting("business.category");
+        if (Enum.TryParse<BusinessCategory>(stored, out var parsed))
+        {
+            _businessCategory = parsed;
+        }
+        else
+        {
+            _businessCategory = BusinessCategory.RestaurantCoffee;
+        }
+
+        if (!AllowTwoShifts)
+        {
+            _isFullDay = true;
+        }
+
+        RaisePropertyChanged(nameof(AllowTwoShifts));
+        RaisePropertyChanged(nameof(BusinessCategoryText));
+        RaisePropertyChanged(nameof(IsFullDay));
+        RaisePropertyChanged(nameof(IsTwoShifts));
     }
 
     private void SetTemporaryMessage(string message, int milliseconds = 3000)

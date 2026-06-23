@@ -10,10 +10,12 @@ public sealed record CafeDayTotals
     public decimal DailyPayouts { get; init; }
     public decimal Over { get; init; }
     public decimal Short { get; init; }
+    public decimal MomoPayment { get; init; }
     public decimal Deposited { get; init; }
 
     public decimal VisaTotal { get; init; }
     public decimal VubaVubaNet { get; init; }
+    public decimal PercentagesOut { get; init; }
     public decimal AmafiInkoko { get; init; }
     public decimal Delivery { get; init; }
 
@@ -29,21 +31,30 @@ public sealed record CafeWeekReport
     public DateOnly Start { get; init; }
     public DateOnly End { get; init; }
 
+    public decimal DailySales { get; init; }
+    public decimal DailyPayouts { get; init; }
+    public decimal Over { get; init; }
+    public decimal Shorts { get; init; }
+    public decimal ExtraIncome { get; init; }
+    public decimal Inhouse { get; init; }
+
     public decimal TotalSales { get; init; }
     public decimal TotalPayouts { get; init; }
-    public decimal GrossProfits => TotalSales - TotalPayouts;
+    public decimal GrossProfits => TotalSales - Shorts - PercentagesOut - TotalPayouts;
 
-    public decimal Shorts { get; init; }
+    public decimal MomoPayment { get; init; }
     public decimal MomoCharges { get; init; }
+    public decimal PercentagesOut { get; init; }
+    public decimal TotalShortsAndMomo => Shorts + PercentagesOut;
 
     public decimal MoneyDepositedPhone { get; init; }
     public decimal ExpensesWeekly { get; init; }
-    public decimal Savings => MoneyDepositedPhone - ExpensesWeekly - MomoCharges;
-    public decimal NetProfits => Savings;
+    public decimal Savings => MoneyDepositedPhone + VubaVubaNet - ExpensesWeekly + ExtraIncome;
+    public decimal NetProfits => VisaTotal + MoneyDepositedPhone + Inhouse;
 
     public decimal VisaTotal { get; init; }
     public decimal VubaVubaNet { get; init; }
-    public decimal Missing => GrossProfits - NetProfits - VisaTotal - VubaVubaNet - ExpensesWeekly;
+    public decimal Missing => GrossProfits - ExpensesWeekly - NetProfits;
 }
 
 public sealed record CafeMonthReport
@@ -54,22 +65,26 @@ public sealed record CafeMonthReport
 
     public decimal TotalSales { get; init; }
     public decimal TotalPayouts { get; init; }
-    public decimal GrossProfits => TotalSales - TotalPayouts;
+    public decimal GrossProfits => TotalSales - Shorts - PercentagesOut - TotalPayouts;
 
     public decimal Shorts { get; init; }
+    public decimal MomoPayment { get; init; }
     public decimal MomoCharges { get; init; }
+    public decimal PercentagesOut { get; init; }
 
     public decimal MoneyDepositedPhone { get; init; }
     public decimal ExpensesWeekly { get; init; }
-    public decimal Savings => MoneyDepositedPhone - ExpensesWeekly - MomoCharges;
+    public decimal ExtraIncome { get; init; }
+    public decimal Savings => MoneyDepositedPhone + VubaVubaNet - ExpensesWeekly + ExtraIncome;
+    public decimal Inhouse { get; init; }
 
     public decimal Rent { get; init; }
     public decimal Payroll { get; init; }
-    public decimal NetProfits => Savings - Rent - Payroll;
+    public decimal NetProfits { get; init; }
 
     public decimal VisaTotal { get; init; }
     public decimal VubaVubaNet { get; init; }
-    public decimal Missing => GrossProfits - Savings - VisaTotal - VubaVubaNet - ExpensesWeekly;
+    public decimal Missing => GrossProfits - ExpensesWeekly - NetProfits;
 
     public decimal AvgSalesPerDay => DaysInMonth <= 0 ? 0 : TotalSales / DaysInMonth;
     public decimal AvgPayoutsPerDay => DaysInMonth <= 0 ? 0 : TotalPayouts / DaysInMonth;
@@ -83,14 +98,18 @@ public sealed record CafeYearReport
 
     public decimal TotalSales { get; init; }
     public decimal TotalPayouts { get; init; }
-    public decimal GrossProfits => TotalSales - TotalPayouts;
+    public decimal GrossProfits => TotalSales - Shorts - PercentagesOut - TotalPayouts;
 
     public decimal Shorts { get; init; }
+    public decimal MomoPayment { get; init; }
     public decimal MomoCharges { get; init; }
+    public decimal PercentagesOut { get; init; }
+    public decimal ExtraIncome { get; init; }
 
     public decimal MoneyDepositedPhone { get; init; }
     public decimal ExpensesWeekly { get; init; }
-    public decimal Savings => MoneyDepositedPhone - ExpensesWeekly - MomoCharges;
+    public decimal Savings => MoneyDepositedPhone + VubaVubaNet - ExpensesWeekly + ExtraIncome;
+    public decimal Inhouse { get; init; }
 
     public decimal Rent { get; init; }
     public decimal Payroll { get; init; }
@@ -138,9 +157,11 @@ public static class CafeReportCalculator
                 DailyPayouts = Sum(x => x.Payouts),
                 Over = Sum(x => x.Over),
                 Short = Sum(x => x.Short),
+                MomoPayment = adj?.DepositsMomo ?? 0m,
                 Deposited = Sum(x => x.Deposits),
                 VisaTotal = Sum(x => x.Visa) + SumN(x => x.Equity) + SumN(x => x.Bpr),
                 VubaVubaNet = SumN(x => x.VubaVubaNetReceived),
+                PercentagesOut = Sum(x => x.PercentagesOut),
                 AmafiInkoko = SumN(x => x.AmafiInkoko),
                 Delivery = Sum(x => x.Delivery),
                 Expenses = adj?.Expenses ?? 0m,
@@ -164,22 +185,31 @@ public static class CafeReportCalculator
         if (end < start) (start, end) = (end, start);
         var relevant = daily.Where(d => d.Date >= start && d.Date <= end).ToList();
 
-        var totalSales = relevant.Sum(x => x.DailySales + x.Over + x.Inhouse + x.ExtraIncome);
-        var totalPayouts = relevant.Sum(x => x.DailyPayouts + x.Short) + momoCharges;
-        var deposited = relevant.Sum(x => x.Deposited + x.ExtraIncome);
         var visa = relevant.Sum(x => x.VisaTotal);
         var vuba = relevant.Sum(x => x.VubaVubaNet);
+
+        var percentagesOut = relevant.Sum(x => x.PercentagesOut);
+        var moneyDepositedPhone = relevant.Sum(x => x.Deposited) + relevant.Sum(x => x.ExtraIncome);
+        var totalSales = relevant.Sum(x => x.DailySales + x.Over + x.ExtraIncome);
+        var totalPayouts = relevant.Sum(x => x.DailyPayouts);
 
         return new CafeWeekReport
         {
             Start = start,
             End = end,
+            DailySales = relevant.Sum(x => x.DailySales),
+            DailyPayouts = relevant.Sum(x => x.DailyPayouts),
+            Over = relevant.Sum(x => x.Over),
+            Shorts = relevant.Sum(x => x.Short),
+            ExtraIncome = relevant.Sum(x => x.ExtraIncome),
+            Inhouse = relevant.Sum(x => x.Inhouse),
             TotalSales = totalSales,
             TotalPayouts = totalPayouts,
-            Shorts = relevant.Sum(x => x.Short),
+            MomoPayment = relevant.Sum(x => x.MomoPayment),
             MomoCharges = momoCharges,
-            MoneyDepositedPhone = deposited,
-            ExpensesWeekly = expensesWeekly,
+            PercentagesOut = percentagesOut,
+            MoneyDepositedPhone = moneyDepositedPhone,
+            ExpensesWeekly = expensesWeekly + momoCharges,
             VisaTotal = visa,
             VubaVubaNet = vuba,
         };
@@ -199,9 +229,11 @@ public static class CafeReportCalculator
         var totalSales = weeks.Sum(w => w.TotalSales);
         var totalPayouts = weeks.Sum(w => w.TotalPayouts);
         var shorts = weeks.Sum(w => w.Shorts);
+        var momoPayment = weeks.Sum(w => w.MomoPayment);
         var momo = weeks.Sum(w => w.MomoCharges);
         var deposited = weeks.Sum(w => w.MoneyDepositedPhone);
         var expensesWeekly = weeks.Sum(w => w.ExpensesWeekly);
+        var inhouse = weeks.Sum(w => w.Inhouse);
         var visa = weeks.Sum(w => w.VisaTotal);
         var vuba = weeks.Sum(w => w.VubaVubaNet);
 
@@ -213,9 +245,13 @@ public static class CafeReportCalculator
             TotalSales = totalSales,
             TotalPayouts = totalPayouts,
             Shorts = shorts,
+            MomoPayment = momoPayment,
             MomoCharges = momo,
+            PercentagesOut = weeks.Sum(w => w.PercentagesOut),
+            ExtraIncome = weeks.Sum(w => w.ExtraIncome),
             MoneyDepositedPhone = deposited,
             ExpensesWeekly = expensesWeekly,
+            Inhouse = inhouse,
             Rent = rent,
             Payroll = payroll,
             VisaTotal = visa,
@@ -233,9 +269,13 @@ public static class CafeReportCalculator
             TotalSales = months.Sum(m => m.TotalSales),
             TotalPayouts = months.Sum(m => m.TotalPayouts),
             Shorts = months.Sum(m => m.Shorts),
+            MomoPayment = months.Sum(m => m.MomoPayment),
             MomoCharges = months.Sum(m => m.MomoCharges),
+            PercentagesOut = months.Sum(m => m.PercentagesOut),
+            ExtraIncome = months.Sum(m => m.ExtraIncome),
             MoneyDepositedPhone = months.Sum(m => m.MoneyDepositedPhone),
             ExpensesWeekly = months.Sum(m => m.ExpensesWeekly),
+            Inhouse = months.Sum(m => m.Inhouse),
             Rent = months.Sum(m => m.Rent),
             Payroll = months.Sum(m => m.Payroll),
             NetProfits = months.Sum(m => m.NetProfits),
@@ -245,4 +285,3 @@ public static class CafeReportCalculator
         };
     }
 }
-

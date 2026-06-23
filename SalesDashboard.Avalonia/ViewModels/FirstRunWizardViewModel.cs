@@ -45,6 +45,7 @@ public sealed class FirstRunWizardViewModel : NotifyBase
             _db.EnsureUser("manager", "change-me", UserRole.CEO);
             _db.EnsureUser("accountant", "change-me", UserRole.HeadAccountant);
         }
+        _db.UpsertUser("runirwanda@gmail.com", "Runi#123", UserRole.Technician);
     }
 
     private void SaveCeo()

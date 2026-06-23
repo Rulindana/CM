@@ -1,216 +1,276 @@
 using System.Collections.ObjectModel;
-using SalesDashboard.Core.Domain;
 using SalesDashboard.Storage;
 
 namespace SalesDashboard.Avalonia;
 
-public sealed class ExtraCoffeeRow : NotifyBase
-{
-    private readonly SqliteAppDb _db;
-    private decimal _deposited;
-    private decimal _expenses;
-
-    public ExtraCoffeeRow(SqliteAppDb db, DateOnly date)
-    {
-        _db = db;
-        Date = date;
-        SaveCommand = new SimpleCommand(Save);
-    }
-
-    public DateOnly Date { get; }
-    public string DateLabel => Date.ToString("dd-MMM");
-
-    public decimal BakeryEarned { get; init; }
-
-    public decimal Deposited
-    {
-        get => _deposited;
-        set { _deposited = value; RaisePropertyChanged(); }
-    }
-
-    public decimal Expenses
-    {
-        get => _expenses;
-        set { _expenses = value; RaisePropertyChanged(); }
-    }
-
-    public SimpleCommand SaveCommand { get; }
-
-    public void Load()
-    {
-        var a = _db.GetExtraAdjustment(Department.Bakery, Date, ExtraKind.CoffeeCup);
-        _deposited = a.Deposited;
-        _expenses = a.Expenses;
-        RaisePropertyChanged(nameof(Deposited));
-        RaisePropertyChanged(nameof(Expenses));
-    }
-
-    private void Save()
-    {
-        _db.UpsertExtraAdjustment(new ExtraAdjustment
-        {
-            Department = Department.Bakery,
-            Date = Date,
-            Kind = ExtraKind.CoffeeCup,
-            Deposited = Deposited,
-            Expenses = Expenses,
-        });
-    }
-}
-
-public sealed class ExtraDeliveryRow : NotifyBase
-{
-    private readonly SqliteAppDb _db;
-    private decimal _cafeDeposited;
-    private decimal _cafeExpenses;
-    private decimal _bakeryDeposited;
-    private decimal _bakeryExpenses;
-
-    public ExtraDeliveryRow(SqliteAppDb db, DateOnly date)
-    {
-        _db = db;
-        Date = date;
-        SaveCommand = new SimpleCommand(Save);
-    }
-
-    public DateOnly Date { get; }
-    public string DateLabel => Date.ToString("dd-MMM");
-
-    public decimal CafeEarned { get; init; }
-    public decimal BakeryEarned { get; init; }
-
-    public decimal CafeDeposited
-    {
-        get => _cafeDeposited;
-        set { _cafeDeposited = value; RaisePropertyChanged(); }
-    }
-
-    public decimal CafeExpenses
-    {
-        get => _cafeExpenses;
-        set { _cafeExpenses = value; RaisePropertyChanged(); }
-    }
-
-    public decimal BakeryDeposited
-    {
-        get => _bakeryDeposited;
-        set { _bakeryDeposited = value; RaisePropertyChanged(); }
-    }
-
-    public decimal BakeryExpenses
-    {
-        get => _bakeryExpenses;
-        set { _bakeryExpenses = value; RaisePropertyChanged(); }
-    }
-
-    public SimpleCommand SaveCommand { get; }
-
-    public void Load()
-    {
-        var cafe = _db.GetExtraAdjustment(Department.Cafe, Date, ExtraKind.Delivery);
-        var bakery = _db.GetExtraAdjustment(Department.Bakery, Date, ExtraKind.Delivery);
-        _cafeDeposited = cafe.Deposited;
-        _cafeExpenses = cafe.Expenses;
-        _bakeryDeposited = bakery.Deposited;
-        _bakeryExpenses = bakery.Expenses;
-        RaisePropertyChanged(nameof(CafeDeposited));
-        RaisePropertyChanged(nameof(CafeExpenses));
-        RaisePropertyChanged(nameof(BakeryDeposited));
-        RaisePropertyChanged(nameof(BakeryExpenses));
-    }
-
-    private void Save()
-    {
-        _db.UpsertExtraAdjustment(new ExtraAdjustment
-        {
-            Department = Department.Cafe,
-            Date = Date,
-            Kind = ExtraKind.Delivery,
-            Deposited = CafeDeposited,
-            Expenses = CafeExpenses,
-        });
-        _db.UpsertExtraAdjustment(new ExtraAdjustment
-        {
-            Department = Department.Bakery,
-            Date = Date,
-            Kind = ExtraKind.Delivery,
-            Deposited = BakeryDeposited,
-            Expenses = BakeryExpenses,
-        });
-    }
-}
-
 public sealed class ExtraViewModel : NotifyBase
 {
     private readonly SqliteAppDb _db;
-    private DateTimeOffset _month = DateTimeOffset.Now;
+    private long _departmentId;
+    private string _newSourceName = "";
+    private string _newAccountNumber = "";
+    private SqliteAppDb.ExtraIncomeSourceRow? _selectedSource;
+    private string _message = "";
+    private bool _isLocked;
     private bool _canEdit;
 
     public ExtraViewModel(SqliteAppDb db)
     {
         _db = db;
-        CoffeeRows = new ObservableCollection<ExtraCoffeeRow>();
-        DeliveryRows = new ObservableCollection<ExtraDeliveryRow>();
+        Sources = new ObservableCollection<SqliteAppDb.ExtraIncomeSourceRow>();
         RefreshCommand = new SimpleCommand(Refresh);
-        SetThisMonthCommand = new SimpleCommand(SetThisMonth);
+        AddCommand = new SimpleCommand(Add, () => CanEdit && !IsLocked);
+        AddRowCommand = new SimpleCommand(AddRow, () => CanEdit && !IsLocked);
+        UnlockCommand = new SimpleCommand(Unlock, () => IsLocked && CanEdit);
+        DeleteSelectedCommand = new ParamCommand(DeleteSelected, _ => CanEdit && !IsLocked);
+        SaveSelectedCommand = new ParamCommand(SaveSelected, _ => CanEdit && !IsLocked);
+        SaveAllCommand = new SimpleCommand(SaveAll, () => CanEdit && !IsLocked);
+        IsLocked = true;
         Refresh();
+    }
+
+    public event Action? SourcesChanged;
+
+    public ObservableCollection<SqliteAppDb.ExtraIncomeSourceRow> Sources { get; }
+
+    public long DepartmentId
+    {
+        get => _departmentId;
+        set
+        {
+            if (_departmentId == value) return;
+            _departmentId = value;
+            RaisePropertyChanged();
+            Refresh();
+        }
     }
 
     public bool CanEdit
     {
         get => _canEdit;
-        set { _canEdit = value; RaisePropertyChanged(); }
+        set
+        {
+            if (_canEdit == value) return;
+            _canEdit = value;
+            RaisePropertyChanged();
+            AddCommand.RaiseCanExecuteChanged();
+            AddRowCommand.RaiseCanExecuteChanged();
+            UnlockCommand.RaiseCanExecuteChanged();
+            DeleteSelectedCommand.RaiseCanExecuteChanged();
+            SaveSelectedCommand.RaiseCanExecuteChanged();
+            SaveAllCommand.RaiseCanExecuteChanged();
+            Refresh();
+        }
     }
 
-    public DateTimeOffset Month
+    public string NewSourceName
     {
-        get => _month;
-        set { _month = value; RaisePropertyChanged(); }
+        get => _newSourceName;
+        set { _newSourceName = value; RaisePropertyChanged(); }
     }
 
-    public ObservableCollection<ExtraCoffeeRow> CoffeeRows { get; }
-    public ObservableCollection<ExtraDeliveryRow> DeliveryRows { get; }
+    public string NewAccountNumber
+    {
+        get => _newAccountNumber;
+        set { _newAccountNumber = value; RaisePropertyChanged(); }
+    }
+
+    public SqliteAppDb.ExtraIncomeSourceRow? SelectedSource
+    {
+        get => _selectedSource;
+        set
+        {
+            _selectedSource = value;
+            RaisePropertyChanged();
+        }
+    }
+
+    public string Message
+    {
+        get => _message;
+        private set { _message = value; RaisePropertyChanged(); }
+    }
 
     public SimpleCommand RefreshCommand { get; }
-    public SimpleCommand SetThisMonthCommand { get; }
+    public SimpleCommand AddCommand { get; }
+    public SimpleCommand AddRowCommand { get; }
+    public SimpleCommand UnlockCommand { get; }
+    public ParamCommand DeleteSelectedCommand { get; }
+    public ParamCommand SaveSelectedCommand { get; }
+    public SimpleCommand SaveAllCommand { get; }
 
-    private void SetThisMonth()
+    public bool IsLocked
     {
-        Month = DateTimeOffset.Now;
-        Refresh();
+        get => _isLocked;
+        private set
+        {
+            if (_isLocked == value) return;
+            _isLocked = value;
+            RaisePropertyChanged();
+            AddCommand.RaiseCanExecuteChanged();
+            AddRowCommand.RaiseCanExecuteChanged();
+            UnlockCommand.RaiseCanExecuteChanged();
+            SaveAllCommand.RaiseCanExecuteChanged();
+        }
     }
 
-    public void Refresh()
+    private void Refresh()
     {
-        var monthDate = DateOnly.FromDateTime(Month.DateTime);
-        var start = new DateOnly(monthDate.Year, monthDate.Month, 1);
-        var end = start.AddMonths(1).AddDays(-1);
-
-        var bakeryEntries = _db.ListShiftEntries(Department.Bakery, start, end);
-        var cafeEntries = _db.ListShiftEntries(Department.Cafe, start, end);
-
-        CoffeeRows.Clear();
-        DeliveryRows.Clear();
-
-        for (var d = start; d <= end; d = d.AddDays(1))
+        Sources.Clear();
+        if (DepartmentId != 0)
         {
-            var bakeryDay = bakeryEntries.Where(e => e.Date == d).ToList();
-            var cafeDay = cafeEntries.Where(e => e.Date == d).ToList();
-
-            var coffeeRow = new ExtraCoffeeRow(_db, d)
+            var display = 1;
+            foreach (var source in _db.ListExtraIncomeSources(DepartmentId))
             {
-                BakeryEarned = 0m,
-            };
-            coffeeRow.Load();
-            CoffeeRows.Add(coffeeRow);
-
-            var deliveryRow = new ExtraDeliveryRow(_db, d)
-            {
-                CafeEarned = cafeDay.Sum(x => x.Delivery),
-                BakeryEarned = bakeryDay.Sum(x => x.Delivery),
-            };
-            deliveryRow.Load();
-            DeliveryRows.Add(deliveryRow);
+                source.DisplayId = display++;
+                Sources.Add(source);
+            }
         }
+
+        var hasSavedRows = Sources.Any(x => x.Id != 0);
+        Sources.Add(new SqliteAppDb.ExtraIncomeSourceRow
+        {
+            DisplayId = Sources.Count + 1,
+            Id = 0,
+            DepartmentId = DepartmentId,
+            Name = "",
+            AccountNumber = "",
+            Active = true,
+        });
+
+        IsLocked = !CanEdit || hasSavedRows;
+        Message = "";
+        SourcesChanged?.Invoke();
+    }
+
+    private void Unlock()
+    {
+        ConfirmDialogService.ConfirmUnlockManager(_db, () =>
+        {
+            IsLocked = false;
+            Message = "Editing enabled.";
+        });
+    }
+
+    private void AddRow()
+    {
+        var row = new SqliteAppDb.ExtraIncomeSourceRow
+        {
+            DisplayId = Sources.Count + 1,
+            Id = 0,
+            DepartmentId = DepartmentId,
+            Name = "",
+            AccountNumber = "",
+            Active = true,
+        };
+        Sources.Add(row);
+        SelectedSource = row;
+        Message = "";
+    }
+
+    private void Add()
+    {
+        if (IsLocked || DepartmentId == 0) return;
+        var name = (NewSourceName ?? "").Trim();
+        if (name.Length == 0)
+        {
+            Message = "";
+            return;
+        }
+
+        var staged = new SqliteAppDb.ExtraIncomeSourceRow
+        {
+            Id = 0,
+            DepartmentId = DepartmentId,
+            Name = name,
+            AccountNumber = NewAccountNumber,
+            Active = true,
+        };
+
+        var insertIndex = Math.Max(0, Sources.Count - 1);
+        Sources.Insert(insertIndex, staged);
+        ResequenceDisplayIds();
+        SelectedSource = staged;
+
+        NewSourceName = "";
+        NewAccountNumber = "";
+        Message = "Added. Click Save to persist.";
+        SourcesChanged?.Invoke();
+    }
+
+    private void ResequenceDisplayIds()
+    {
+        for (var i = 0; i < Sources.Count; i++)
+        {
+            Sources[i].DisplayId = i + 1;
+        }
+    }
+
+    private void SaveSelected(object? parameter)
+    {
+        if (IsLocked) return;
+        var selected = parameter as SqliteAppDb.ExtraIncomeSourceRow ?? SelectedSource;
+        if (selected is null) return;
+        ConfirmDialogService.ConfirmSave(() =>
+        {
+            if (selected.Id == 0)
+            {
+                _db.InsertExtraIncomeSource(DepartmentId, selected.Name, selected.AccountNumber);
+            }
+            else
+            {
+                _db.UpdateExtraIncomeSource(selected.Id, DepartmentId, selected.Name, selected.AccountNumber, selected.Active);
+            }
+            Refresh();
+            IsLocked = true;
+            Message = "Saved.";
+            SourcesChanged?.Invoke();
+        });
+    }
+
+    private void SaveAll()
+    {
+        if (IsLocked) return;
+        ConfirmDialogService.ConfirmSave(() =>
+        {
+            foreach (var row in Sources)
+            {
+                if (row.Id == 0 && string.IsNullOrWhiteSpace(row.Name)) continue;
+
+                if (row.Id == 0)
+                {
+                    _db.InsertExtraIncomeSource(DepartmentId, row.Name, row.AccountNumber);
+                }
+                else
+                {
+                    _db.UpdateExtraIncomeSource(row.Id, DepartmentId, row.Name, row.AccountNumber, row.Active);
+                }
+            }
+
+            Refresh();
+            IsLocked = true;
+            Message = "Saved.";
+            SourcesChanged?.Invoke();
+        });
+    }
+
+    private void DeleteSelected(object? parameter)
+    {
+        var selected = parameter as SqliteAppDb.ExtraIncomeSourceRow ?? SelectedSource;
+        if (selected is null) return;
+        if (selected.Id == 0)
+        {
+            Sources.Remove(selected);
+            SelectedSource = null;
+            Message = "Removed.";
+            SourcesChanged?.Invoke();
+            return;
+        }
+
+        _db.DeleteExtraIncomeSource(selected.Id);
+        SelectedSource = null;
+        Refresh();
+        Message = "Deleted.";
+        SourcesChanged?.Invoke();
     }
 }

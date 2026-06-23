@@ -10,7 +10,6 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
     private readonly SqliteAppDb _db;
     private long _departmentId;
     private DateTimeOffset _date = DateTimeOffset.Now.Date;
-    private string _expenses = "";
     private string _extraIncome = "";
     private string _stuff = "";
     private string _inhouse = "";
@@ -22,16 +21,66 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
     private string? _reason;
     private string _message = "";
     private bool _isLocked;
+    private SqliteAppDb.SupplierRow? _selectedSupplierToAdd;
+    private SqliteAppDb.ExtraIncomeSourceRow? _selectedExtraIncomeSourceToAdd;
 
     public BakeryDailyTableViewModel(SqliteAppDb db)
     {
         _db = db;
         Rows = new ObservableCollection<BakeryMonthlyRow>();
         BankColumns = new ObservableCollection<BankColumn>();
+        Suppliers = new ObservableCollection<SqliteAppDb.SupplierRow>();
+        ExtraIncomeSources = new ObservableCollection<SqliteAppDb.ExtraIncomeSourceRow>();
+        SupplierExpenses = new ObservableCollection<SupplierExpenseItemViewModel>();
+        ExtraIncomeItems = new ObservableCollection<ExtraIncomeItemViewModel>();
         RefreshCommand = new SimpleCommand(Refresh);
         SaveAdjustmentsCommand = new SimpleCommand(SaveAdjustments);
         SaveRowAdjustmentsCommand = new SimpleCommand(SaveRowAdjustments, () => Rows.Count > 0);
+        AddSelectedSupplierExpenseCommand = new SimpleCommand(AddSelectedSupplierExpense, () => SelectedSupplierToAdd is not null && !IsLocked);
+        AddSelectedExtraIncomeCommand = new SimpleCommand(AddSelectedExtraIncome, () => SelectedExtraIncomeSourceToAdd is not null && !IsLocked);
         UnlockCommand = new SimpleCommand(Unlock, () => _isLocked);
+        SupplierExpenses.CollectionChanged += (_, e) =>
+        {
+            if (e.OldItems is not null)
+            {
+                foreach (var item in e.OldItems.OfType<SupplierExpenseItemViewModel>())
+                {
+                    item.PropertyChanged -= OnSupplierExpenseChanged;
+                }
+            }
+
+            if (e.NewItems is not null)
+            {
+                foreach (var item in e.NewItems.OfType<SupplierExpenseItemViewModel>())
+                {
+                    item.PropertyChanged += OnSupplierExpenseChanged;
+                }
+            }
+
+            RaiseExpensesChanged();
+            AddSelectedSupplierExpenseCommand.RaiseCanExecuteChanged();
+        };
+        ExtraIncomeItems.CollectionChanged += (_, e) =>
+        {
+            if (e.OldItems is not null)
+            {
+                foreach (var item in e.OldItems.OfType<ExtraIncomeItemViewModel>())
+                {
+                    item.PropertyChanged -= OnExtraIncomeItemChanged;
+                }
+            }
+
+            if (e.NewItems is not null)
+            {
+                foreach (var item in e.NewItems.OfType<ExtraIncomeItemViewModel>())
+                {
+                    item.PropertyChanged += OnExtraIncomeItemChanged;
+                }
+            }
+
+            RaiseExtraIncomeChanged();
+            AddSelectedExtraIncomeCommand.RaiseCanExecuteChanged();
+        };
         RefreshTableOnly();
     }
 
@@ -59,21 +108,36 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
 
     public ObservableCollection<BakeryMonthlyRow> Rows { get; }
     public ObservableCollection<BankColumn> BankColumns { get; }
+    public ObservableCollection<SqliteAppDb.SupplierRow> Suppliers { get; }
+    public ObservableCollection<SqliteAppDb.ExtraIncomeSourceRow> ExtraIncomeSources { get; }
+    public ObservableCollection<SupplierExpenseItemViewModel> SupplierExpenses { get; }
+    public ObservableCollection<ExtraIncomeItemViewModel> ExtraIncomeItems { get; }
     public SimpleCommand RefreshCommand { get; }
     public SimpleCommand SaveAdjustmentsCommand { get; }
     public SimpleCommand SaveRowAdjustmentsCommand { get; }
+    public SimpleCommand AddSelectedSupplierExpenseCommand { get; }
+    public SimpleCommand AddSelectedExtraIncomeCommand { get; }
 
     public string Expenses
     {
-        get => _expenses;
-        set { _expenses = value; RaisePropertyChanged(); }
+        get
+        {
+            var total = SupplierExpenses.Sum(x => x.Amount);
+            return total == 0m ? "" : total.ToString("0.##");
+        }
     }
+
+    public string ExpensesTotalFormatted
+        => SupplierExpenses.Sum(x => x.Amount).ToString("0.##");
 
     public string ExtraIncome
     {
         get => _extraIncome;
         set { _extraIncome = value; RaisePropertyChanged(); }
     }
+
+    public string ExtraIncomeTotalFormatted
+        => ExtraIncomeItems.Sum(x => x.Amount).ToString("0.##");
 
     public string Stuff
     {
@@ -137,10 +201,125 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
             _isLocked = value;
             RaisePropertyChanged();
             UnlockCommand.RaiseCanExecuteChanged();
+            AddSelectedSupplierExpenseCommand.RaiseCanExecuteChanged();
+            AddSelectedExtraIncomeCommand.RaiseCanExecuteChanged();
         }
     }
 
+    private void OnSupplierExpenseChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(SupplierExpenseItemViewModel.Amount) or nameof(SupplierExpenseItemViewModel.AmountText))
+        {
+            RaiseExpensesChanged();
+        }
+    }
+
+    private void RaiseExpensesChanged()
+    {
+        RaisePropertyChanged(nameof(Expenses));
+        RaisePropertyChanged(nameof(ExpensesTotalFormatted));
+    }
+
     public SimpleCommand UnlockCommand { get; }
+
+    public SqliteAppDb.SupplierRow? SelectedSupplierToAdd
+    {
+        get => _selectedSupplierToAdd;
+        set
+        {
+            _selectedSupplierToAdd = value;
+            RaisePropertyChanged();
+            AddSelectedSupplierExpenseCommand.RaiseCanExecuteChanged();
+        }
+    }
+
+    public IEnumerable<SqliteAppDb.SupplierRow> AvailableSuppliers
+        => Suppliers.Where(s => s.Active && SupplierExpenses.All(x => x.SupplierId != s.Id));
+
+    public SqliteAppDb.ExtraIncomeSourceRow? SelectedExtraIncomeSourceToAdd
+    {
+        get => _selectedExtraIncomeSourceToAdd;
+        set
+        {
+            _selectedExtraIncomeSourceToAdd = value;
+            RaisePropertyChanged();
+            AddSelectedExtraIncomeCommand.RaiseCanExecuteChanged();
+        }
+    }
+
+    public IEnumerable<SqliteAppDb.ExtraIncomeSourceRow> AvailableExtraIncomeSources
+        => ExtraIncomeSources.Where(s => s.Active && ExtraIncomeItems.All(x => x.SourceId != s.Id));
+
+    private void AddSelectedSupplierExpense()
+    {
+        var selected = SelectedSupplierToAdd;
+        if (selected is null) return;
+        if (SupplierExpenses.Any(x => x.SupplierId == selected.Id)) return;
+
+        var row = new SupplierExpenseItemViewModel(selected);
+        row.PropertyChanged += (_, __) =>
+        {
+            RaisePropertyChanged(nameof(Expenses));
+            RaisePropertyChanged(nameof(ExpensesTotalFormatted));
+        };
+        SupplierExpenses.Add(row);
+        SelectedSupplierToAdd = null;
+        RaisePropertyChanged(nameof(AvailableSuppliers));
+        RaisePropertyChanged(nameof(Expenses));
+        RaisePropertyChanged(nameof(ExpensesTotalFormatted));
+    }
+
+    private void AddSelectedExtraIncome()
+    {
+        var selected = SelectedExtraIncomeSourceToAdd;
+        if (selected is null) return;
+        if (ExtraIncomeItems.Any(x => x.SourceId == selected.Id)) return;
+
+        var row = new ExtraIncomeItemViewModel(selected);
+        row.PropertyChanged += (_, __) =>
+        {
+            RaiseExtraIncomeChanged();
+        };
+        ExtraIncomeItems.Add(row);
+        SelectedExtraIncomeSourceToAdd = null;
+        RaiseExtraIncomeChanged();
+    }
+
+    private void OnExtraIncomeItemChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ExtraIncomeItemViewModel.Amount) or nameof(ExtraIncomeItemViewModel.AmountText) or nameof(ExtraIncomeItemViewModel.Source))
+        {
+            RaiseExtraIncomeChanged();
+        }
+    }
+
+    private void RaiseExtraIncomeChanged()
+    {
+        var total = ExtraIncomeItems.Sum(x => x.Amount);
+        _extraIncome = total == 0m ? "" : total.ToString("0.##");
+        RaisePropertyChanged(nameof(ExtraIncome));
+        RaisePropertyChanged(nameof(ExtraIncomeTotalFormatted));
+        RaisePropertyChanged(nameof(AvailableExtraIncomeSources));
+        UpdateExtraIncomeCells();
+    }
+
+    private void UpdateExtraIncomeCells()
+    {
+        if (Rows.Count == 0) return;
+
+        var amounts = ExtraIncomeItems
+            .GroupBy(x => x.SourceId)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+
+        Rows[0].SetExtraIncomeCells(ExtraIncomeSources
+            .Where(s => s.Id != 0)
+            .Select(s => new BakeryMonthlyRow.ExtraIncomeCell
+            {
+                SourceId = s.Id,
+                SourceName = s.Name,
+                Amount = amounts.GetValueOrDefault(s.Id),
+            }));
+    }
 
     public void Refresh()
     {
@@ -163,6 +342,42 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
         }
 
         var d = DateOnly.FromDateTime(Date.DateTime);
+
+        Suppliers.Clear();
+        ExtraIncomeSources.Clear();
+        foreach (var s in _db.ListSuppliers(DepartmentId).Where(x => x.Active))
+        {
+            Suppliers.Add(s);
+        }
+        RaisePropertyChanged(nameof(AvailableSuppliers));
+
+        foreach (var source in _db.ListExtraIncomeSources(DepartmentId).Where(x => x.Active))
+        {
+            ExtraIncomeSources.Add(source);
+        }
+        RaisePropertyChanged(nameof(AvailableExtraIncomeSources));
+
+        SupplierExpenses.Clear();
+        foreach (var item in _db.ListDaySupplierExpenses(DepartmentId, d))
+        {
+            var supplier = Suppliers.FirstOrDefault(x => x.Id == item.SupplierId);
+            if (supplier is null) continue;
+            var vm = new SupplierExpenseItemViewModel(supplier)
+            {
+                Amount = item.Amount,
+                AmountText = item.Amount == 0m ? "" : item.Amount.ToString("0.##"),
+            };
+            vm.PropertyChanged += (_, __) =>
+            {
+                RaisePropertyChanged(nameof(Expenses));
+                RaisePropertyChanged(nameof(ExpensesTotalFormatted));
+            };
+            SupplierExpenses.Add(vm);
+        }
+        RaisePropertyChanged(nameof(Expenses));
+        RaisePropertyChanged(nameof(ExpensesTotalFormatted));
+        RaisePropertyChanged(nameof(AvailableSuppliers));
+
         BankColumns.Clear();
         foreach (var b in _db.ListBanks(DepartmentId).Where(x => x.Id != 0))
         {
@@ -179,6 +394,7 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
             DailyPayouts = Sum(x => x.Payouts),
             Over = Sum(x => x.Over),
             Short = Sum(x => x.Short),
+            PercentagesOut = Sum(x => x.PercentagesOut),
             Deposited = Sum(x => x.Deposits),
             VisaBk = Sum(x => x.Visa),
             VisaEquity = SumN(x => x.VisaEquity),
@@ -192,6 +408,24 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
         };
         row.SetBankCells(BuildBankCells(d));
         row.LoadAdjustments();
+        ExtraIncomeItems.Clear();
+        var extraIncomeItems = _db.ListDayExtraIncomeEntries(DepartmentId, d).ToList();
+        foreach (var item in extraIncomeItems)
+        {
+            var source = ExtraIncomeSources.FirstOrDefault(x => x.Id == item.SourceId);
+            if (source is null) continue;
+            var vm = new ExtraIncomeItemViewModel(source)
+            {
+                Amount = item.Amount,
+                AmountText = item.Amount == 0m ? "" : item.Amount.ToString("0.##"),
+            };
+            vm.PropertyChanged += (_, __) =>
+            {
+                RaiseExtraIncomeChanged();
+            };
+            ExtraIncomeItems.Add(vm);
+        }
+        RaiseExtraIncomeChanged();
         // Locking for this tab is based on "Daily Extras" adjustments only.
         // Do not lock just because shift entries/bank payments exist (those are from Data Entry).
         var hasAny =
@@ -208,12 +442,14 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
         IsLocked = hasAny;
         row.IsLocked = hasAny;
         Rows.Add(row);
+        UpdateExtraIncomeCells();
         SaveRowAdjustmentsCommand.RaiseCanExecuteChanged();
 
         if (loadInputsFromRow)
         {
-            _expenses = row.Expenses == 0m ? "" : row.Expenses.ToString("0.##");
-            _extraIncome = row.ExtraIncome == 0m ? "" : row.ExtraIncome.ToString("0.##");
+            _extraIncome = ExtraIncomeItems.Any()
+                ? ExtraIncomeTotalFormatted
+                : (row.ExtraIncome == 0m ? "" : row.ExtraIncome.ToString("0.##"));
             _stuff = row.Stuff == 0m ? "" : row.Stuff.ToString("0.##");
             _inhouse = row.Inhouse == 0m ? "" : row.Inhouse.ToString("0.##");
             _advance = row.Advance == 0m ? "" : row.Advance.ToString("0.##");
@@ -224,6 +460,7 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
             _reason = row.Reason;
             RaisePropertyChanged(nameof(Expenses));
             RaisePropertyChanged(nameof(ExtraIncome));
+            RaisePropertyChanged(nameof(ExtraIncomeTotalFormatted));
             RaisePropertyChanged(nameof(Stuff));
             RaisePropertyChanged(nameof(Inhouse));
             RaisePropertyChanged(nameof(Advance));
@@ -288,8 +525,25 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
         }
 
         var d = DateOnly.FromDateTime(Date.DateTime);
-        if (!TryParseMoney(Expenses, out var expenses) ||
-            !TryParseMoney(ExtraIncome, out var extraIncome) ||
+        var expenses = SupplierExpenses.Sum(x => x.Amount);
+        var extraIncomeItems = ExtraIncomeItems
+            .Where(x => x.SourceId > 0)
+            .Select(x => (x.SourceId, x.Amount))
+            .ToList();
+        var extraIncome = extraIncomeItems.Count > 0
+            ? extraIncomeItems.Sum(x => x.Amount)
+            : ParseMoneyOrZero(ExtraIncome);
+        // Persist the itemized supplier expenses separately.
+        _db.ReplaceDaySupplierExpenses(
+            DepartmentId,
+            d,
+            SupplierExpenses
+                .Where(x => x.SupplierId > 0 && x.Amount != 0m)
+                .Select(x => (x.SupplierId, x.Amount)));
+
+        _db.ReplaceDayExtraIncomeEntries(DepartmentId, d, extraIncomeItems);
+
+        if (
             !TryParseMoney(Stuff, out var stuff) ||
             !TryParseMoney(Inhouse, out var inhouse) ||
             !TryParseMoney(Advance, out var advance) ||
@@ -331,8 +585,101 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
         {
             IsLocked = false;
             if (Rows.Count > 0) Rows[0].IsLocked = false;
+            AddSelectedSupplierExpenseCommand.RaiseCanExecuteChanged();
             Message = "Editing enabled.";
         });
+    }
+
+    public sealed class SupplierExpenseItemViewModel : NotifyBase
+    {
+        private decimal _amount;
+        private string _amountText = "";
+
+        public SupplierExpenseItemViewModel(SqliteAppDb.SupplierRow supplier)
+        {
+            Supplier = supplier;
+        }
+
+        public SqliteAppDb.SupplierRow Supplier { get; }
+        public long SupplierId => Supplier.Id;
+        public string SupplierName => Supplier.Name;
+
+        public decimal Amount
+        {
+            get => _amount;
+            set { _amount = value; RaisePropertyChanged(); }
+        }
+
+        public string AmountText
+        {
+            get => _amountText;
+            set
+            {
+                _amountText = value;
+                RaisePropertyChanged();
+                if (decimal.TryParse((_amountText ?? "").Trim(), out var parsed))
+                {
+                    Amount = parsed;
+                }
+                else if (string.IsNullOrWhiteSpace(_amountText))
+                {
+                    Amount = 0m;
+                }
+            }
+        }
+    }
+
+    public sealed class ExtraIncomeItemViewModel : NotifyBase
+    {
+        private SqliteAppDb.ExtraIncomeSourceRow? _source;
+        private decimal _amount;
+        private string _amountText = "";
+
+        public ExtraIncomeItemViewModel(SqliteAppDb.ExtraIncomeSourceRow? source)
+        {
+            _source = source;
+        }
+
+        public SqliteAppDb.ExtraIncomeSourceRow? Source
+        {
+            get => _source;
+            set
+            {
+                _source = value;
+                RaisePropertyChanged();
+                RaisePropertyChanged(nameof(SourceId));
+                RaisePropertyChanged(nameof(SourceLabel));
+                RaisePropertyChanged(nameof(SourceAccountNumber));
+            }
+        }
+
+        public long SourceId => Source?.Id ?? 0;
+        public string SourceLabel => Source?.Name ?? "";
+        public string SourceAccountNumber => Source?.AccountNumber ?? "";
+
+        public decimal Amount
+        {
+            get => _amount;
+            set { _amount = value; RaisePropertyChanged(); }
+        }
+
+        public string AmountText
+        {
+            get => _amountText;
+            set
+            {
+                _amountText = value;
+                RaisePropertyChanged();
+                if (decimal.TryParse((_amountText ?? "").Trim(), out var parsed))
+                {
+                    Amount = parsed;
+                }
+                else if (string.IsNullOrWhiteSpace(_amountText))
+                {
+                    Amount = 0m;
+                }
+            }
+        }
     }
 
     private static bool TryParseMoney(string? text, out decimal value)
@@ -344,5 +691,11 @@ public sealed class BakeryDailyTableViewModel : NotifyBase
         }
 
         return decimal.TryParse(text.Trim(), out value);
+    }
+
+    private static decimal ParseMoneyOrZero(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return 0m;
+        return decimal.TryParse(text.Trim(), out var value) ? value : 0m;
     }
 }

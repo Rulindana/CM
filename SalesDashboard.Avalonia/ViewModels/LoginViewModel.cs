@@ -44,7 +44,7 @@ public sealed class LoginViewModel : NotifyBase
             }
         });
 
-	        ExitCommand = new SimpleCommand(() => RequestClose?.Invoke(false, null));
+	        ExitCommand = new SimpleCommand(() => ConfirmDialogService.ConfirmExit(() => RequestClose?.Invoke(false, null)));
     }
 
     public bool IsSignedIn { get; private set; }

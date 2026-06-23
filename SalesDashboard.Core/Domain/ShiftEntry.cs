@@ -24,6 +24,7 @@ public sealed record ShiftEntry
     public decimal? ImBank { get; init; }
 
     public decimal? VubaVubaNetReceived { get; init; }
+    public decimal PercentagesOut { get; init; }
     public decimal? AmafiInkoko { get; init; }
 
     public decimal? Expenses { get; init; }

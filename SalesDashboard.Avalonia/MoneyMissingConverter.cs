@@ -18,7 +18,7 @@ public sealed class MoneyMissingConverter : IMultiValueConverter
         }
 
         var missing = sales - subtract;
-        return missing.ToString("n0", culture);
+        return missing.ToString("0.##", culture);
     }
 
     private static decimal Parse(IList<object?> values, int index)

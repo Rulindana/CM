@@ -26,6 +26,7 @@ public sealed record DepartmentShiftEntry
 
     public decimal? VubaVubaNetReceived { get; init; }
     public decimal? AmafiInkoko { get; init; }
+    public decimal PercentagesOut { get; init; }
 
     // Per-day adjustments (duplicated per shift_index for simplicity)
     public decimal Expenses { get; init; }

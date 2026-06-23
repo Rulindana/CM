@@ -12,7 +12,7 @@
   </Style>
 
   <Style Selector="TextBlock.muted">
-    <Setter Property="Foreground" Value="#8B97A7"/>
+    <Setter Property="Foreground" Value="#E7EDF6"/>
   </Style>
 
   <!-- Inputs -->
@@ -54,6 +54,16 @@
     <Setter Property="BorderBrush" Value="#3B79FF"/>
   </Style>
 
+  <Style Selector="Button.sidebar-selected">
+    <Setter Property="Background" Value="#3B79FF"/>
+    <Setter Property="BorderBrush" Value="#7EA8FF"/>
+  </Style>
+
+  <Style Selector="Button.sidebar-selected:pointerover">
+    <Setter Property="Background" Value="#4A84FF"/>
+    <Setter Property="BorderBrush" Value="#8AB3FF"/>
+  </Style>
+
   <!-- Tabs -->
   <Style Selector="TabControl">
     <Setter Property="Background" Value="Transparent"/>
@@ -77,6 +87,8 @@
     <Setter Property="Foreground" Value="#101010"/>
     <Setter Property="BorderBrush" Value="#243044"/>
     <Setter Property="BorderThickness" Value="0,0,0,1"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
   </Style>
 
   <Style Selector="DataGridRow">
