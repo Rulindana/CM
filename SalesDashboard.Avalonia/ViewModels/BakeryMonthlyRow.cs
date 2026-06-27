@@ -249,18 +249,18 @@ public sealed class BakeryMonthlyRow : NotifyBase
 
     public void LoadAdjustments()
     {
-        var entries = _db.ListDepartmentShiftEntries(_departmentId, Date);
+        var entries = _db.ListDepartmentShiftEntries(_departmentId, Date).ToList();
         var first = entries.FirstOrDefault();
-        _expenses = first?.Expenses ?? 0m;
-        _extraIncome = first?.ExtraIncome ?? 0m;
-        _stuff = first?.Stuff ?? 0m;
-        _inhouse = first?.Inhouse ?? 0m;
+        _expenses = entries.Sum(x => x.Expenses);
+        _extraIncome = entries.Sum(x => x.ExtraIncome);
+        _stuff = entries.Sum(x => x.Stuff);
+        _inhouse = entries.Sum(x => x.Inhouse);
         _meaning = first?.Meaning;
-        _advance = first?.Advance ?? 0m;
-        _staff = first?.Staff ?? 0m;
-        _apartment = first?.Apartment ?? 0m;
-        _depositsCode = first?.DepositsCode ?? 0m;
-        _depositsMomo = first?.DepositsMomo ?? 0m;
+        _advance = entries.Sum(x => x.Advance);
+        _staff = entries.Sum(x => x.Staff);
+        _apartment = entries.Sum(x => x.Apartment);
+        _depositsCode = entries.Sum(x => x.DepositsCode);
+        _depositsMomo = entries.Sum(x => x.DepositsMomo);
         _reason = first?.Reason;
         _expensesText = FormatMoney(_expenses);
         _extraIncomeText = FormatMoney(_extraIncome);

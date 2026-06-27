@@ -4,6 +4,7 @@ obj/
 **/obj/
 dist/
 installer/
+publish/
 *.db
 app.db
 *.xlsx

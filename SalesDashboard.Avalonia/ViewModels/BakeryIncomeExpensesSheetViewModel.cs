@@ -116,9 +116,9 @@ public sealed class BakeryIncomeExpensesSheetViewModel : NotifyBase
                 Visa = Sum(x => x.Visa) + SumN(x => x.VisaEquity) + SumN(x => x.VisaBpr),
                 Equity = SumN(x => x.Equity),
                 Bpr = SumN(x => x.Bpr),
-                Expenses = first?.Expenses ?? 0m,
-                ExtraIncome = first?.ExtraIncome ?? 0m,
-                Inhouse = first?.Inhouse ?? 0m,
+                Expenses = Sum(x => x.Expenses),
+                ExtraIncome = Sum(x => x.ExtraIncome),
+                Inhouse = Sum(x => x.Inhouse),
             };
 
             var weekStart = SnapToMonday(d);
