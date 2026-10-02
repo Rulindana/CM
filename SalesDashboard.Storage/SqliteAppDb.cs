@@ -1430,6 +1430,26 @@ ON CONFLICT(username) DO UPDATE SET password_hash = excluded.password_hash, role
         command.ExecuteNonQuery();
     }
 
+    public void UpdateUsernameByRole(UserRole role, string newUsername)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE users SET username = $new WHERE role = $role;";
+        command.Parameters.AddWithValue("$role", (int)role);
+        command.Parameters.AddWithValue("$new", newUsername.Trim());
+        command.ExecuteNonQuery();
+    }
+
+    public void UpdatePasswordByRole(UserRole role, string newPassword)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE users SET password_hash = $h WHERE role = $role;";
+        command.Parameters.AddWithValue("$role", (int)role);
+        command.Parameters.AddWithValue("$h", PasswordHasher.Hash(newPassword));
+        command.ExecuteNonQuery();
+    }
+
     public string? GetSetting(string key)
     {
         using var connection = Open();

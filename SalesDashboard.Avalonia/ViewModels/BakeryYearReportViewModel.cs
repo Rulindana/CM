@@ -132,7 +132,7 @@ public sealed class BakeryYearReportViewModel : NotifyBase
                 BakeryReportCalculator.Week(week4Start, end, daily, m4, e4),
             };
 
-            var (rent, payroll) = _adjustments.GetMonthAdjustments(DepartmentId, year, month);
+            var (rent, payroll, _, _) = _adjustments.GetMonthAdjustments(DepartmentId, year, month);
             monthReports.Add(BakeryReportCalculator.Month(year, month, weeks, rent, payroll));
         }
 

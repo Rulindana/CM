@@ -10,7 +10,8 @@
         Icon="avares://LedgrFlow/Assets/app.ico"
         WindowState="Maximized"
         ExtendClientAreaToDecorationsHint="False"
-        SystemDecorations="Full">
+        SystemDecorations="Full"
+        Background="#060E1A">
   <Window.Resources>
     <vm:MoneySumConverter x:Key="MoneySum"/>
     <vm:MoneyMissingConverter x:Key="MoneyMissing"/>
@@ -311,7 +312,42 @@
     <vm:MainWindowViewModel/>
   </Design.DataContext>
 
-  <Grid RowDefinitions="Auto,*" Margin="10">
+  <Panel>
+    <!-- Gradient background — behind everything -->
+    <Panel ZIndex="0" IsHitTestVisible="False">
+      <Ellipse Width="1000" Height="1000"
+               HorizontalAlignment="Left" VerticalAlignment="Top"
+               Margin="-400,-400,0,0">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#1A0E3A" Offset="0"/>
+            <GradientStop Color="Transparent" Offset="1"/>
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+      <Ellipse Width="900" Height="900"
+               HorizontalAlignment="Right" VerticalAlignment="Bottom"
+               Margin="0,0,-300,-300">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#0A1E2E" Offset="0"/>
+            <GradientStop Color="Transparent" Offset="1"/>
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+      <Ellipse Width="600" Height="400"
+               HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#0D0A00" Offset="0"/>
+            <GradientStop Color="Transparent" Offset="1"/>
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+    </Panel>
+
+    <!-- All existing content on top -->
+    <Grid ZIndex="1" RowDefinitions="Auto,*" Margin="10">
     <Border CornerRadius="12" Background="#0F1722" BorderBrush="#243044" BorderThickness="1" Padding="12">
       <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto">
           <StackPanel Grid.Row="0"
@@ -397,6 +433,14 @@
                 <Button Command="{Binding NavigateSettingsCommand}" CommandParameter="1" Content="Departments (Config)"/>
                 <Button Command="{Binding NavigateSettingsCommand}" CommandParameter="2" Content="Backup / Restore"/>
               </StackPanel>
+
+              <!-- Logout button at the bottom of sidebar -->
+              <Button Command="{Binding LogoutCommand}"
+                      Content="🚪 Logout"
+                      Foreground="#E05555"
+                      Margin="0,16,0,0"
+                      HorizontalAlignment="Stretch"
+                      IsVisible="{Binding IsSignedIn}"/>
             </StackPanel>
           </Grid>
         </Border>
@@ -628,7 +672,14 @@
 
 	          <!-- Home selector -->
 	          <StackPanel Grid.Row="1" Spacing="12" IsVisible="{Binding ShowHome}">
-            <TextBlock Classes="h1" Text="Select Department"/>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Grid.Column="0" Classes="h1" Text="Select Department"/>
+              <Button Grid.Column="1"
+                      Command="{Binding LogoutCommand}"
+                      Content="🚪 Logout"
+                      Foreground="#E05555"
+                      IsVisible="{Binding IsSignedIn}"/>
+            </Grid>
 	            <WrapPanel>
 	              <ItemsControl ItemsSource="{Binding ExtraDepartments}">
 	                <ItemsControl.ItemsPanel>
@@ -1561,8 +1612,16 @@
                                 SelectedItem="{Binding BakeryMonthReport.SelectedYear}"/>
 		                      <TextBlock VerticalAlignment="Center" Text="Rent"/>
 		                      <TextBox Width="140" Text="{Binding BakeryMonthReport.RentText}" IsReadOnly="{Binding BakeryMonthReport.IsLocked}"/>
+		                      <ComboBox Width="120"
+		                                ItemsSource="{Binding BakeryMonthReport.SourceOptions}"
+		                                SelectedItem="{Binding BakeryMonthReport.RentSource, Mode=TwoWay}"
+		                                IsEnabled="{Binding BakeryMonthReport.IsLocked, Converter={StaticResource BoolNot}}"/>
 			                      <TextBlock VerticalAlignment="Center" Text="Payroll"/>
 			                      <TextBox Width="140" Text="{Binding BakeryMonthReport.PayrollText}" IsReadOnly="{Binding BakeryMonthReport.IsLocked}"/>
+			                      <ComboBox Width="120"
+			                                ItemsSource="{Binding BakeryMonthReport.SourceOptions}"
+			                                SelectedItem="{Binding BakeryMonthReport.PayrollSource, Mode=TwoWay}"
+			                                IsEnabled="{Binding BakeryMonthReport.IsLocked, Converter={StaticResource BoolNot}}"/>
 				                      <Button Command="{Binding BakeryMonthReport.UnlockCommand}" IsVisible="{Binding BakeryMonthReport.IsLocked}" ToolTip.Tip="Unlock">
 				                        <TextBlock Text="🔓" FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
 				                      </Button>
@@ -2958,4 +3017,5 @@
 	      </Grid>
 	    </Border>
 	  </Grid>
+  </Panel>
 	</Window>

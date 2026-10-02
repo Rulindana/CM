@@ -69,7 +69,7 @@ public sealed class BakeryYearTableViewModel : NotifyBase
                 BakeryReportCalculator.Week(week4Start, end, daily, m4, e4),
             };
 
-            var (rent, payroll) = _adjustments.GetMonthAdjustments(year, month);
+            var (rent, payroll, _, _) = _adjustments.GetMonthAdjustments(year, month);
             var report = BakeryReportCalculator.Month(year, month, weeks, rent, payroll);
 
             Rows.Add(new BakeryYearTableRow

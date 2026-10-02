@@ -35,7 +35,6 @@ public partial class MainWindow : Window
         if (_closeConfirmed) return;
 
         // Show a confirm-exit dialog. Cancel now; if user confirms we'll close again.
-        // Use `this` as the owner to avoid lifetime/MainWindow lookup edge cases.
         e.Cancel = true;
         Dispatcher.UIThread.Post(async () =>
         {
@@ -51,6 +50,13 @@ public partial class MainWindow : Window
                 var result = await dialog.ShowDialog<bool>(this);
                 if (result)
                 {
+                    // Run auto-backup before closing if enabled.
+                    if (DataContext is MainWindowViewModel mainVm)
+                    {
+                        try { mainVm.BackupSync.BackupIfEnabled(); }
+                        catch { /* best-effort; don't block close */ }
+                    }
+
                     _closeConfirmed = true;
                     Close();
                 }

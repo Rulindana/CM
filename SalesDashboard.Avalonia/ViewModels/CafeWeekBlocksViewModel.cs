@@ -101,7 +101,7 @@ public sealed class CafeWeekBlockViewModel : NotifyBase
         Rows.Add(Line("VISA EQUITY", visaEquity, null, "#2E6B3E", "#101010"));
         Rows.Add(Line("VUBA VUBA", report.VubaVubaNet, null, "#2E6B3E", "#101010"));
         Rows.Add(Line("INHOUSE STAFF", report.Inhouse, null, "#2E6B3E", "#101010"));
-        Rows.Add(Line("MONEY RECEIVED TO CODE", report.MoneyDepositedPhone, null, "#2E6B3E", "#101010"));
+        Rows.Add(Line("TOTAL DAILY DEPOSITED", report.MoneyDepositedPhone, null, "#2E6B3E", "#101010"));
         Rows.Add(Line("EXTRA INCOME", report.ExtraIncome, null, "#2E6B3E", "#101010"));
 
         Rows.Add(Line("EXPENSES/ WEEKLY", report.ExpensesWeekly, null, "#8B1C2A", "#E7EDF6"));

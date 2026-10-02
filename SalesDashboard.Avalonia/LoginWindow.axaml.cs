@@ -17,5 +17,14 @@ public partial class LoginWindow : Window
                 if (e.GetCurrentPoint(null).Properties.IsLeftButtonPressed)
                     Process.Start(new ProcessStartInfo("https://www.linkedin.com/company/runi-rw") { UseShellExecute = true });
             };
+
+        var forgotLink = this.FindControl<TextBlock>("ForgotPasswordLink");
+        if (forgotLink != null)
+            forgotLink.PointerPressed += (_, e) =>
+            {
+                if (!e.GetCurrentPoint(null).Properties.IsLeftButtonPressed) return;
+                if (DataContext is LoginViewModel vm)
+                    vm.ForgotPasswordCommand.Execute(null);
+            };
     }
 }

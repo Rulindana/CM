@@ -30,9 +30,10 @@ public sealed record BakeryWeekReport
 
     public decimal TotalSales { get; init; }
     public decimal TotalPayouts { get; init; }
-    public decimal GrossProfits => TotalSales - TotalPayouts;
+    public decimal GrossProfits => TotalSales - Shorts - PercentagesOut - TotalPayouts;
 
     public decimal Shorts { get; init; }
+    public decimal PercentagesOut { get; init; }
     public decimal MomoCharges { get; init; }
     public decimal ShortsAndMomo => Shorts + MomoCharges;
 
@@ -40,10 +41,10 @@ public sealed record BakeryWeekReport
     public decimal Inhouse { get; init; }
     public decimal ExpensesWeekly { get; init; }
     public decimal Savings => MoneyDepositedPhone - ExpensesWeekly;
-    public decimal NetProfits => Savings;
+    public decimal NetProfits => VisaTotal + MoneyDepositedPhone;
 
     public decimal VisaTotal { get; init; }
-    public decimal Missing => GrossProfits - MoneyDepositedPhone - VisaTotal - Inhouse;
+    public decimal Missing => GrossProfits - ExpensesWeekly - NetProfits;
 }
 
 public sealed record BakeryMonthReport
@@ -54,9 +55,10 @@ public sealed record BakeryMonthReport
 
     public decimal TotalSales { get; init; }
     public decimal TotalPayouts { get; init; }
-    public decimal GrossProfits => TotalSales - TotalPayouts;
+    public decimal GrossProfits => TotalSales - Shorts - PercentagesOut - TotalPayouts;
 
     public decimal Shorts { get; init; }
+    public decimal PercentagesOut { get; init; }
     public decimal MomoCharges { get; init; }
     public decimal ShortsAndMomo => Shorts + MomoCharges;
 
@@ -67,10 +69,10 @@ public sealed record BakeryMonthReport
 
     public decimal Rent { get; init; }
     public decimal Payroll { get; init; }
-    public decimal NetProfits => Savings - Rent - Payroll;
+    public decimal NetProfits => VisaTotal + MoneyDepositedPhone;
 
     public decimal VisaTotal { get; init; }
-    public decimal Missing => GrossProfits - MoneyDepositedPhone - VisaTotal - Inhouse;
+    public decimal Missing => GrossProfits - ExpensesWeekly - NetProfits;
 
     public decimal AvgSalesPerDay => DaysInMonth <= 0 ? 0 : TotalSales / DaysInMonth;
     public decimal AvgPayoutsPerDay => DaysInMonth <= 0 ? 0 : TotalPayouts / DaysInMonth;
@@ -84,22 +86,24 @@ public sealed record BakeryYearReport
 
     public decimal TotalSales { get; init; }
     public decimal TotalPayouts { get; init; }
-    public decimal GrossProfits => TotalSales - TotalPayouts;
+    public decimal GrossProfits => TotalSales - Shorts - PercentagesOut - TotalPayouts;
 
     public decimal Shorts { get; init; }
+    public decimal PercentagesOut { get; init; }
     public decimal MomoCharges { get; init; }
     public decimal ShortsAndMomo => Shorts + MomoCharges;
 
     public decimal MoneyDepositedPhone { get; init; }
     public decimal ExpensesWeekly { get; init; }
     public decimal Savings => MoneyDepositedPhone - ExpensesWeekly;
+    public decimal Inhouse { get; init; }
 
     public decimal Rent { get; init; }
     public decimal Payroll { get; init; }
-    public decimal NetProfits { get; init; }
+    public decimal NetProfits => VisaTotal + MoneyDepositedPhone;
 
     public decimal VisaTotal { get; init; }
-    public decimal Missing { get; init; }
+    public decimal Missing => GrossProfits - ExpensesWeekly - NetProfits;
 
     public decimal AvgSalesPerDay => DaysInYear <= 0 ? 0 : TotalSales / DaysInYear;
     public decimal AvgPayoutsPerDay => DaysInYear <= 0 ? 0 : TotalPayouts / DaysInYear;
@@ -170,8 +174,8 @@ public static class BakeryReportCalculator
         var relevant = daily.Where(d => d.Date >= start && d.Date <= end).ToList();
         var days = (end.DayNumber - start.DayNumber) + 1;
 
-        var totalSales = relevant.Sum(x => x.DailySales + x.Over + x.Inhouse + x.ExtraIncome);
-        var totalPayouts = relevant.Sum(x => x.DailyPayouts + x.Short);
+        var totalSales = relevant.Sum(x => x.DailySales + x.Over + x.ExtraIncome - x.Inhouse);
+        var totalPayouts = relevant.Sum(x => x.DailyPayouts);
         var moneyDepositedPhone = relevant.Sum(x => x.Deposited + x.ExtraIncome);
         var inhouse = relevant.Sum(x => x.Inhouse);
         var visa = relevant.Sum(x => x.VisaTotal);
@@ -184,6 +188,7 @@ public static class BakeryReportCalculator
             TotalSales = totalSales,
             TotalPayouts = totalPayouts,
             Shorts = relevant.Sum(x => x.Short),
+            PercentagesOut = 0m, // Bakery does not currently track PercentagesOut per shift
             MomoCharges = momoCharges,
             MoneyDepositedPhone = moneyDepositedPhone,
             Inhouse = inhouse,
@@ -220,6 +225,7 @@ public static class BakeryReportCalculator
             TotalSales = totalSales,
             TotalPayouts = totalPayouts,
             Shorts = shorts,
+            PercentagesOut = weeks.Sum(w => w.PercentagesOut),
             MomoCharges = momo,
             MoneyDepositedPhone = deposited,
             Inhouse = inhouse,
@@ -253,14 +259,14 @@ public static class BakeryReportCalculator
             TotalSales = totalSales,
             TotalPayouts = totalPayouts,
             Shorts = shorts,
+            PercentagesOut = months.Sum(m => m.PercentagesOut),
             MomoCharges = momo,
             MoneyDepositedPhone = deposited,
+            Inhouse = months.Sum(m => m.Inhouse),
             ExpensesWeekly = expensesWeekly,
             Rent = rent,
             Payroll = payroll,
-            NetProfits = net,
             VisaTotal = visa,
-            Missing = missing,
         };
     }
 }

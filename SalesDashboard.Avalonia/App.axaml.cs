@@ -25,70 +25,97 @@ public partial class App : Application
         RequestedThemeVariant = ThemeVariant.Dark;
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var registryDbPath = AppDbPath.GetRegistryDbPath();
-            var registry = new CompanyRegistryDb(registryDbPath);
-            registry.Initialize();
+            // Show splash FIRST — before any DB work or login.
+            var splash = new SplashWindow();
+            desktop.MainWindow = splash;
+            splash.Show();
 
-            var defaultDbPath = AppDbPath.GetDefaultDbPath();
-            var defaultDb = new SqliteAppDb(defaultDbPath);
-            defaultDb.Initialize();
-
-            if (!registry.ListCompanies().Any())
+            splash.OnFinished = () =>
             {
-                var companyName = defaultDb.GetSetting("company.name") ?? "Company";
-                var category = defaultDb.GetSetting("business.category") ?? BusinessCategory.RestaurantCoffee.ToString();
-                registry.InsertCompany(companyName, category, defaultDbPath, active: true);
-            }
-
-            var activeCompany = registry.GetActiveCompany() ?? registry.ListCompanies().FirstOrDefault();
-            var dbPath = activeCompany?.DbPath ?? defaultDbPath;
-            var db = new SqliteAppDb(dbPath);
-            db.Initialize();
-
-            // First install / new PC flow: require initial setup before login.
-            if (db.GetSetting("setup.completed") != "1")
-            {
-                var setupVm = new FirstRunSetupViewModel(db);
-                setupVm.EnsureSeedUsers();
-                var setupWindow = new FirstRunSetupWindow { DataContext = setupVm };
-                desktop.MainWindow = setupWindow;
-
-                void OnSetupClosed(object? _, EventArgs __) => desktop.Shutdown();
-                setupWindow.Closed += OnSetupClosed;
-
-                setupVm.RequestClose += ok =>
+                Dispatcher.UIThread.Post(() =>
                 {
-                    if (!ok)
-                    {
-                        desktop.Shutdown();
-                        return;
-                    }
-
-                    // Proceed to login after successful setup.
-                    StartLogin(desktop, dbPath, registryDbPath);
-                    setupWindow.Closed -= OnSetupClosed;
-                    setupWindow.Close();
-                };
-
-                setupWindow.Show();
-                base.OnFrameworkInitializationCompleted();
-                return;
-            }
-
-            StartLogin(desktop, dbPath, registryDbPath);
+                    // IMPORTANT: BootApp must set desktop.MainWindow to the next window
+                    // BEFORE splash.Close() is called — otherwise Avalonia shuts down
+                    // when the MainWindow closes with no replacement.
+                    BootApp(desktop, splash);
+                });
+            };
         }
 
         base.OnFrameworkInitializationCompleted();
     }
 
-    private static void StartLogin(IClassicDesktopStyleApplicationLifetime desktop, string dbPath, string registryDbPath)
+    private static void BootApp(IClassicDesktopStyleApplicationLifetime desktop, Window splash)
+    {
+        var registryDbPath = AppDbPath.GetRegistryDbPath();
+        var registry = new CompanyRegistryDb(registryDbPath);
+        registry.Initialize();
+
+        var defaultDbPath = AppDbPath.GetDefaultDbPath();
+        var defaultDb = new SqliteAppDb(defaultDbPath);
+        defaultDb.Initialize();
+
+        if (!registry.ListCompanies().Any())
+        {
+            var companyName = defaultDb.GetSetting("company.name") ?? "Company";
+            var category = defaultDb.GetSetting("business.category") ?? BusinessCategory.RestaurantCoffee.ToString();
+            registry.InsertCompany(companyName, category, defaultDbPath, active: true);
+        }
+
+        var activeCompany = registry.GetActiveCompany() ?? registry.ListCompanies().FirstOrDefault();
+        var dbPath = activeCompany?.DbPath ?? defaultDbPath;
+        var db = new SqliteAppDb(dbPath);
+        db.Initialize();
+
+        // First install / new PC flow: require initial setup before login.
+        if (db.GetSetting("setup.completed") != "1")
+        {
+            var setupVm = new FirstRunSetupViewModel(db);
+            setupVm.EnsureSeedUsers();
+            var setupWindow = new FirstRunSetupWindow { DataContext = setupVm };
+            // Set new MainWindow BEFORE closing splash
+            desktop.MainWindow = setupWindow;
+            setupWindow.Show();
+            splash.Close();
+
+            void OnSetupClosed(object? _, EventArgs __) => desktop.Shutdown();
+            setupWindow.Closed += OnSetupClosed;
+
+            setupVm.RequestClose += ok =>
+            {
+                if (!ok)
+                {
+                    desktop.Shutdown();
+                    return;
+                }
+                StartLogin(desktop, dbPath, registryDbPath);
+                setupWindow.Closed -= OnSetupClosed;
+                setupWindow.Close();
+            };
+
+            return;
+        }
+
+        StartLogin(desktop, dbPath, registryDbPath, splash);
+    }
+
+    private static void StartLogin(IClassicDesktopStyleApplicationLifetime desktop, string dbPath, string registryDbPath, Window? splashToClose = null)
     {
         var db = new SqliteAppDb(dbPath);
         UserRole? signedInRole = null;
         var loginVm = new LoginViewModel(db, role => signedInRole = role);
 
         var login = new LoginWindow { DataContext = loginVm };
+        // Set new MainWindow BEFORE closing splash so Avalonia doesn't shut down
         desktop.MainWindow = login;
+        login.Show();
+        splashToClose?.Close();
+
+        loginVm.RequestForgotPassword += () =>
+        {
+            var dialog = new ForgotPasswordDialog(db);
+            dialog.ShowDialog(login);
+        };
 
         loginVm.RequestClose += (ok, role) =>
         {
@@ -99,13 +126,6 @@ public partial class App : Application
             }
             signedInRole = role;
 
-            // Successful login -> show splash, then load main.
-            // Hide login first to avoid a visible flicker/glitch on some machines.
-            login.Hide();
-            var splash = new SplashWindow();
-            desktop.MainWindow = splash;
-            splash.Show();
-
             _ = Task.Run(() => new MainWindowViewModel(dbPath, registryDbPath))
                 .ContinueWith(t =>
                 {
@@ -113,15 +133,6 @@ public partial class App : Application
                     {
                         var ex = t.Exception?.GetBaseException() ?? new Exception("Unknown startup error");
                         AppLog.Error("Startup failed while creating MainWindowViewModel", ex);
-                        Dispatcher.UIThread.Post(() =>
-                        {
-                            splash.Content = new TextBlock
-                            {
-                                Text = $"Startup error: {ex.GetType().Name}: {ex.Message}",
-                                TextWrapping = TextWrapping.Wrap,
-                                Margin = new Thickness(20),
-                            };
-                        });
                         return;
                     }
 
@@ -133,18 +144,21 @@ public partial class App : Application
                         {
                             Dispatcher.UIThread.Post(() =>
                             {
-                                if (desktop.MainWindow is Window current)
-                                {
-                                    current.Close();
-                                }
+                                if (desktop.MainWindow is Window current) current.Close();
                                 StartLogin(desktop, newDbPath, registryDbPath);
                             });
                         };
+                        t.Result.LogoutRequested += () =>
+                        {
+                            Dispatcher.UIThread.Post(() =>
+                            {
+                                if (desktop.MainWindow is Window current) current.Close();
+                                StartLogin(desktop, dbPath, registryDbPath);
+                            });
+                        };
                         main.Show();
-                        splash.Close();
                         login.Close();
-                        // Move user directly to dashboard after successful login.
-                        t.Result.ForceSignIn(signedInRole.Value);
+                        t.Result.ForceSignIn(signedInRole!.Value);
                     });
                 }, TaskScheduler.Default);
         };
@@ -157,7 +171,5 @@ public partial class App : Application
                 desktop.Shutdown();
             }
         };
-
-        login.Show();
     }
 }

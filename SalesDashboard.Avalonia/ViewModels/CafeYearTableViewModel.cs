@@ -69,7 +69,7 @@ public sealed class CafeYearTableViewModel : NotifyBase
                 CafeReportCalculator.Week(week4Start, end, daily, m4, e4),
             };
 
-            var (rent, payroll) = _adjustments.GetCafeMonthAdjustments(year, month);
+            var (rent, payroll, _, _) = _adjustments.GetCafeMonthAdjustments(year, month);
             var report = CafeReportCalculator.Month(year, month, weeks, rent, payroll);
 
             Rows.Add(new CafeYearTableRow

@@ -222,7 +222,7 @@ public sealed class ProgressViewModel : NotifyBase
             BakeryReportCalculator.Week(week4, end, daily, m4, e4),
         };
 
-        var (rent, payroll) = _adjustments.GetMonthAdjustments(SelectedDepartment!.Id, year, month);
+        var (rent, payroll, _, _) = _adjustments.GetMonthAdjustments(SelectedDepartment!.Id, year, month);
         return BakeryReportCalculator.Month(year, month, weeks, rent, payroll);
     }
 

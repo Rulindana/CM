@@ -1,65 +1,124 @@
+using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
-using Avalonia.Media.Imaging;
+using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 using Avalonia.Threading;
 using System;
-using System.IO;
+using System.Threading.Tasks;
 
 namespace SalesDashboard.Avalonia;
 
 public partial class SplashWindow : Window
 {
-    public SplashWindow()
-        : this(null, null)
-    {
-    }
+    private Control? _logo;
+    private Control? _titleGroup;
+    private Border? _line;
+    private Control? _subtitleGroup;
+    private Control? _dots;
 
-    public SplashWindow(string? companyName = null, string? companyLogoPath = null)
+    public Action? OnFinished { get; set; }
+
+    public SplashWindow()
     {
         InitializeComponent();
-        if (!string.IsNullOrWhiteSpace(companyName))
-        {
-            Title = companyName.Trim();
-            BrandText.Text = companyName.Trim();
-        }
+    }
 
-        BrandImage.Source = LoadLogo(companyLogoPath);
+    private void InitializeComponent()
+    {
+        AvaloniaXamlLoader.Load(this);
     }
 
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
-        Dispatcher.UIThread.Post(() =>
+
+        _logo          = this.FindControl<Control>("LogoImage");
+        _titleGroup    = this.FindControl<Control>("TitleGroup");
+        _line          = this.FindControl<Border>("SeparatorLine");
+        _subtitleGroup = this.FindControl<Control>("SubtitleGroup");
+        _dots          = this.FindControl<Control>("DotsPanel");
+
+        // Apply 3D shadow offsets
+        SetOffset(this.FindControl<Control>("Sh1"), 6, 6);
+        SetOffset(this.FindControl<Control>("Sh2"), 5, 5);
+        SetOffset(this.FindControl<Control>("Sh3"), 4, 4);
+        SetOffset(this.FindControl<Control>("Sh4"), 3, 3);
+        SetOffset(this.FindControl<Control>("Sh5"), 2, 2);
+        SetOffset(this.FindControl<Control>("Sh6"), 1, 1);
+        SetOffset(this.FindControl<Control>("Ssh1"), 3, 3);
+        SetOffset(this.FindControl<Control>("Ssh2"), 2, 2);
+        SetOffset(this.FindControl<Control>("Ssh3"), 1, 1);
+
+        Dispatcher.UIThread.Post(async () =>
         {
-            // Some WMs ignore the initial XAML WindowState; toggling ensures a real maximize.
-            WindowState = WindowState.Normal;
-            WindowState = WindowState.Maximized;
-        }, DispatcherPriority.Background);
+            await Task.Delay(100);
+
+            // Logo zoom in
+            await AnimateAsync(700, t =>
+            {
+                SetOpacity(_logo, t);
+                SetScale(_logo, 0.2 + 0.8 * t);
+            });
+
+            // Title slides up
+            await AnimateAsync(600, t =>
+            {
+                SetOpacity(_titleGroup, t);
+                SetTranslateY(_titleGroup, 20 * (1 - t));
+            });
+
+            // Line + subtitle + dots together
+            _ = AnimateAsync(400, t =>
+            {
+                SetOpacity(_line, t);
+                if (_line != null) _line.Width = 220 * t;
+            });
+            _ = AnimateAsync(400, t =>
+            {
+                SetOpacity(_subtitleGroup, t);
+                SetScale(_subtitleGroup, 0.7 + 0.3 * t);
+            });
+            await AnimateAsync(300, t => SetOpacity(_dots, t));
+
+            await Task.Delay(800);
+            OnFinished?.Invoke();
+        });
     }
 
-    private static Bitmap? LoadLogo(string? companyLogoPath)
+    private Task AnimateAsync(int ms, Action<double> apply)
     {
-        if (!string.IsNullOrWhiteSpace(companyLogoPath) && File.Exists(companyLogoPath))
+        var tcs   = new TaskCompletionSource();
+        var start = DateTime.UtcNow;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1000.0 / 30) };
+        timer.Tick += (_, _) =>
         {
-            try
-            {
-                using var stream = File.OpenRead(companyLogoPath);
-                return new Bitmap(stream);
-            }
-            catch
-            {
-                // Fall back to the bundled logo.
-            }
-        }
+            var raw = (DateTime.UtcNow - start).TotalMilliseconds / ms;
+            var p   = Math.Clamp(raw, 0, 1);
+            // Ease-out cubic
+            apply(1 - Math.Pow(1 - p, 3));
+            if (p >= 1.0) { timer.Stop(); tcs.TrySetResult(); }
+        };
+        timer.Start();
+        return tcs.Task;
+    }
 
-        try
-        {
-            using var stream = global::Avalonia.Platform.AssetLoader.Open(new Uri("avares://LedgrFlow/Assets/logo.png"));
-            return new Bitmap(stream);
-        }
-        catch
-        {
-            return null;
-        }
+    private static void SetOpacity(Control? c, double v)
+    {
+        if (c != null) c.Opacity = v;
+    }
+
+    private static void SetScale(Control? c, double v)
+    {
+        if (c != null) c.RenderTransform = new ScaleTransform(v, v);
+    }
+
+    private static void SetTranslateY(Control? c, double v)
+    {
+        if (c != null) c.RenderTransform = new TranslateTransform(0, v);
+    }
+
+    private static void SetOffset(Control? c, double x, double y)
+    {
+        if (c != null) c.RenderTransform = new TranslateTransform(x, y);
     }
 }

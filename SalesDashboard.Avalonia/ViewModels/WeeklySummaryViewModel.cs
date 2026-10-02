@@ -41,6 +41,9 @@ public sealed class WeeklySummaryViewModel : NotifyBase
     public decimal ExpensesWeekly { get; init; }
     public decimal Savings { get; init; }
     public decimal NetProfits { get; init; }
+    public decimal Rent { get; init; }
+    public decimal Payroll { get; init; }
+    public decimal RealNet { get; init; }
     public decimal Missing { get; init; }
     public int RefreshVersion
     {
@@ -91,14 +94,24 @@ public sealed class WeeklySummaryViewModel : NotifyBase
             new() { Label = "TOTAL", Value = TotalShortsAndMomo, Background = "#8B1C2A" },
             new() { Label = "PARTNERS", Value = VubaVuba, Background = "#2E6B3E", Foreground = "#101010" },
             new() { Label = "INHOUSE", Value = Inhouse, Background = "#2E6B3E", Foreground = "#101010" },
-            new() { Label = "MONEY RECEIVED TO CODE", Value = MoneyDepositedPhone, Background = "#2E6B3E", Foreground = "#101010" },
+            new() { Label = "TOTAL DAILY DEPOSITED", Value = MoneyDepositedPhone, Background = "#2E6B3E", Foreground = "#101010" },
             new() { Label = "EXTRA INCOME", Value = ExtraIncome, Background = "#2E6B3E", Foreground = "#101010" },
             new() { Label = "ADVANCE STAFF", Value = MomoCharges, Background = "#8B1C2A" },
             new() { Label = "TOTAL EXPENSES/WEEKLY", Value = ExpensesWeekly, Background = "#8B1C2A" },
             new() { Label = "SAVINGS", Value = Savings, Background = "#E0B84E", Foreground = "#101010" },
             new() { Label = "NET PROFITS", Value = NetProfits, Background = "#1D4B8F" },
-            new() { Label = "MISSING", Value = Missing, Background = "#E0B84E", Foreground = "#101010" },
         };
+
+        if (Rent > 0 || Payroll > 0)
+        {
+            if (Rent > 0)
+                lines.Add(new() { Label = "RENT", Value = Rent, Background = "#8B1C2A" });
+            if (Payroll > 0)
+                lines.Add(new() { Label = "PAYROLL", Value = Payroll, Background = "#8B1C2A" });
+            lines.Add(new() { Label = "REAL NET", Value = RealNet, Background = "#1D4B8F" });
+        }
+
+        lines.Add(new() { Label = "MISSING", Value = Missing, Background = "#E0B84E", Foreground = "#101010" });
 
         if (BankLines.Count > 0)
         {

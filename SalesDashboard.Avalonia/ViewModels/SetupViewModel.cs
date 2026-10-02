@@ -140,22 +140,22 @@ public sealed class SetupViewModel : NotifyBase
 
         if (!string.IsNullOrWhiteSpace(HeadPassword))
         {
-            _db.UpdatePassword("head", HeadPassword.Trim());
+            _db.UpdatePasswordByRole(UserRole.HeadAccountant, HeadPassword.Trim());
         }
 
         if (!string.IsNullOrWhiteSpace(CeoPassword))
         {
-            _db.UpdatePassword("manager", CeoPassword.Trim());
+            _db.UpdatePasswordByRole(UserRole.CEO, CeoPassword.Trim());
         }
 
         if (!string.IsNullOrWhiteSpace(HeadUsername))
         {
-            _db.UpdateUsername("head", HeadUsername.Trim());
+            _db.UpdateUsernameByRole(UserRole.HeadAccountant, HeadUsername.Trim());
         }
 
         if (!string.IsNullOrWhiteSpace(ManagerUsername))
         {
-            _db.UpdateUsername("manager", ManagerUsername.Trim());
+            _db.UpdateUsernameByRole(UserRole.CEO, ManagerUsername.Trim());
         }
 
         HeadUsername = "";

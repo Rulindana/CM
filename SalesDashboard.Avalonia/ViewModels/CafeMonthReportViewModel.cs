@@ -16,6 +16,8 @@ public sealed class CafeMonthReportViewModel : NotifyBase
     private decimal _payroll;
     private string _rentText = "0";
     private string _payrollText = "0";
+    private MonthSourceOption? _rentSource;
+    private MonthSourceOption? _payrollSource;
     private bool _isLocked;
     private string _lastExportPath = "";
     private MonthOption _selectedMonthOption = new(DateTimeOffset.Now.Month, DateTimeOffset.Now.ToString("MMMM", CultureInfo.InvariantCulture));
@@ -107,6 +109,20 @@ public sealed class CafeMonthReportViewModel : NotifyBase
             RaisePropertyChanged();
             if (TryParseMoney(_payrollText, out var parsed)) Payroll = parsed;
         }
+    }
+
+    public ObservableCollection<MonthSourceOption> SourceOptions { get; } = new();
+
+    public MonthSourceOption? RentSource
+    {
+        get => _rentSource;
+        set { _rentSource = value; RaisePropertyChanged(); }
+    }
+
+    public MonthSourceOption? PayrollSource
+    {
+        get => _payrollSource;
+        set { _payrollSource = value; RaisePropertyChanged(); }
     }
 
     public ObservableCollection<BakeryWeekBlockRow> Rows { get; }
@@ -205,10 +221,19 @@ public sealed class CafeMonthReportViewModel : NotifyBase
             CafeReportCalculator.Week(week4Start, end, daily, m4, e4),
         };
 
-        var (rent, payroll) = _adjustments.GetCafeMonthAdjustments(start.Year, start.Month);
+        var (rent, payroll, rentSourceId, payrollSourceId) = _adjustments.GetCafeMonthAdjustments(start.Year, start.Month);
         Rent = rent;
         Payroll = payroll;
         IsLocked = _adjustments.HasCafeMonthAdjustments(start.Year, start.Month);
+
+        // Rebuild source options
+        var allBanks = _db.ListBanks((long)Department.Cafe).Where(b => b.Id != 0 && b.Active).ToList();
+        SourceOptions.Clear();
+        SourceOptions.Add(new MonthSourceOption { Id = 0, Name = "Cash" });
+        foreach (var b in allBanks) SourceOptions.Add(new MonthSourceOption { Id = b.Id, Name = b.Name });
+        RentSource = SourceOptions.FirstOrDefault(x => x.Id == rentSourceId) ?? SourceOptions[0];
+        PayrollSource = SourceOptions.FirstOrDefault(x => x.Id == payrollSourceId) ?? SourceOptions[0];
+
         if (loadInputsFromDb)
         {
             RentText = FormatMoney(rent);
@@ -224,6 +249,11 @@ public sealed class CafeMonthReportViewModel : NotifyBase
         var visaBpr = entries.Sum(x => x.Bpr ?? 0m);
         var vubaVubaNet = entries.Sum(x => x.VubaVubaNetReceived ?? 0m);
         var extraIncome = dayAdjustments.Sum(x => x.ExtraIncome);
+
+        // Adjust bank values for rent/payroll source
+        var rentFromCash = (RentSource?.Id ?? 0) == 0 ? Rent : 0m;
+        var payrollFromCash = (PayrollSource?.Id ?? 0) == 0 ? Payroll : 0m;
+        var realNet = report.NetProfits - Rent - Payroll;
 
         var daysInMonth = DateTime.DaysInMonth(start.Year, start.Month);
         var avgDivisor = daysInMonth <= 0 ? 1 : daysInMonth;
@@ -243,15 +273,18 @@ public sealed class CafeMonthReportViewModel : NotifyBase
         Rows.Add(Row("VISA EQUITY", visaEquity, null, "#2E6B3E", "#101010"));
         Rows.Add(Row("INHOUSE", report.Inhouse, null, "#2E6B3E", "#101010"));
         Rows.Add(Row("VUBA VUBA", report.VubaVubaNet, null, "#2E6B3E", "#101010"));
-        Rows.Add(Row("MONEY RECEIVED TO CODE", report.MoneyDepositedPhone, null, "#2E6B3E", "#101010"));
+        Rows.Add(Row("TOTAL DAILY DEPOSITED", report.MoneyDepositedPhone, null, "#2E6B3E", "#101010"));
         Rows.Add(Row("EXPENSES/ WEEKLY", report.ExpensesWeekly, null, "#8B1C2A", "#E7EDF6"));
         Rows.Add(Row("SAVINGS", report.Savings, null, "#E0B84E", "#101010"));
-        Rows.Add(Row("GROSS PROFITS", report.GrossProfits, null, "#1D4B8F", "#E7EDF6"));
+        Rows.Add(Row("NET PROFITS", report.NetProfits, null, "#1D4B8F", "#E7EDF6"));
 
-        Rows.Add(Row("RENT", report.Rent, null, "#0E7A6F", "#E7EDF6"));
-        Rows.Add(Row("PAYROLL", report.Payroll, null, "#0E7A6F", "#E7EDF6"));
+        if (Rent > 0 || Payroll > 0)
+        {
+            if (Rent > 0) Rows.Add(Row("RENT", Rent, null, "#8B1C2A", "#E7EDF6"));
+            if (Payroll > 0) Rows.Add(Row("PAYROLL", Payroll, null, "#8B1C2A", "#E7EDF6"));
+            Rows.Add(Row("REAL NET", realNet, null, "#1D4B8F", "#E7EDF6"));
+        }
 
-        Rows.Add(Row("NET PROFITS", report.NetProfits, null, "#E0B84E", "#101010"));
         Rows.Add(Row("MISSING", report.Missing, null, "#E0B84E", "#101010"));
 
         // Keep month/year selectors in sync if Month was set programmatically.
@@ -271,17 +304,16 @@ public sealed class CafeMonthReportViewModel : NotifyBase
 
     private void SaveAdjustments()
     {
-        if (IsLocked)
-        {
-            return;
-        }
+        if (IsLocked) return;
 
         var monthDate = DateOnly.FromDateTime(Month.DateTime);
         if (TryParseMoney(RentText, out var rent)) Rent = rent;
         if (TryParseMoney(PayrollText, out var payroll)) Payroll = payroll;
         ConfirmDialogService.ConfirmSave(() =>
         {
-            _adjustments.UpsertCafeMonthAdjustments(monthDate.Year, monthDate.Month, Rent, Payroll);
+            var rentSourceId = RentSource?.Id ?? 0L;
+            var payrollSourceId = PayrollSource?.Id ?? 0L;
+            _adjustments.UpsertCafeMonthAdjustments(monthDate.Year, monthDate.Month, Rent, Payroll, rentSourceId, payrollSourceId);
             IsLocked = true;
             RentText = FormatMoney(Rent);
             PayrollText = FormatMoney(Payroll);

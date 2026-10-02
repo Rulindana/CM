@@ -23,7 +23,7 @@ public sealed class LoginViewModel : NotifyBase
                 {
                     Message = $"Signed in as {role}.";
                     onSignedIn(role);
-	                    RequestClose?.Invoke(true, role);
+                    RequestClose?.Invoke(true, role);
                     return;
                 }
 
@@ -35,7 +35,7 @@ public sealed class LoginViewModel : NotifyBase
 
                 if (_attemptsRemaining <= 0)
                 {
-	                    RequestClose?.Invoke(false, null);
+                    RequestClose?.Invoke(false, null);
                 }
             }
             catch (Exception ex)
@@ -44,12 +44,15 @@ public sealed class LoginViewModel : NotifyBase
             }
         });
 
-	        ExitCommand = new SimpleCommand(() => ConfirmDialogService.ConfirmExit(() => RequestClose?.Invoke(false, null)));
+        ExitCommand = new SimpleCommand(() => ConfirmDialogService.ConfirmExit(() => RequestClose?.Invoke(false, null)));
+        ForgotPasswordCommand = new SimpleCommand(() => RequestForgotPassword?.Invoke());
     }
 
     public bool IsSignedIn { get; private set; }
     public int AttemptsRemaining => _attemptsRemaining;
-	    public event Action<bool, UserRole?>? RequestClose;
+
+    public event Action<bool, UserRole?>? RequestClose;
+    public event Action? RequestForgotPassword;
 
     public string Username
     {
@@ -71,6 +74,7 @@ public sealed class LoginViewModel : NotifyBase
 
     public SimpleCommand SignInCommand { get; }
     public SimpleCommand ExitCommand { get; }
+    public SimpleCommand ForgotPasswordCommand { get; }
 
     public void MarkSignedIn()
     {

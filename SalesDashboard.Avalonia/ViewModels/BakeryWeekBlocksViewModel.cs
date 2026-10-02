@@ -85,7 +85,7 @@ public sealed class BakeryWeekBlockViewModel : NotifyBase
         Rows.Add(new BakeryWeekBlockRow { Label = "ADVANCE", Value = report.MomoCharges, Background = "#8B1C2A" });
         Rows.Add(new BakeryWeekBlockRow { Label = "TOTAL", Value = report.ShortsAndMomo, Background = "#8B1C2A" });
 
-        Rows.Add(new BakeryWeekBlockRow { Label = "MONEY RECEIVED TO CODE", Value = report.MoneyDepositedPhone, Background = "#2E6B3E" });
+        Rows.Add(new BakeryWeekBlockRow { Label = "TOTAL DAILY DEPOSITED", Value = report.MoneyDepositedPhone, Background = "#2E6B3E" });
         Rows.Add(new BakeryWeekBlockRow { Label = "EXPENSES/WEEKLY", Value = report.ExpensesWeekly, Background = "#8B1C2A" });
         Rows.Add(new BakeryWeekBlockRow { Label = "SAVINGS", Value = report.Savings, Background = "#E0B84E" });
         Rows.Add(new BakeryWeekBlockRow { Label = "NET PROFITS", Value = report.NetProfits, Background = "#1D4B8F" });

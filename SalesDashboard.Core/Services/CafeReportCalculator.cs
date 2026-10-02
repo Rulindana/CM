@@ -49,8 +49,8 @@ public sealed record CafeWeekReport
 
     public decimal MoneyDepositedPhone { get; init; }
     public decimal ExpensesWeekly { get; init; }
-    public decimal Savings => MoneyDepositedPhone + VubaVubaNet - ExpensesWeekly + ExtraIncome;
-    public decimal NetProfits => VisaTotal + MoneyDepositedPhone + Inhouse;
+    public decimal Savings => MoneyDepositedPhone + VubaVubaNet - ExpensesWeekly;
+    public decimal NetProfits => VisaTotal + MoneyDepositedPhone;
 
     public decimal VisaTotal { get; init; }
     public decimal VubaVubaNet { get; init; }
@@ -75,12 +75,12 @@ public sealed record CafeMonthReport
     public decimal MoneyDepositedPhone { get; init; }
     public decimal ExpensesWeekly { get; init; }
     public decimal ExtraIncome { get; init; }
-    public decimal Savings => MoneyDepositedPhone + VubaVubaNet - ExpensesWeekly + ExtraIncome;
+    public decimal Savings => MoneyDepositedPhone + VubaVubaNet - ExpensesWeekly;
     public decimal Inhouse { get; init; }
 
     public decimal Rent { get; init; }
     public decimal Payroll { get; init; }
-    public decimal NetProfits { get; init; }
+    public decimal NetProfits => VisaTotal + MoneyDepositedPhone;
 
     public decimal VisaTotal { get; init; }
     public decimal VubaVubaNet { get; init; }
@@ -108,16 +108,16 @@ public sealed record CafeYearReport
 
     public decimal MoneyDepositedPhone { get; init; }
     public decimal ExpensesWeekly { get; init; }
-    public decimal Savings => MoneyDepositedPhone + VubaVubaNet - ExpensesWeekly + ExtraIncome;
+    public decimal Savings => MoneyDepositedPhone + VubaVubaNet - ExpensesWeekly;
     public decimal Inhouse { get; init; }
 
     public decimal Rent { get; init; }
     public decimal Payroll { get; init; }
-    public decimal NetProfits { get; init; }
+    public decimal NetProfits => VisaTotal + MoneyDepositedPhone;
 
     public decimal VisaTotal { get; init; }
     public decimal VubaVubaNet { get; init; }
-    public decimal Missing { get; init; }
+    public decimal Missing => GrossProfits - ExpensesWeekly - NetProfits;
 }
 
 public static class CafeReportCalculator
@@ -190,7 +190,7 @@ public static class CafeReportCalculator
 
         var percentagesOut = relevant.Sum(x => x.PercentagesOut);
         var moneyDepositedPhone = relevant.Sum(x => x.Deposited) + relevant.Sum(x => x.ExtraIncome);
-        var totalSales = relevant.Sum(x => x.DailySales + x.Over + x.ExtraIncome);
+        var totalSales = relevant.Sum(x => x.DailySales + x.Over + x.ExtraIncome - x.Inhouse);
         var totalPayouts = relevant.Sum(x => x.DailyPayouts);
 
         return new CafeWeekReport
@@ -278,10 +278,8 @@ public static class CafeReportCalculator
             Inhouse = months.Sum(m => m.Inhouse),
             Rent = months.Sum(m => m.Rent),
             Payroll = months.Sum(m => m.Payroll),
-            NetProfits = months.Sum(m => m.NetProfits),
             VisaTotal = months.Sum(m => m.VisaTotal),
             VubaVubaNet = months.Sum(m => m.VubaVubaNet),
-            Missing = months.Sum(m => m.Missing),
         };
     }
 }

@@ -2,23 +2,158 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="SalesDashboard.Avalonia.SplashWindow"
         Title="LedgrFlow"
-        Icon="avares://LedgrFlow/Assets/app.ico"
-        Background="#0B0F14"
+        Width="900" Height="550"
+        CanResize="False"
         WindowStartupLocation="CenterScreen"
-        WindowState="Maximized"
-        CanResize="True">
-  <Grid>
-    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
-	    <Image x:Name="BrandImage"
-	           HorizontalAlignment="Center"
-	           Stretch="Uniform"
-	           Width="420"/>
-      <TextBlock x:Name="BrandText"
-                 HorizontalAlignment="Center"
-                 Foreground="#E5E7EB"
-                 FontSize="24"
-                 FontWeight="SemiBold"
-                 Text="LedgrFlow"/>
+        Background="#060E1A"
+        ShowInTaskbar="False"
+        Topmost="True"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        SystemDecorations="None">
+
+  <Panel>
+
+    <!-- Animated swirl background using radial gradients -->
+    <Panel x:Name="BgPanel" Opacity="0.45">
+      <Ellipse Width="700" Height="700"
+               HorizontalAlignment="Center" VerticalAlignment="Center"
+               Margin="-200,-200,0,0">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#1A1040" Offset="0"/>
+            <GradientStop Color="Transparent" Offset="1"/>
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+      <Ellipse Width="600" Height="600"
+               HorizontalAlignment="Center" VerticalAlignment="Center"
+               Margin="200,150,0,0">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#0A1A30" Offset="0"/>
+            <GradientStop Color="Transparent" Offset="1"/>
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+    </Panel>
+
+    <Rectangle Fill="#10000000"/>
+
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="0">
+
+      <!-- Logo -->
+      <Image x:Name="LogoImage"
+             Source="avares://LedgrFlow/Assets/logo.png"
+             Width="100" Height="100"
+             HorizontalAlignment="Center"
+             Opacity="0"
+             Margin="0,0,0,20"/>
+
+      <!-- 3D BLOCK SHADOW: LEDGR FLOW -->
+      <Panel x:Name="TitleGroup" HorizontalAlignment="Center" Opacity="0">
+        <TextBlock x:Name="Sh1" Text="LEDGR FLOW" FontSize="62" FontWeight="Black"
+                   HorizontalAlignment="Center" Foreground="#0A0A15"
+                   FontFamily="avares://Avalonia.Fonts.Inter/Assets#Inter"/>
+        <TextBlock x:Name="Sh2" Text="LEDGR FLOW" FontSize="62" FontWeight="Black"
+                   HorizontalAlignment="Center" Foreground="#0E0E1C"
+                   FontFamily="avares://Avalonia.Fonts.Inter/Assets#Inter"/>
+        <TextBlock x:Name="Sh3" Text="LEDGR FLOW" FontSize="62" FontWeight="Black"
+                   HorizontalAlignment="Center" Foreground="#12121F"
+                   FontFamily="avares://Avalonia.Fonts.Inter/Assets#Inter"/>
+        <TextBlock x:Name="Sh4" Text="LEDGR FLOW" FontSize="62" FontWeight="Black"
+                   HorizontalAlignment="Center" Foreground="#161622"
+                   FontFamily="avares://Avalonia.Fonts.Inter/Assets#Inter"/>
+        <TextBlock x:Name="Sh5" Text="LEDGR FLOW" FontSize="62" FontWeight="Black"
+                   HorizontalAlignment="Center" Foreground="#1A1A25"
+                   FontFamily="avares://Avalonia.Fonts.Inter/Assets#Inter"/>
+        <TextBlock x:Name="Sh6" Text="LEDGR FLOW" FontSize="62" FontWeight="Black"
+                   HorizontalAlignment="Center" Foreground="#1E1E28"
+                   FontFamily="avares://Avalonia.Fonts.Inter/Assets#Inter"/>
+        <!-- Main metallic gradient text -->
+        <TextBlock x:Name="TitleMain" Text="LEDGR FLOW" FontSize="62" FontWeight="Black"
+                   HorizontalAlignment="Center"
+                   FontFamily="avares://Avalonia.Fonts.Inter/Assets#Inter">
+          <TextBlock.Foreground>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+              <GradientStop Color="#FFFFFF" Offset="0"/>
+              <GradientStop Color="#E0E0E0" Offset="0.08"/>
+              <GradientStop Color="#C0C0C0" Offset="0.2"/>
+              <GradientStop Color="#F0F0F0" Offset="0.35"/>
+              <GradientStop Color="#A8A8A8" Offset="0.5"/>
+              <GradientStop Color="#D8D8D8" Offset="0.65"/>
+              <GradientStop Color="#909090" Offset="0.8"/>
+              <GradientStop Color="#B0B0B0" Offset="0.95"/>
+            </LinearGradientBrush>
+          </TextBlock.Foreground>
+        </TextBlock>
+        <!-- Glass highlight layer -->
+        <TextBlock x:Name="TitleHighlight" Text="LEDGR FLOW" FontSize="62" FontWeight="Black"
+                   HorizontalAlignment="Center"
+                   FontFamily="avares://Avalonia.Fonts.Inter/Assets#Inter">
+          <TextBlock.Foreground>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+              <GradientStop Color="#70FFFFFF" Offset="0"/>
+              <GradientStop Color="#20FFFFFF" Offset="0.08"/>
+              <GradientStop Color="Transparent" Offset="0.18"/>
+            </LinearGradientBrush>
+          </TextBlock.Foreground>
+        </TextBlock>
+      </Panel>
+
+      <!-- Gold separator line -->
+      <Border x:Name="SeparatorLine" Height="2" Width="0"
+              HorizontalAlignment="Center" CornerRadius="1" Margin="0,18">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+            <GradientStop Color="Transparent" Offset="0"/>
+            <GradientStop Color="#8B6914" Offset="0.15"/>
+            <GradientStop Color="#D4A017" Offset="0.35"/>
+            <GradientStop Color="#FFD700" Offset="0.5"/>
+            <GradientStop Color="#D4A017" Offset="0.65"/>
+            <GradientStop Color="#8B6914" Offset="0.85"/>
+            <GradientStop Color="Transparent" Offset="1"/>
+          </LinearGradientBrush>
+        </Border.Background>
+      </Border>
+
+      <!-- POWERED BY RUNI RW subtitle -->
+      <Panel x:Name="SubtitleGroup" HorizontalAlignment="Center" Opacity="0" Margin="0,16,0,0">
+        <TextBlock x:Name="Ssh1" Text="POWERED BY RUNI RW" FontSize="15" FontWeight="Bold"
+                   HorizontalAlignment="Center" Foreground="#1A0E00"
+                   FontFamily="avares://Avalonia.Fonts.Inter/Assets#Inter"/>
+        <TextBlock x:Name="Ssh2" Text="POWERED BY RUNI RW" FontSize="15" FontWeight="Bold"
+                   HorizontalAlignment="Center" Foreground="#201200"
+                   FontFamily="avares://Avalonia.Fonts.Inter/Assets#Inter"/>
+        <TextBlock x:Name="Ssh3" Text="POWERED BY RUNI RW" FontSize="15" FontWeight="Bold"
+                   HorizontalAlignment="Center" Foreground="#261600"
+                   FontFamily="avares://Avalonia.Fonts.Inter/Assets#Inter"/>
+        <TextBlock x:Name="SubMain" Text="POWERED BY RUNI RW" FontSize="15" FontWeight="Bold"
+                   HorizontalAlignment="Center"
+                   FontFamily="avares://Avalonia.Fonts.Inter/Assets#Inter">
+          <TextBlock.Foreground>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+              <GradientStop Color="#FFE44D" Offset="0"/>
+              <GradientStop Color="#FFD700" Offset="0.15"/>
+              <GradientStop Color="#DAA520" Offset="0.3"/>
+              <GradientStop Color="#FFD700" Offset="0.5"/>
+              <GradientStop Color="#B8860B" Offset="0.7"/>
+              <GradientStop Color="#DAA520" Offset="0.85"/>
+              <GradientStop Color="#FFD700" Offset="1"/>
+            </LinearGradientBrush>
+          </TextBlock.Foreground>
+        </TextBlock>
+      </Panel>
+
+      <!-- Loading dots -->
+      <StackPanel x:Name="DotsPanel" Orientation="Horizontal" Spacing="10"
+                  HorizontalAlignment="Center" Margin="0,30,0,0" Opacity="0">
+        <Border x:Name="Dot1" Width="10" Height="10" CornerRadius="5" Background="#D4A017"/>
+        <Border x:Name="Dot2" Width="10" Height="10" CornerRadius="5" Background="#4A9EFF"/>
+        <Border x:Name="Dot3" Width="10" Height="10" CornerRadius="5" Background="#6FCF6F"/>
+      </StackPanel>
+
     </StackPanel>
-	  </Grid>
-	</Window>
+  </Panel>
+</Window>

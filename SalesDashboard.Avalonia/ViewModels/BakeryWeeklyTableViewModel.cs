@@ -381,6 +381,7 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
             total.StuffText = dayRows.Sum(r => r.Stuff).ToString("0");
             total.InhouseText = dayRows.Sum(r => r.Inhouse).ToString("0");
             total.AdvanceText = dayRows.Sum(r => r.Advance).ToString("0");
+            total.DepositsMomoText = dayRows.Sum(r => r.DepositsMomo).ToString("0");
             total.Meaning = "";
             total.SetBankCells(banks.Select(b => new BakeryMonthlyRow.BankCell
             {
@@ -418,22 +419,23 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
         var vuba = rows.Sum(r => r.VubaVubaNetReceived);
 
         // Formulas:
-        // ① Total Sales   = Daily Sales + Over + Extra Income (inhouse/partners excluded from sales)
-        // ② Total Payouts = Payouts + Shorts + PercentagesOut (cut taken)
-        // ③ Gross Profits = Total Sales - Total Payouts
-        // ④ Partners Net  = VubaVubaNetReceived (already saved as gross - percentagesOut, i.e. the left amount)
-        //    PERCENTAGES OUT row = cut taken; PARTNERS row = left after cut
-        // ⑤ Savings       = Deposited + PartnersNet - WeeklyExpenses (including Advance)
-        // ⑥ Net Profits   = TotalVisa + Inhouse + Savings
-        // ⑦ Missing       = Gross Profits - WeeklyExpenses - Net Profits  (= 0 when data correct)
-        var totalSales = dailySales + over + extraIncome;
-        var totalPayouts = payouts + shorts + percentagesOut;
-        var grossProfits = totalSales - totalPayouts;
-        var vubaNet = vuba; // vuba is already the net left (gross - percentagesOut was applied on save)
+        // ① Total Sales        = Daily Sales + Over + Extra Income - Inhouse
+        // ② Total Payouts      = sum of Payouts
+        // ③ Gross Profits      = Total Sales - Shorts - PercentagesOut - Total Payouts
+        // ④ Total Daily Dep.   = Deposited + Extra Income
+        // ⑤ Total Exp/Weekly   = Expenses (weekly adj) + MomoCharges (Advance Staff)
+        // ⑥ Savings            = Total Daily Deposited + VubaVuba Net - Total Expenses/Weekly
+        // ⑦ Net Profits        = Visa Total + Total Daily Deposited
+        // ⑧ Missing            = Gross Profits - Total Expenses/Weekly - Net Profits
+        var dailyCharges = rows.Sum(r => r.DepositsMomo);
+        var totalSales = dailySales + over + extraIncome - inhouse;
+        var totalPayouts = payouts;
+        var grossProfits = totalSales - shorts - percentagesOut - totalPayouts;
+        var totalDailyDeposited = moneyDepositedPhone + extraIncome;
+        var vubaNet = vuba;
         var totalExpensesWeekly = expensesWeekly + momoCharges;
-        var savings = moneyDepositedPhone + vubaNet - totalExpensesWeekly;
-        var netProfits = totalVisa + inhouse + savings;
-        // missing = gross - expenses - net (should = 0 when all cash is accounted for)
+        var savings = totalDailyDeposited + vubaNet - totalExpensesWeekly;
+        var netProfits = totalVisa + totalDailyDeposited;
         var missing = grossProfits - totalExpensesWeekly - netProfits;
 
         static int CountNonZeroDays(IEnumerable<BakeryMonthlyRow> weekRows, Func<BakeryMonthlyRow, decimal> selector)
@@ -457,8 +459,9 @@ public sealed class BakeryWeeklyTableViewModel : NotifyBase
             Shorts = shorts,
             PercentagesOut = percentagesOut,
             MomoCharges = momoCharges,
+            MomoPayment = dailyCharges,
             TotalShortsAndMomo = shorts + percentagesOut + momoCharges,
-            MoneyDepositedPhone = moneyDepositedPhone,
+            MoneyDepositedPhone = totalDailyDeposited,
             BankLines = bankLines,
             VubaVuba = vuba,
             Inhouse = inhouse,

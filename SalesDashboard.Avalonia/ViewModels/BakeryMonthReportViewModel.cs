@@ -7,6 +7,15 @@ using System.Globalization;
 
 namespace SalesDashboard.Avalonia;
 
+// Represents a bank or Cash option in the rent/payroll source dropdown.
+// Id = 0 means Cash; Id > 0 means a specific bank.
+public sealed class MonthSourceOption
+{
+    public long Id { get; init; }
+    public string Name { get; init; } = "";
+    public override string ToString() => Name;
+}
+
 public sealed class BakeryMonthReportViewModel : NotifyBase
 {
     private readonly SqliteAppDb _db;
@@ -17,6 +26,8 @@ public sealed class BakeryMonthReportViewModel : NotifyBase
     private decimal _payroll;
     private string _rentText = "0";
     private string _payrollText = "0";
+    private MonthSourceOption? _rentSource;
+    private MonthSourceOption? _payrollSource;
     private bool _isLocked;
     private string _lastExportPath = "";
     private decimal? _totalSales;
@@ -135,6 +146,20 @@ public sealed class BakeryMonthReportViewModel : NotifyBase
             RaisePropertyChanged();
             if (TryParseMoney(_payrollText, out var parsed)) Payroll = parsed;
         }
+    }
+
+    public ObservableCollection<MonthSourceOption> SourceOptions { get; } = new();
+
+    public MonthSourceOption? RentSource
+    {
+        get => _rentSource;
+        set { _rentSource = value; RaisePropertyChanged(); }
+    }
+
+    public MonthSourceOption? PayrollSource
+    {
+        get => _payrollSource;
+        set { _payrollSource = value; RaisePropertyChanged(); }
     }
 
     public ObservableCollection<BakeryWeekBlockRow> Rows { get; }
@@ -266,10 +291,19 @@ public sealed class BakeryMonthReportViewModel : NotifyBase
             BakeryReportCalculator.Week(week4Start, end, daily, m4, e4),
         };
 
-        var (rent, payroll) = _adjustments.GetMonthAdjustments(DepartmentId, start.Year, start.Month);
+        var (rent, payroll, rentSourceId, payrollSourceId) = _adjustments.GetMonthAdjustments(DepartmentId, start.Year, start.Month);
         Rent = rent;
         Payroll = payroll;
         IsLocked = _adjustments.HasMonthAdjustments(DepartmentId, start.Year, start.Month);
+
+        // Rebuild source options from current banks
+        var allBanks = _db.ListBanks(DepartmentId).Where(b => b.Id != 0 && b.Active).ToList();
+        SourceOptions.Clear();
+        SourceOptions.Add(new MonthSourceOption { Id = 0, Name = "Cash" });
+        foreach (var b in allBanks) SourceOptions.Add(new MonthSourceOption { Id = b.Id, Name = b.Name });
+        RentSource = SourceOptions.FirstOrDefault(x => x.Id == rentSourceId) ?? SourceOptions[0];
+        PayrollSource = SourceOptions.FirstOrDefault(x => x.Id == payrollSourceId) ?? SourceOptions[0];
+
         if (loadInputsFromDb)
         {
             RentText = FormatMoney(rent);
@@ -283,7 +317,7 @@ public sealed class BakeryMonthReportViewModel : NotifyBase
         var totalVisa = bankTotals.Values.Sum();
 
         decimal dailySales = 0m, payouts = 0m, over = 0m, shorts = 0m, deposited = 0m, vuba = 0m, percentagesOut = 0m;
-        decimal expenses = 0m, extraIncome = 0m, inhouse = 0m;
+        decimal expenses = 0m, extraIncome = 0m, inhouse = 0m, dailyCharges = 0m;
         var nonZeroSalesDays = 0;
         var nonZeroPayoutDays = 0;
 
@@ -306,6 +340,7 @@ public sealed class BakeryMonthReportViewModel : NotifyBase
             expenses += first.Expenses;
             extraIncome += first.ExtraIncome;
             inhouse += first.Inhouse;
+            dailyCharges += first.DepositsMomo;
 
             if (daySales != 0m) nonZeroSalesDays++;
             if (dayPayouts != 0m) nonZeroPayoutDays++;
@@ -319,13 +354,13 @@ public sealed class BakeryMonthReportViewModel : NotifyBase
         // - ExpensesWeekly is the Daily-tab total expenses
         // - Shorts / MoMo / PercentagesOut are "red" items
         // - VubaVubaNetReceived is partner net received
-        var totalSales = dailySales + over + inhouse + extraIncome;
-        var totalPayouts = payouts + shorts + percentagesOut;
+        var totalSales = dailySales + over + extraIncome;
+        var totalPayouts = payouts + shorts + percentagesOut + dailyCharges;
         var grossProfits = totalSales - totalPayouts;
         var expensesWeeklyCombined = expenses + weekExpensesAdjustTotal + momoChargesTotal;
-        var savings = deposited + extraIncome + vuba - expensesWeeklyCombined;
-        var netProfits = totalVisa + savings;
-        var missing = grossProfits - deposited - extraIncome - vuba - totalVisa - inhouse;
+        var savings = deposited + vuba - dailyCharges - expensesWeeklyCombined;
+        var netProfits = totalVisa + inhouse + savings;
+        var missing = grossProfits - expensesWeeklyCombined - netProfits;
 
         var salesDays = Math.Max(1, nonZeroSalesDays);
         var payoutDays = Math.Max(1, nonZeroPayoutDays);
@@ -360,14 +395,27 @@ public sealed class BakeryMonthReportViewModel : NotifyBase
 
         var bankLines = banks
             .Where(b => b.Active && b.Id != 0)
-            .Select(b => new WeeklySummaryLine
+            .Select(b =>
             {
-                Label = b.Name.ToUpperInvariant(),
-                Value = bankTotals.GetValueOrDefault(b.Id),
-                Background = "#2E6B3E",
-                Foreground = "#101010",
+                var bankValue = bankTotals.GetValueOrDefault(b.Id);
+                // Subtract rent/payroll from this bank if it was selected as source
+                if (RentSource?.Id == b.Id) bankValue -= Rent;
+                if (PayrollSource?.Id == b.Id) bankValue -= Payroll;
+                return new WeeklySummaryLine
+                {
+                    Label = b.Name.ToUpperInvariant(),
+                    Value = bankValue,
+                    Background = "#2E6B3E",
+                    Foreground = "#101010",
+                };
             })
             .ToList();
+
+        // If rent/payroll source is Cash, subtract from savings
+        var rentFromCash = (RentSource?.Id ?? 0) == 0 ? Rent : 0m;
+        var payrollFromCash = (PayrollSource?.Id ?? 0) == 0 ? Payroll : 0m;
+        var savingsAfterRentPayroll = savings - rentFromCash - payrollFromCash;
+        var realNet = netProfits - Rent - Payroll;
 
         Summary = new WeeklySummaryViewModel
         {
@@ -390,6 +438,9 @@ public sealed class BakeryMonthReportViewModel : NotifyBase
             ExpensesWeekly = expensesWeeklyCombined,
             Savings = savings,
             NetProfits = netProfits,
+            Rent = Rent,
+            Payroll = Payroll,
+            RealNet = realNet,
             Missing = missing,
         };
 
@@ -478,17 +529,16 @@ public sealed class BakeryMonthReportViewModel : NotifyBase
 
     private void SaveAdjustments()
     {
-        if (IsLocked)
-        {
-            return;
-        }
+        if (IsLocked) return;
 
         var monthDate = DateOnly.FromDateTime(Month.DateTime);
         if (TryParseMoney(RentText, out var rent)) Rent = rent;
         if (TryParseMoney(PayrollText, out var payroll)) Payroll = payroll;
         ConfirmDialogService.ConfirmSave(() =>
         {
-            _adjustments.UpsertMonthAdjustments(DepartmentId, monthDate.Year, monthDate.Month, Rent, Payroll);
+            var rentSourceId = RentSource?.Id ?? 0L;
+            var payrollSourceId = PayrollSource?.Id ?? 0L;
+            _adjustments.UpsertMonthAdjustments(DepartmentId, monthDate.Year, monthDate.Month, Rent, Payroll, rentSourceId, payrollSourceId);
             IsLocked = true;
             RentText = FormatMoney(Rent);
             PayrollText = FormatMoney(Payroll);

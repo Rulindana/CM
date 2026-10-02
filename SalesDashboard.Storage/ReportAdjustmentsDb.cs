@@ -60,6 +60,28 @@ CREATE TABLE IF NOT EXISTS cafe_month_adjustments (
         command.ExecuteNonQuery();
 
         MigrateLegacyAdjustments(connection);
+        MigrateMonthAdjustmentSources(connection);
+    }
+
+    private static void MigrateMonthAdjustmentSources(SqliteConnection connection)
+    {
+        // Add rent_source and payroll_source columns if missing (0 = cash, >0 = bank id)
+        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var cmd = connection.CreateCommand())
+        {
+            cmd.CommandText = "PRAGMA table_info(department_month_adjustments);";
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read()) existing.Add(reader.GetString(1));
+        }
+        void AddCol(string name, string ddl)
+        {
+            if (existing.Contains(name)) return;
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = $"ALTER TABLE department_month_adjustments ADD COLUMN {ddl};";
+            cmd.ExecuteNonQuery();
+        }
+        AddCol("rent_source", "rent_source INTEGER NOT NULL DEFAULT 0");
+        AddCol("payroll_source", "payroll_source INTEGER NOT NULL DEFAULT 0");
     }
 
     // Back-compat overloads (older call sites were Bakery-only and didn't pass department_id).
@@ -73,14 +95,14 @@ CREATE TABLE IF NOT EXISTS cafe_month_adjustments (
     public void UpsertWeekAdjustments(DateOnly start, decimal momoCharges, decimal expensesWeekly)
         => UpsertWeekAdjustments(GetDefaultDepartmentIdForLegacy("Bakery"), start, momoCharges, expensesWeekly);
 
-    public (decimal rent, decimal payroll) GetMonthAdjustments(int year, int month)
+    public (decimal rent, decimal payroll, long rentSource, long payrollSource) GetMonthAdjustments(int year, int month)
         => GetMonthAdjustments(GetDefaultDepartmentIdForLegacy("Bakery"), year, month);
 
     public bool HasMonthAdjustments(int year, int month)
         => HasMonthAdjustments(GetDefaultDepartmentIdForLegacy("Bakery"), year, month);
 
-    public void UpsertMonthAdjustments(int year, int month, decimal rent, decimal payroll)
-        => UpsertMonthAdjustments(GetDefaultDepartmentIdForLegacy("Bakery"), year, month, rent, payroll);
+    public void UpsertMonthAdjustments(int year, int month, decimal rent, decimal payroll, long rentSource = 0, long payrollSource = 0)
+        => UpsertMonthAdjustments(GetDefaultDepartmentIdForLegacy("Bakery"), year, month, rent, payroll, rentSource, payrollSource);
 
     public (decimal momoCharges, decimal expensesWeekly) GetCafeWeekAdjustments(DateOnly start)
         => GetWeekAdjustments(GetDefaultDepartmentIdForLegacy("Cafe"), start);
@@ -94,14 +116,14 @@ CREATE TABLE IF NOT EXISTS cafe_month_adjustments (
     public IReadOnlyList<(DateOnly startDate, decimal momoCharges, decimal expensesWeekly)> ListCafeWeekAdjustments(DateOnly start, DateOnly end)
         => ListWeekAdjustments(GetDefaultDepartmentIdForLegacy("Cafe"), start, end);
 
-    public (decimal rent, decimal payroll) GetCafeMonthAdjustments(int year, int month)
+    public (decimal rent, decimal payroll, long rentSource, long payrollSource) GetCafeMonthAdjustments(int year, int month)
         => GetMonthAdjustments(GetDefaultDepartmentIdForLegacy("Cafe"), year, month);
 
     public bool HasCafeMonthAdjustments(int year, int month)
         => HasMonthAdjustments(GetDefaultDepartmentIdForLegacy("Cafe"), year, month);
 
-    public void UpsertCafeMonthAdjustments(int year, int month, decimal rent, decimal payroll)
-        => UpsertMonthAdjustments(GetDefaultDepartmentIdForLegacy("Cafe"), year, month, rent, payroll);
+    public void UpsertCafeMonthAdjustments(int year, int month, decimal rent, decimal payroll, long rentSource = 0, long payrollSource = 0)
+        => UpsertMonthAdjustments(GetDefaultDepartmentIdForLegacy("Cafe"), year, month, rent, payroll, rentSource, payrollSource);
 
     public (decimal momoCharges, decimal expensesWeekly) GetWeekAdjustments(long departmentId, DateOnly start)
     {
@@ -164,17 +186,17 @@ ORDER BY start_date;
         return results;
     }
 
-    public (decimal rent, decimal payroll) GetMonthAdjustments(long departmentId, int year, int month)
+    public (decimal rent, decimal payroll, long rentSource, long payrollSource) GetMonthAdjustments(long departmentId, int year, int month)
     {
         var key = $"{year:D4}-{month:D2}";
         using var connection = Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT rent, payroll FROM department_month_adjustments WHERE department_id = $dept AND year_month = $k;";
+        command.CommandText = "SELECT rent, payroll, rent_source, payroll_source FROM department_month_adjustments WHERE department_id = $dept AND year_month = $k;";
         command.Parameters.AddWithValue("$dept", departmentId);
         command.Parameters.AddWithValue("$k", key);
         using var reader = command.ExecuteReader();
-        if (!reader.Read()) return (0m, 0m);
-        return (reader.GetDecimal(0), reader.GetDecimal(1));
+        if (!reader.Read()) return (0m, 0m, 0L, 0L);
+        return (reader.GetDecimal(0), reader.GetDecimal(1), reader.GetInt64(2), reader.GetInt64(3));
     }
 
     public bool HasMonthAdjustments(long departmentId, int year, int month)
@@ -188,20 +210,22 @@ ORDER BY start_date;
         return command.ExecuteScalar() is not null;
     }
 
-    public void UpsertMonthAdjustments(long departmentId, int year, int month, decimal rent, decimal payroll)
+    public void UpsertMonthAdjustments(long departmentId, int year, int month, decimal rent, decimal payroll, long rentSource = 0, long payrollSource = 0)
     {
         var key = $"{year:D4}-{month:D2}";
         using var connection = Open();
         using var command = connection.CreateCommand();
         command.CommandText = @"
-INSERT INTO department_month_adjustments (department_id, year_month, rent, payroll)
-VALUES ($dept, $k, $r, $p)
-ON CONFLICT(department_id, year_month) DO UPDATE SET rent=excluded.rent, payroll=excluded.payroll;
+INSERT INTO department_month_adjustments (department_id, year_month, rent, payroll, rent_source, payroll_source)
+VALUES ($dept, $k, $r, $p, $rs, $ps)
+ON CONFLICT(department_id, year_month) DO UPDATE SET rent=excluded.rent, payroll=excluded.payroll, rent_source=excluded.rent_source, payroll_source=excluded.payroll_source;
 ";
         command.Parameters.AddWithValue("$dept", departmentId);
         command.Parameters.AddWithValue("$k", key);
         command.Parameters.AddWithValue("$r", rent);
         command.Parameters.AddWithValue("$p", payroll);
+        command.Parameters.AddWithValue("$rs", rentSource);
+        command.Parameters.AddWithValue("$ps", payrollSource);
         command.ExecuteNonQuery();
     }
 
@@ -209,9 +233,9 @@ ON CONFLICT(department_id, year_month) DO UPDATE SET rent=excluded.rent, payroll
     public (decimal momoCharges, decimal expensesWeekly) GetCafeWeekAdjustments(long departmentId, DateOnly start) => GetWeekAdjustments(departmentId, start);
     public bool HasCafeWeekAdjustments(long departmentId, DateOnly start) => HasWeekAdjustments(departmentId, start);
     public void UpsertCafeWeekAdjustments(long departmentId, DateOnly start, decimal momoCharges, decimal expensesWeekly) => UpsertWeekAdjustments(departmentId, start, momoCharges, expensesWeekly);
-    public (decimal rent, decimal payroll) GetCafeMonthAdjustments(long departmentId, int year, int month) => GetMonthAdjustments(departmentId, year, month);
+    public (decimal rent, decimal payroll, long rentSource, long payrollSource) GetCafeMonthAdjustments(long departmentId, int year, int month) => GetMonthAdjustments(departmentId, year, month);
     public bool HasCafeMonthAdjustments(long departmentId, int year, int month) => HasMonthAdjustments(departmentId, year, month);
-    public void UpsertCafeMonthAdjustments(long departmentId, int year, int month, decimal rent, decimal payroll) => UpsertMonthAdjustments(departmentId, year, month, rent, payroll);
+    public void UpsertCafeMonthAdjustments(long departmentId, int year, int month, decimal rent, decimal payroll, long rentSource = 0, long payrollSource = 0) => UpsertMonthAdjustments(departmentId, year, month, rent, payroll, rentSource, payrollSource);
 
     private long GetDefaultDepartmentIdForLegacy(string preferredName)
     {

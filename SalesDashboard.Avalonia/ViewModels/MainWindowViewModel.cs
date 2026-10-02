@@ -319,6 +319,11 @@ public sealed class MainWindowViewModel : NotifyBase
             CustomProgress.Department = dept;
             RaisePropertyChanged(nameof(CustomSelectedDepartmentName));
         };
+
+        LogoutCommand = new SimpleCommand(() =>
+        {
+            ConfirmDialogService.ConfirmExit(() => LogoutRequested?.Invoke(), "Are you sure you want to log out?");
+        }, () => IsSignedIn);
     }
 
     public SidebarSection SelectedSidebarSection
@@ -369,6 +374,7 @@ public sealed class MainWindowViewModel : NotifyBase
         NavigateUserDataTabCommand.RaiseCanExecuteChanged();
         NavigateExportCommand.RaiseCanExecuteChanged();
         NavigateSettingsCommand.RaiseCanExecuteChanged();
+        LogoutCommand.RaiseCanExecuteChanged();
         RaisePropertyChanged(nameof(CanAccessBakery));
         RaisePropertyChanged(nameof(CanAccessCafe));
         RaisePropertyChanged(nameof(CanAccessInhouses));
@@ -796,6 +802,9 @@ public sealed class MainWindowViewModel : NotifyBase
         public CompanyManagerViewModel Companies { get; }
 
         public event Action<string>? CompanySwitchRequested;
+        public event Action? LogoutRequested;
+
+    public SimpleCommand LogoutCommand { get; private set; } = null!;
 
     private static int CoerceTabIndex(object? parameter)
     {

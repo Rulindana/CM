@@ -5,88 +5,145 @@
         WindowStartupLocation="CenterScreen"
         WindowState="Maximized"
         CanResize="True"
-        Background="#0B1220"
+        Background="#060E1A"
         Icon="avares://LedgrFlow/Assets/app.ico">
-  <Grid RowDefinitions="*,Auto">
 
-    <!-- Centered login card -->
-    <Border Grid.Row="0"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            Background="#0F1A2E"
-            CornerRadius="12"
-            Padding="40,36"
-            Width="420"
-            BoxShadow="0 8 32 0 #40000000">
-      <StackPanel Spacing="8">
+  <!-- Panel lets us layer gradient behind the content safely -->
+  <Panel>
 
-        <!-- Logo -->
-        <Image Source="avares://LedgrFlow/Assets/LEDGERFLOW_TRANSPARENT.png"
-               Width="200"
-               Height="90"
-               Stretch="Uniform"
-               HorizontalAlignment="Center"
-               Margin="0,0,0,20"/>
+    <!-- Gradient background — sits behind everything, ZIndex=0 -->
+    <Panel ZIndex="0">
+      <!-- Deep blue radial glow top-left -->
+      <Ellipse Width="900" Height="900"
+               HorizontalAlignment="Left" VerticalAlignment="Top"
+               Margin="-300,-300,0,0">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#1A0E3A" Offset="0"/>
+            <GradientStop Color="Transparent" Offset="1"/>
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+      <!-- Dark teal radial glow bottom-right -->
+      <Ellipse Width="800" Height="800"
+               HorizontalAlignment="Right" VerticalAlignment="Bottom"
+               Margin="0,0,-200,-200">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#0A1E2E" Offset="0"/>
+            <GradientStop Color="Transparent" Offset="1"/>
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+      <!-- Subtle gold accent center -->
+      <Ellipse Width="500" Height="300"
+               HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#0D0800" Offset="0"/>
+            <GradientStop Color="Transparent" Offset="1"/>
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+    </Panel>
 
-        <TextBlock Foreground="#97A6BA" FontSize="12" Text="Username"/>
-        <TextBox Height="36" FontSize="14" Text="{Binding Username}"/>
+    <!-- Actual content — ZIndex=1, always on top -->
+    <Grid ZIndex="1" RowDefinitions="*,Auto">
 
-        <TextBlock Foreground="#97A6BA" FontSize="12" Text="Password" Margin="0,8,0,0"/>
-        <TextBox Height="36" FontSize="14" PasswordChar="●" Text="{Binding Password}"/>
+      <!-- Centered login card -->
+      <Border Grid.Row="0"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              Background="#0F1A2E"
+              CornerRadius="12"
+              Padding="40,36"
+              Width="420"
+              BoxShadow="0 8 32 0 #40000000">
+        <StackPanel Spacing="8">
 
-        <Grid Margin="0,16,0,0" ColumnDefinitions="*,Auto,Auto">
-          <TextBlock Grid.Column="0"
-                     VerticalAlignment="Center"
-                     Foreground="#D4A017"
+          <!-- Logo -->
+          <Image Source="avares://LedgrFlow/Assets/logo.png"
+                 Width="200"
+                 Height="90"
+                 Stretch="Uniform"
+                 HorizontalAlignment="Center"
+                 Margin="0,0,0,20"/>
+
+          <TextBlock Foreground="#97A6BA" FontSize="12" Text="Username"/>
+          <TextBox Height="36" FontSize="14" Text="{Binding Username}"/>
+
+          <TextBlock Foreground="#97A6BA" FontSize="12" Text="Password" Margin="0,8,0,0"/>
+          <TextBox Height="36" FontSize="14" PasswordChar="●" Text="{Binding Password}"/>
+
+          <!-- Forgot password link -->
+          <TextBlock Margin="0,10,0,0"
+                     Text="Forgot password?"
                      FontSize="12"
-                     Text="{Binding AttemptsRemaining, StringFormat=Attempts: {0}}"/>
-          <Button Grid.Column="1"
-                  Content="Exit"
-                  Width="90"
-                  Height="36"
-                  FontSize="13"
-                  Padding="12,0"
-                  HorizontalContentAlignment="Center"
-                  VerticalContentAlignment="Center"
-                  Command="{Binding ExitCommand}"/>
-          <Button Grid.Column="2"
-                  Margin="10,0,0,0"
-                  Content="Sign In"
-                  Width="110"
-                  Height="36"
-                  FontSize="13"
-                  FontWeight="SemiBold"
-                  Background="#D4A017"
-                  Foreground="#0B1220"
-                  Padding="12,0"
-                  HorizontalContentAlignment="Center"
-                  VerticalContentAlignment="Center"
-                  Command="{Binding SignInCommand}"/>
-        </Grid>
+                     Foreground="#D4A017"
+                     Cursor="Hand"
+                     HorizontalAlignment="Right"
+                     x:Name="ForgotPasswordLink">
+            <TextBlock.Styles>
+              <Style Selector="TextBlock:pointerover">
+                <Setter Property="TextDecorations" Value="Underline"/>
+              </Style>
+            </TextBlock.Styles>
+          </TextBlock>
 
-        <TextBlock Foreground="#E05555" FontSize="12" TextWrapping="Wrap"
-                   Text="{Binding Message}" Margin="0,6,0,0"/>
-      </StackPanel>
-    </Border>
+          <Grid Margin="0,10,0,0" ColumnDefinitions="*,Auto,Auto">
+            <TextBlock Grid.Column="0"
+                       VerticalAlignment="Center"
+                       Foreground="#D4A017"
+                       FontSize="12"
+                       Text="{Binding AttemptsRemaining, StringFormat=Attempts: {0}}"/>
+            <Button Grid.Column="1"
+                    Content="Exit"
+                    Width="90"
+                    Height="36"
+                    FontSize="13"
+                    Padding="12,0"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    Command="{Binding ExitCommand}"/>
+            <Button Grid.Column="2"
+                    Margin="10,0,0,0"
+                    Content="Sign In"
+                    Width="110"
+                    Height="36"
+                    FontSize="13"
+                    FontWeight="SemiBold"
+                    Background="#D4A017"
+                    Foreground="#0B1220"
+                    Padding="12,0"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    Command="{Binding SignInCommand}"/>
+          </Grid>
 
-    <!-- Footer -->
-    <Border Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="#1E2A3A" Padding="16,12">
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
-        <TextBlock Foreground="#4A5568" FontSize="11" Text="Powered by"/>
-        <TextBlock x:Name="RuniLink"
-                   Foreground="#D4A017"
-                   FontSize="11"
-                   FontWeight="SemiBold"
-                   Cursor="Hand"
-                   Text="RUNI Rw">
-          <TextBlock.Styles>
-            <Style Selector="TextBlock:pointerover">
-              <Setter Property="TextDecorations" Value="Underline"/>
-            </Style>
-          </TextBlock.Styles>
-        </TextBlock>
-      </StackPanel>
-    </Border>
+          <TextBlock Foreground="#E05555" FontSize="12" TextWrapping="Wrap"
+                     Text="{Binding Message}" Margin="0,6,0,0"/>
+        </StackPanel>
+      </Border>
 
-  </Grid>
+      <!-- Footer -->
+      <Border Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="#1E2A3A" Padding="16,12">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
+          <TextBlock Foreground="#4A5568" FontSize="11" Text="Powered by"/>
+          <TextBlock x:Name="RuniLink"
+                     Foreground="#D4A017"
+                     FontSize="11"
+                     FontWeight="SemiBold"
+                     Cursor="Hand"
+                     Text="RUNI Rw">
+            <TextBlock.Styles>
+              <Style Selector="TextBlock:pointerover">
+                <Setter Property="TextDecorations" Value="Underline"/>
+              </Style>
+            </TextBlock.Styles>
+          </TextBlock>
+        </StackPanel>
+      </Border>
+
+    </Grid>
+  </Panel>
 </Window>
